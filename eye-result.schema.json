@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Eye analysis result v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["body_part", "status", "image_quality", "observations", "retake_instructions"],
+  "properties": {
+    "body_part": { "const": "eye" },
+    "status": {
+      "enum": ["ok", "retake_required", "unable_to_assess"],
+      "description": "ok = 可回傳至少一項外觀觀察；retake_required = 照片品質或構圖需要重拍；unable_to_assess = 照片未判定需重拍，但無法產生可用觀察。"
+    },
+    "image_quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["overall", "issues", "eyes_visible"],
+      "properties": {
+        "overall": { "enum": ["good", "poor", "unknown"] },
+        "issues": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["blur", "too_dark", "overexposed", "glare", "occluded", "no_eye_visible"] }
+        },
+        "eyes_visible": { "enum": ["both", "one", "none", "unclear"] }
+      }
+    },
+    "observations": {
+      "oneOf": [
+        { "$ref": "#/$defs/eyeObservations" },
+        { "type": "null" }
+      ]
+    },
+    "retake_instructions": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "ok" } } },
+      "then": {
+        "properties": {
+          "image_quality": {
+            "type": "object",
+            "properties": {
+              "overall": { "const": "good" },
+              "eyes_visible": { "enum": ["one", "both"] }
+            }
+          },
+          "observations": { "$ref": "#/$defs/eyeObservations" }
+        }
+      },
+      "else": { "properties": { "observations": { "type": "null" } } }
+    },
+    {
+      "if": { "properties": { "status": { "const": "retake_required" } } },
+      "then": {
+        "properties": {
+          "image_quality": {
+            "type": "object",
+            "properties": {
+              "overall": { "const": "poor" },
+              "issues": { "type": "array", "minItems": 1 }
+            }
+          },
+          "retake_instructions": { "type": "array", "minItems": 1 }
+        }
+      },
+      "else": {
+        "properties": {
+          "image_quality": {
+            "type": "object",
+            "properties": { "overall": { "enum": ["good", "unknown"] } }
+          },
+          "retake_instructions": { "type": "array", "maxItems": 0 }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "finding": {
+      "enum": ["observed", "not_observed", "unknown"],
+      "description": "not_observed 表示在可判讀的照片範圍內沒有看到該特徵；unknown 表示影像不足以判讀該欄位。"
+    },
+    "eyeObservations": {
+      "type": "object",
+      "description": "僅記錄照片中可見的外觀。",
+      "additionalProperties": false,
+      "required": ["redness", "discharge", "cloudiness", "eyelid_swelling", "squinting"],
+      "properties": {
+        "redness": { "$ref": "#/$defs/finding" },
+        "discharge": { "$ref": "#/$defs/finding" },
+        "cloudiness": { "$ref": "#/$defs/finding" },
+        "eyelid_swelling": { "$ref": "#/$defs/finding" },
+        "squinting": { "$ref": "#/$defs/finding" }
+      },
+      "not": {
+        "properties": {
+          "redness": { "const": "unknown" },
+          "discharge": { "const": "unknown" },
+          "cloudiness": { "const": "unknown" },
+          "eyelid_swelling": { "const": "unknown" },
+          "squinting": { "const": "unknown" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "schema_version": "0.1",
+  "title": "犬貓眼睛中獸醫辨證參考庫",
+  "scope": "eye_only",
+  "language": "zh-TW",
+  "purpose": "將照片可見的眼睛外觀整理成中獸醫問診的線索，不直接由照片診斷證型或開立藥物。",
+  "safety": {
+    "photo_only_limit": "單張眼睛照片不能完成中獸醫辨證，也不能排除角膜潰瘍、青光眼、感染或其他急症。",
+    "required_context": [
+      "物種、年齡、品種",
+      "症狀持續時間與單眼或雙眼",
+      "食慾、飲水、精神、睡眠、排便排尿",
+      "皮膚與被毛狀況",
+      "怕光、揉眼、疼痛或視力變化",
+      "既往病史、外傷、化學品接觸與目前用藥"
+    ],
+    "urgent_signs": [
+      "持續瞇眼或閉眼",
+      "明顯角膜混濁",
+      "眼球突出、外傷或出血",
+      "突然視力下降",
+      "劇烈疼痛或快速惡化"
+    ],
+    "urgent_action": "出現急症徵象時，顯示儘快或立即就醫，不等待中醫辨證結果。"
+  },
+  "photo_observation_map": [
+    {
+      "id": "redness",
+      "label": "發紅",
+      "allowed_values": ["observed", "not_observed", "unknown"],
+      "tcvm_clues": ["liver_heat", "external_wind_heat"],
+      "note": "發紅只能作為線索，必須搭配怕光、分泌物、體溫與全身狀況。"
+    },
+    {
+      "id": "discharge",
+      "label": "分泌物",
+      "allowed_values": ["observed", "not_observed", "unknown"],
+      "tcvm_clues": ["liver_heat", "damp_heat"],
+      "note": "照片可記錄是否存在與大致外觀，但不應只靠顏色判定證型。"
+    },
+    {
+      "id": "cloudiness",
+      "label": "混濁",
+      "allowed_values": ["observed", "not_observed", "unknown"],
+      "tcvm_clues": ["phlegm_damp_obstruction", "yin_blood_deficiency"],
+      "note": "混濁可能是角膜或眼內病變，優先保留獸醫轉診提示。"
+    },
+    {
+      "id": "eyelid_swelling",
+      "label": "眼皮腫脹",
+      "allowed_values": ["observed", "not_observed", "unknown"],
+      "tcvm_clues": ["wind_heat", "damp_heat"],
+      "note": "需與外傷、過敏、蟲咬及眼瞼結構異常區分。"
+    },
+    {
+      "id": "squinting",
+      "label": "瞇眼",
+      "allowed_values": ["observed", "not_observed", "unknown"],
+      "tcvm_clues": ["pain_or_acute_eye_problem"],
+      "note": "瞇眼是疼痛或不適線索，不應直接解讀成某一個中醫證型。"
+    },
+    {
+      "id": "tearing",
+      "label": "流淚",
+      "allowed_values": ["observed", "not_observed", "unknown"],
+      "tcvm_clues": ["wind_heat", "qi_stagnation_or_duct_issue"],
+      "note": "需要問單眼或雙眼、持續時間及鼻淚管相關病史。"
+    }
+  ],
+  "patterns": [
+    {
+      "id": "liver_heat",
+      "name_zh": "肝熱／肝火相關線索",
+      "status": "traditional_pattern_reference",
+      "photo_clues": ["redness", "discharge", "eyelid_swelling"],
+      "context_keys": ["photophobia", "itching_or_rubbing", "yellow_urine_or_dry_stool"],
+      "required_non_image_signs": ["怕光", "眼睛癢或揉眼", "尿色偏黃或便乾", "舌色偏紅（需專業判讀）"],
+      "pattern_rule": "照片線索加上多項全身症狀時，才可作為請教中獸醫師的辨證候選。",
+      "do_not_output": "不要顯示為確診或直接推薦龍膽瀉肝湯等處方。",
+      "evidence_level": "low",
+      "source_ids": ["S1", "S2"]
+    },
+    {
+      "id": "liver_kidney_yin_deficiency",
+      "name_zh": "肝腎陰虛相關線索",
+      "status": "traditional_pattern_reference",
+      "photo_clues": ["cloudiness", "tearing"],
+      "context_keys": ["senior_or_weak", "dry_eye", "reduced_vision", "low_mobility"],
+      "required_non_image_signs": ["年老或體弱", "眼睛乾澀", "視力減弱", "腰背無力或活動下降"],
+      "pattern_rule": "需結合年齡、體質與全身表現，照片本身不足以支持此辨證。",
+      "do_not_output": "不要由圖片直接判定陰虛，也不要自行建議補益方劑。",
+      "evidence_level": "low",
+      "source_ids": ["S2"]
+    },
+    {
+      "id": "liver_blood_deficiency",
+      "name_zh": "肝血虛相關線索",
+      "status": "traditional_pattern_reference",
+      "photo_clues": ["cloudiness"],
+      "context_keys": ["dry_eye", "reduced_vision", "pale_mucosa", "low_energy", "poor_coat_or_nails"],
+      "required_non_image_signs": ["眼乾", "視力減退或夜間視物差", "精神不振", "黏膜偏白或被毛與指甲狀況異常"],
+      "pattern_rule": "必須先取得全身問診資料，不能只用眼睛顏色或照片判定。",
+      "do_not_output": "不要由圖片直接判定血虛或推薦四物湯。",
+      "evidence_level": "low",
+      "source_ids": ["S2"]
+    },
+    {
+      "id": "lung_yin_deficiency_or_dryness",
+      "name_zh": "肺陰不足／燥邪相關線索",
+      "status": "traditional_pattern_reference",
+      "photo_clues": ["cloudiness", "discharge"],
+      "context_keys": ["dry_eye", "dry_skin_or_coat", "hair_loss_or_itching", "dry_environment"],
+      "required_non_image_signs": ["眼乾澀", "皮膚乾燥", "被毛乾澀或脫毛", "環境乾燥"],
+      "pattern_rule": "先排除眼表疾病與環境因素，再由中獸醫師辨證。",
+      "do_not_output": "不要以照片直接判斷肺陰不足或建議中藥。",
+      "evidence_level": "low",
+      "source_ids": ["S2"]
+    },
+    {
+      "id": "pain_or_acute_eye_problem",
+      "name_zh": "疼痛或急性眼病警示",
+      "status": "triage_rule",
+      "photo_clues": ["squinting", "redness", "cloudiness"],
+      "required_non_image_signs": [],
+      "pattern_rule": "只要持續瞇眼、明顯混濁或快速惡化，優先就醫，不進行自動中醫辨證。",
+      "do_not_output": "不得以中醫證型取代急症分流。",
+      "evidence_level": "clinical_safety",
+      "source_ids": ["S3", "S4"]
+    }
+  ],
+  "sources": [
+    {
+      "id": "S1",
+      "title": "Traditional Chinese Veterinary Medical Ophthalmology",
+      "publisher": "American Journal of Traditional Chinese Veterinary Medicine",
+      "year": 2016,
+      "url": "https://ajtcvm.scholasticahq.com/article/144391-traditional-chinese-veterinary-medical-ophthalmology/attachment/302270.pdf",
+      "type": "review",
+      "evidence_note": "介紹 TCVM 眼睛與 Zang-Fu、經絡、五輪八廓的理論框架。"
+    },
+    {
+      "id": "S2",
+      "title": "中獸醫診療寵物犬乾眼症探討",
+      "publisher": "臺灣獸醫師相關研討會資料",
+      "year": 2015,
+      "url": "https://www.tw-tvma.org/userfiles/files/%E8%A1%80%E6%B8%85%E7%94%B3%E8%AB%8B/104-0727-%E7%AC%AC14%E6%9C%9F%E7%8D%B8%E9%86%AB%E5%B8%AB%E5%A4%A7%E6%9C%83%E6%89%8B%E5%86%8A%E5%85%A7%E9%A0%81-6%E6%A0%A1%20%281%29_compressed.pdf",
+      "type": "clinical_discussion",
+      "evidence_note": "提供犬乾眼症的中獸醫辨證案例與全身症狀，僅作參考，不等同臨床試驗證據。"
+    },
+    {
+      "id": "S3",
+      "title": "Signs of Ocular Discomfort in Your Pet",
+      "publisher": "American College of Veterinary Ophthalmologists",
+      "url": "https://www.acvo.org/tips-treatments-tricks/63zs8rf9l5et8gzwrfnhnpt7b36w3s",
+      "type": "veterinary_safety_reference",
+      "evidence_note": "用於眼睛疼痛與不適的就醫警示，不是中醫辨證來源。"
+    },
+    {
+      "id": "S4",
+      "title": "Corneal Ulcers",
+      "publisher": "American College of Veterinary Ophthalmologists",
+      "url": "https://www.acvo.org/tips-treatments-tricks/corneal-ulcers",
+      "type": "veterinary_safety_reference",
+      "evidence_note": "用於混濁、瞇眼、分泌物等可能急症的安全分流。"
+    }
+  ]
+}

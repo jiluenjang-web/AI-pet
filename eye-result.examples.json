@@ -1,0 +1,41 @@
+{
+  "success": {
+    "body_part": "eye",
+    "status": "ok",
+    "image_quality": {
+      "overall": "good",
+      "issues": [],
+      "eyes_visible": "both"
+    },
+    "observations": {
+      "redness": "observed",
+      "discharge": "not_observed",
+      "cloudiness": "unknown",
+      "eyelid_swelling": "not_observed",
+      "squinting": "not_observed"
+    },
+    "retake_instructions": []
+  },
+  "blurry_photo": {
+    "body_part": "eye",
+    "status": "retake_required",
+    "image_quality": {
+      "overall": "poor",
+      "issues": ["blur"],
+      "eyes_visible": "unclear"
+    },
+    "observations": null,
+    "retake_instructions": ["請讓鏡頭對焦在眼睛，再拍一張。"]
+  },
+  "no_usable_observations": {
+    "body_part": "eye",
+    "status": "unable_to_assess",
+    "image_quality": {
+      "overall": "good",
+      "issues": [],
+      "eyes_visible": "both"
+    },
+    "observations": null,
+    "retake_instructions": []
+  }
+}
