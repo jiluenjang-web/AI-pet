@@ -1,35 +1,63 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Eye analysis result v0.1",
+  "$id": "https://ai-pet.local/schemas/eye-result.schema.json",
+  "title": "Eye analysis result v0.2",
   "type": "object",
   "additionalProperties": false,
-  "required": ["body_part", "status", "image_quality", "observations", "retake_instructions"],
+  "required": ["schema_version", "body_part", "status", "meta", "image_quality", "observations", "per_eye", "safety", "retake_instructions"],
   "properties": {
+    "schema_version": { "const": "0.2" },
     "body_part": { "const": "eye" },
     "status": {
       "enum": ["ok", "retake_required", "unable_to_assess"],
       "description": "ok = 可回傳至少一項外觀觀察；retake_required = 照片品質或構圖需要重拍；unable_to_assess = 照片未判定需重拍，但無法產生可用觀察。"
     },
+    "meta": { "$ref": "#/$defs/meta" },
     "image_quality": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["overall", "issues", "eyes_visible"],
+      "required": ["overall", "issues", "eyes_visible", "subject", "width", "height"],
       "properties": {
         "overall": { "enum": ["good", "poor", "unknown"] },
         "issues": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["blur", "too_dark", "overexposed", "glare", "occluded", "no_eye_visible"] }
+          "items": { "enum": ["blur", "too_dark", "overexposed", "glare", "occluded", "no_eye_visible", "not_pet", "low_resolution"] }
         },
-        "eyes_visible": { "enum": ["both", "one", "none", "unclear"] }
+        "eyes_visible": { "enum": ["both", "one", "none", "unclear"] },
+        "subject": { "enum": ["dog", "cat", "other", "unclear"] },
+        "width": { "type": ["integer", "null"], "minimum": 1 },
+        "height": { "type": ["integer", "null"], "minimum": 1 }
       }
     },
     "observations": {
+      "description": "兩眼合併後的觀察：任一眼 observed 即為 observed；所有可見眼睛都 not_observed 才是 not_observed；其餘為 unknown。",
       "oneOf": [
-        { "$ref": "#/$defs/eyeObservations" },
+        { "$ref": "#/$defs/combinedObservations" },
         { "type": "null" }
       ]
     },
+    "per_eye": {
+      "description": "逐眼觀察。side 以寵物本身的左右為準（不是照片的左右）；無法判斷時為 unknown。",
+      "oneOf": [
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["side", "findings"],
+            "properties": {
+              "side": { "enum": ["left", "right", "unknown"] },
+              "findings": { "$ref": "#/$defs/perEyeObservations" }
+            }
+          }
+        },
+        { "type": "null" }
+      ]
+    },
+    "safety": { "$ref": "#/$defs/safety" },
     "retake_instructions": {
       "type": "array",
       "items": { "type": "string", "minLength": 1 }
@@ -47,10 +75,11 @@
               "eyes_visible": { "enum": ["one", "both"] }
             }
           },
-          "observations": { "$ref": "#/$defs/eyeObservations" }
+          "observations": { "$ref": "#/$defs/combinedObservations" },
+          "per_eye": { "type": "array" }
         }
       },
-      "else": { "properties": { "observations": { "type": "null" } } }
+      "else": { "properties": { "observations": { "type": "null" }, "per_eye": { "type": "null" } } }
     },
     {
       "if": { "properties": { "status": { "const": "retake_required" } } },
@@ -82,25 +111,73 @@
       "enum": ["observed", "not_observed", "unknown"],
       "description": "not_observed 表示在可判讀的照片範圍內沒有看到該特徵；unknown 表示影像不足以判讀該欄位。"
     },
-    "eyeObservations": {
+    "meta": {
       "type": "object",
-      "description": "僅記錄照片中可見的外觀。",
       "additionalProperties": false,
-      "required": ["redness", "discharge", "cloudiness", "eyelid_swelling", "squinting"],
+      "required": ["request_id", "analyzed_at", "source", "model", "pet_id", "session_id"],
+      "description": "與舌頭模組合併成 health_profile 時使用的共用欄位。",
+      "properties": {
+        "request_id": { "type": "string", "minLength": 1 },
+        "analyzed_at": { "type": "string", "format": "date-time" },
+        "source": { "enum": ["gemini", "mock"] },
+        "model": { "type": ["string", "null"] },
+        "pet_id": { "type": ["string", "null"], "maxLength": 128 },
+        "session_id": { "type": ["string", "null"], "maxLength": 128 }
+      }
+    },
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "reasons", "message"],
+      "properties": {
+        "level": { "enum": ["urgent", "soon", "none"] },
+        "reasons": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+        "message": { "type": "string", "minLength": 1 }
+      }
+    },
+    "perEyeObservations": {
+      "type": "object",
+      "description": "單眼可見外觀。",
+      "additionalProperties": false,
+      "required": ["redness", "discharge", "tearing", "cloudiness", "eyelid_swelling", "squinting", "third_eyelid_protrusion", "injury_or_bleeding"],
       "properties": {
         "redness": { "$ref": "#/$defs/finding" },
         "discharge": { "$ref": "#/$defs/finding" },
+        "tearing": { "$ref": "#/$defs/finding" },
         "cloudiness": { "$ref": "#/$defs/finding" },
         "eyelid_swelling": { "$ref": "#/$defs/finding" },
-        "squinting": { "$ref": "#/$defs/finding" }
+        "squinting": { "$ref": "#/$defs/finding" },
+        "third_eyelid_protrusion": { "$ref": "#/$defs/finding" },
+        "injury_or_bleeding": { "$ref": "#/$defs/finding" }
+      }
+    },
+    "combinedObservations": {
+      "type": "object",
+      "description": "兩眼合併觀察，另含需兩眼同時入鏡才能判讀的 anisocoria（瞳孔大小不一）。",
+      "additionalProperties": false,
+      "required": ["redness", "discharge", "tearing", "cloudiness", "eyelid_swelling", "squinting", "third_eyelid_protrusion", "injury_or_bleeding", "anisocoria"],
+      "properties": {
+        "redness": { "$ref": "#/$defs/finding" },
+        "discharge": { "$ref": "#/$defs/finding" },
+        "tearing": { "$ref": "#/$defs/finding" },
+        "cloudiness": { "$ref": "#/$defs/finding" },
+        "eyelid_swelling": { "$ref": "#/$defs/finding" },
+        "squinting": { "$ref": "#/$defs/finding" },
+        "third_eyelid_protrusion": { "$ref": "#/$defs/finding" },
+        "injury_or_bleeding": { "$ref": "#/$defs/finding" },
+        "anisocoria": { "$ref": "#/$defs/finding" }
       },
       "not": {
         "properties": {
           "redness": { "const": "unknown" },
           "discharge": { "const": "unknown" },
+          "tearing": { "const": "unknown" },
           "cloudiness": { "const": "unknown" },
           "eyelid_swelling": { "const": "unknown" },
-          "squinting": { "const": "unknown" }
+          "squinting": { "const": "unknown" },
+          "third_eyelid_protrusion": { "const": "unknown" },
+          "injury_or_bleeding": { "const": "unknown" },
+          "anisocoria": { "const": "unknown" }
         }
       }
     }

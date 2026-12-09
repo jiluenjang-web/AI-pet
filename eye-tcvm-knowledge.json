@@ -1,5 +1,5 @@
 {
-  "schema_version": "0.1",
+  "schema_version": "0.2",
   "title": "犬貓眼睛中獸醫辨證參考庫",
   "scope": "eye_only",
   "language": "zh-TW",
@@ -12,7 +12,8 @@
       "食慾、飲水、精神、睡眠、排便排尿",
       "皮膚與被毛狀況",
       "怕光、揉眼、疼痛或視力變化",
-      "既往病史、外傷、化學品接觸與目前用藥"
+      "既往病史、外傷、化學品接觸與目前用藥",
+      "物種與年齡請在問卷中選填；單眼或雙眼由照片逐眼觀察與問卷共同判斷"
     ],
     "urgent_signs": [
       "持續瞇眼或閉眼",
@@ -27,44 +28,119 @@
     {
       "id": "redness",
       "label": "發紅",
-      "allowed_values": ["observed", "not_observed", "unknown"],
-      "tcvm_clues": ["liver_heat", "external_wind_heat"],
+      "allowed_values": [
+        "observed",
+        "not_observed",
+        "unknown"
+      ],
+      "tcvm_clues": [
+        "liver_heat",
+        "external_wind_heat"
+      ],
       "note": "發紅只能作為線索，必須搭配怕光、分泌物、體溫與全身狀況。"
     },
     {
       "id": "discharge",
       "label": "分泌物",
-      "allowed_values": ["observed", "not_observed", "unknown"],
-      "tcvm_clues": ["liver_heat", "damp_heat"],
+      "allowed_values": [
+        "observed",
+        "not_observed",
+        "unknown"
+      ],
+      "tcvm_clues": [
+        "liver_heat",
+        "damp_heat"
+      ],
       "note": "照片可記錄是否存在與大致外觀，但不應只靠顏色判定證型。"
+    },
+    {
+      "id": "tearing",
+      "label": "流淚",
+      "allowed_values": [
+        "observed",
+        "not_observed",
+        "unknown"
+      ],
+      "tcvm_clues": [
+        "wind_heat",
+        "qi_stagnation_or_duct_issue"
+      ],
+      "note": "需要問單眼或雙眼、持續時間及鼻淚管相關病史。"
     },
     {
       "id": "cloudiness",
       "label": "混濁",
-      "allowed_values": ["observed", "not_observed", "unknown"],
-      "tcvm_clues": ["phlegm_damp_obstruction", "yin_blood_deficiency"],
+      "allowed_values": [
+        "observed",
+        "not_observed",
+        "unknown"
+      ],
+      "tcvm_clues": [
+        "phlegm_damp_obstruction",
+        "yin_blood_deficiency"
+      ],
       "note": "混濁可能是角膜或眼內病變，優先保留獸醫轉診提示。"
     },
     {
       "id": "eyelid_swelling",
       "label": "眼皮腫脹",
-      "allowed_values": ["observed", "not_observed", "unknown"],
-      "tcvm_clues": ["wind_heat", "damp_heat"],
+      "allowed_values": [
+        "observed",
+        "not_observed",
+        "unknown"
+      ],
+      "tcvm_clues": [
+        "wind_heat",
+        "damp_heat"
+      ],
       "note": "需與外傷、過敏、蟲咬及眼瞼結構異常區分。"
     },
     {
       "id": "squinting",
       "label": "瞇眼",
-      "allowed_values": ["observed", "not_observed", "unknown"],
-      "tcvm_clues": ["pain_or_acute_eye_problem"],
+      "allowed_values": [
+        "observed",
+        "not_observed",
+        "unknown"
+      ],
+      "tcvm_clues": [
+        "pain_or_acute_eye_problem"
+      ],
       "note": "瞇眼是疼痛或不適線索，不應直接解讀成某一個中醫證型。"
     },
     {
-      "id": "tearing",
-      "label": "流淚",
-      "allowed_values": ["observed", "not_observed", "unknown"],
-      "tcvm_clues": ["wind_heat", "qi_stagnation_or_duct_issue"],
-      "note": "需要問單眼或雙眼、持續時間及鼻淚管相關病史。"
+      "id": "third_eyelid_protrusion",
+      "label": "第三眼瞼突出",
+      "allowed_values": [
+        "observed",
+        "not_observed",
+        "unknown"
+      ],
+      "tcvm_clues": [],
+      "note": "常見於疼痛、脫水、神經或全身問題，僅作就醫分流，不對應中醫證型。"
+    },
+    {
+      "id": "injury_or_bleeding",
+      "label": "外傷或出血",
+      "allowed_values": [
+        "observed",
+        "not_observed",
+        "unknown"
+      ],
+      "tcvm_clues": [],
+      "note": "屬急症，立即就醫，不進行辨證。"
+    },
+    {
+      "id": "anisocoria",
+      "label": "瞳孔大小不一",
+      "allowed_values": [
+        "observed",
+        "not_observed",
+        "unknown"
+      ],
+      "tcvm_clues": [],
+      "note": "需兩眼同時入鏡才能判讀；可能是眼內或神經急症，立即就醫。",
+      "requires_both_eyes": true
     }
   ],
   "patterns": [
@@ -72,60 +148,110 @@
       "id": "liver_heat",
       "name_zh": "肝熱／肝火相關線索",
       "status": "traditional_pattern_reference",
-      "photo_clues": ["redness", "discharge", "eyelid_swelling"],
-      "context_keys": ["photophobia", "itching_or_rubbing", "yellow_urine_or_dry_stool"],
-      "required_non_image_signs": ["怕光", "眼睛癢或揉眼", "尿色偏黃或便乾", "舌色偏紅（需專業判讀）"],
+      "photo_clues": [
+        "redness",
+        "discharge",
+        "eyelid_swelling"
+      ],
+      "context_keys": [
+        "photophobia",
+        "itching_or_rubbing",
+        "yellow_urine_or_dry_stool"
+      ],
+      "required_non_image_signs": [
+        "怕光",
+        "眼睛癢或揉眼",
+        "尿色偏黃或便乾",
+        "舌色偏紅（需專業判讀）"
+      ],
       "pattern_rule": "照片線索加上多項全身症狀時，才可作為請教中獸醫師的辨證候選。",
       "do_not_output": "不要顯示為確診或直接推薦龍膽瀉肝湯等處方。",
       "evidence_level": "low",
-      "source_ids": ["S1", "S2"]
+      "source_ids": [
+        "S1",
+        "S2"
+      ]
     },
     {
       "id": "liver_kidney_yin_deficiency",
       "name_zh": "肝腎陰虛相關線索",
       "status": "traditional_pattern_reference",
-      "photo_clues": ["cloudiness", "tearing"],
-      "context_keys": ["senior_or_weak", "dry_eye", "reduced_vision", "low_mobility"],
-      "required_non_image_signs": ["年老或體弱", "眼睛乾澀", "視力減弱", "腰背無力或活動下降"],
+      "photo_clues": [
+        "cloudiness",
+        "tearing"
+      ],
+      "context_keys": [
+        "senior_or_weak",
+        "dry_eye",
+        "reduced_vision",
+        "low_mobility"
+      ],
+      "required_non_image_signs": [
+        "年老或體弱",
+        "眼睛乾澀",
+        "視力減弱",
+        "腰背無力或活動下降"
+      ],
       "pattern_rule": "需結合年齡、體質與全身表現，照片本身不足以支持此辨證。",
       "do_not_output": "不要由圖片直接判定陰虛，也不要自行建議補益方劑。",
       "evidence_level": "low",
-      "source_ids": ["S2"]
+      "source_ids": [
+        "S2"
+      ]
     },
     {
       "id": "liver_blood_deficiency",
       "name_zh": "肝血虛相關線索",
       "status": "traditional_pattern_reference",
-      "photo_clues": ["cloudiness"],
-      "context_keys": ["dry_eye", "reduced_vision", "pale_mucosa", "low_energy", "poor_coat_or_nails"],
-      "required_non_image_signs": ["眼乾", "視力減退或夜間視物差", "精神不振", "黏膜偏白或被毛與指甲狀況異常"],
+      "photo_clues": [
+        "cloudiness"
+      ],
+      "context_keys": [
+        "dry_eye",
+        "reduced_vision",
+        "pale_mucosa",
+        "low_energy",
+        "poor_coat_or_nails"
+      ],
+      "required_non_image_signs": [
+        "眼乾",
+        "視力減退或夜間視物差",
+        "精神不振",
+        "黏膜偏白或被毛與指甲狀況異常"
+      ],
       "pattern_rule": "必須先取得全身問診資料，不能只用眼睛顏色或照片判定。",
       "do_not_output": "不要由圖片直接判定血虛或推薦四物湯。",
       "evidence_level": "low",
-      "source_ids": ["S2"]
+      "source_ids": [
+        "S2"
+      ]
     },
     {
       "id": "lung_yin_deficiency_or_dryness",
       "name_zh": "肺陰不足／燥邪相關線索",
       "status": "traditional_pattern_reference",
-      "photo_clues": ["cloudiness", "discharge"],
-      "context_keys": ["dry_eye", "dry_skin_or_coat", "hair_loss_or_itching", "dry_environment"],
-      "required_non_image_signs": ["眼乾澀", "皮膚乾燥", "被毛乾澀或脫毛", "環境乾燥"],
+      "photo_clues": [
+        "cloudiness",
+        "discharge"
+      ],
+      "context_keys": [
+        "dry_eye",
+        "dry_skin_or_coat",
+        "hair_loss_or_itching",
+        "dry_environment"
+      ],
+      "required_non_image_signs": [
+        "眼乾澀",
+        "皮膚乾燥",
+        "被毛乾澀或脫毛",
+        "環境乾燥"
+      ],
       "pattern_rule": "先排除眼表疾病與環境因素，再由中獸醫師辨證。",
       "do_not_output": "不要以照片直接判斷肺陰不足或建議中藥。",
       "evidence_level": "low",
-      "source_ids": ["S2"]
-    },
-    {
-      "id": "pain_or_acute_eye_problem",
-      "name_zh": "疼痛或急性眼病警示",
-      "status": "triage_rule",
-      "photo_clues": ["squinting", "redness", "cloudiness"],
-      "required_non_image_signs": [],
-      "pattern_rule": "只要持續瞇眼、明顯混濁或快速惡化，優先就醫，不進行自動中醫辨證。",
-      "do_not_output": "不得以中醫證型取代急症分流。",
-      "evidence_level": "clinical_safety",
-      "source_ids": ["S3", "S4"]
+      "source_ids": [
+        "S2"
+      ]
     }
   ],
   "sources": [
@@ -162,6 +288,121 @@
       "url": "https://www.acvo.org/tips-treatments-tricks/corneal-ulcers",
       "type": "veterinary_safety_reference",
       "evidence_note": "用於混濁、瞇眼、分泌物等可能急症的安全分流。"
+    }
+  ],
+  "triage": {
+    "description": "急症分流在辨證之前執行。level 為 urgent 時不輸出任何證型候選。",
+    "urgent_photo_signs": [
+      "squinting",
+      "cloudiness",
+      "injury_or_bleeding",
+      "anisocoria"
+    ],
+    "soon_photo_signs": [
+      "third_eyelid_protrusion",
+      "eyelid_swelling",
+      "redness",
+      "discharge"
+    ],
+    "urgent_context_keys": [
+      "sudden_vision_loss",
+      "trauma_or_chemical",
+      "severe_pain_or_worsening"
+    ],
+    "soon_context_keys": [
+      "photophobia",
+      "duration_over_2_weeks"
+    ],
+    "messages": {
+      "urgent": "出現瞇眼、混濁、外傷、瞳孔大小不一或突然視力下降等急症線索，請儘快帶寵物就醫，先排除疼痛、角膜或眼內急症；此時不提供中獸醫辨證參考。",
+      "soon": "照片或問卷有需要追蹤的眼睛變化，建議近期安排獸醫檢查。",
+      "none": "這些結果只是外觀與中獸醫辨證參考，不能取代獸醫檢查。"
+    },
+    "source_ids": [
+      "S3",
+      "S4"
+    ]
+  },
+  "context_questions": [
+    {
+      "id": "sudden_vision_loss",
+      "label": "突然看不見或撞到東西",
+      "group": "urgent"
+    },
+    {
+      "id": "trauma_or_chemical",
+      "label": "最近眼睛受傷或接觸化學品",
+      "group": "urgent"
+    },
+    {
+      "id": "severe_pain_or_worsening",
+      "label": "劇烈疼痛或快速惡化",
+      "group": "urgent"
+    },
+    {
+      "id": "photophobia",
+      "label": "怕光",
+      "group": "eye"
+    },
+    {
+      "id": "itching_or_rubbing",
+      "label": "搔癢或揉眼",
+      "group": "eye"
+    },
+    {
+      "id": "dry_eye",
+      "label": "眼睛乾澀",
+      "group": "eye"
+    },
+    {
+      "id": "reduced_vision",
+      "label": "視力慢慢變差或夜間視物差",
+      "group": "eye"
+    },
+    {
+      "id": "duration_over_2_weeks",
+      "label": "症狀已持續超過兩週",
+      "group": "eye"
+    },
+    {
+      "id": "yellow_urine_or_dry_stool",
+      "label": "尿黃或便乾",
+      "group": "body"
+    },
+    {
+      "id": "low_energy",
+      "label": "精神不振",
+      "group": "body"
+    },
+    {
+      "id": "pale_mucosa",
+      "label": "牙齦或黏膜偏白",
+      "group": "body"
+    },
+    {
+      "id": "poor_coat_or_nails",
+      "label": "被毛或指甲乾枯",
+      "group": "body"
+    },
+    {
+      "id": "dry_skin_or_coat",
+      "label": "皮膚或被毛乾燥",
+      "group": "body"
+    },
+    {
+      "id": "hair_loss_or_itching",
+      "label": "脫毛或皮膚搔癢",
+      "group": "body"
+    },
+    {
+      "id": "low_mobility",
+      "label": "活動力下降",
+      "group": "body"
+    },
+    {
+      "id": "dry_environment",
+      "label": "居住環境乾燥（如長時間冷氣、暖氣）",
+      "group": "environment"
     }
   ]
 }

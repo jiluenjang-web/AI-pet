@@ -1,41 +1,200 @@
 {
   "success": {
+    "schema_version": "0.2",
     "body_part": "eye",
     "status": "ok",
+    "meta": {
+      "request_id": "example-success",
+      "analyzed_at": "2026-12-07T08:00:00.000Z",
+      "source": "mock",
+      "model": null,
+      "pet_id": "pet-123",
+      "session_id": "session-abc"
+    },
     "image_quality": {
       "overall": "good",
       "issues": [],
-      "eyes_visible": "both"
+      "eyes_visible": "both",
+      "subject": "dog",
+      "width": 1200,
+      "height": 900
     },
     "observations": {
       "redness": "observed",
       "discharge": "not_observed",
+      "tearing": "observed",
       "cloudiness": "unknown",
       "eyelid_swelling": "not_observed",
-      "squinting": "not_observed"
+      "squinting": "not_observed",
+      "third_eyelid_protrusion": "not_observed",
+      "injury_or_bleeding": "not_observed",
+      "anisocoria": "unknown"
+    },
+    "per_eye": [
+      {
+        "side": "right",
+        "findings": {
+          "redness": "observed",
+          "discharge": "not_observed",
+          "tearing": "observed",
+          "cloudiness": "unknown",
+          "eyelid_swelling": "not_observed",
+          "squinting": "not_observed",
+          "third_eyelid_protrusion": "not_observed",
+          "injury_or_bleeding": "not_observed"
+        }
+      },
+      {
+        "side": "left",
+        "findings": {
+          "redness": "not_observed",
+          "discharge": "not_observed",
+          "tearing": "observed",
+          "cloudiness": "unknown",
+          "eyelid_swelling": "not_observed",
+          "squinting": "not_observed",
+          "third_eyelid_protrusion": "not_observed",
+          "injury_or_bleeding": "not_observed"
+        }
+      }
+    ],
+    "safety": {
+      "level": "soon",
+      "reasons": [
+        "redness"
+      ],
+      "message": "照片或問卷有需要追蹤的眼睛變化，建議近期安排獸醫檢查。"
     },
     "retake_instructions": []
   },
   "blurry_photo": {
+    "schema_version": "0.2",
     "body_part": "eye",
     "status": "retake_required",
+    "meta": {
+      "request_id": "example-blurry_photo",
+      "analyzed_at": "2026-12-07T08:00:00.000Z",
+      "source": "mock",
+      "model": null,
+      "pet_id": "pet-123",
+      "session_id": "session-abc"
+    },
     "image_quality": {
       "overall": "poor",
-      "issues": ["blur"],
-      "eyes_visible": "unclear"
+      "issues": [
+        "blur"
+      ],
+      "eyes_visible": "unclear",
+      "subject": "dog",
+      "width": 1200,
+      "height": 900
     },
     "observations": null,
-    "retake_instructions": ["請讓鏡頭對焦在眼睛，再拍一張。"]
+    "per_eye": null,
+    "safety": {
+      "level": "none",
+      "reasons": [],
+      "message": "這些結果只是外觀與中獸醫辨證參考，不能取代獸醫檢查。"
+    },
+    "retake_instructions": [
+      "請先對焦眼睛，再拍一張。"
+    ]
   },
   "no_usable_observations": {
+    "schema_version": "0.2",
     "body_part": "eye",
     "status": "unable_to_assess",
+    "meta": {
+      "request_id": "example-no_usable_observations",
+      "analyzed_at": "2026-12-07T08:00:00.000Z",
+      "source": "mock",
+      "model": null,
+      "pet_id": "pet-123",
+      "session_id": "session-abc"
+    },
     "image_quality": {
       "overall": "good",
       "issues": [],
-      "eyes_visible": "both"
+      "eyes_visible": "both",
+      "subject": "cat",
+      "width": 1200,
+      "height": 900
     },
     "observations": null,
+    "per_eye": null,
+    "safety": {
+      "level": "none",
+      "reasons": [],
+      "message": "這些結果只是外觀與中獸醫辨證參考，不能取代獸醫檢查。"
+    },
+    "retake_instructions": []
+  },
+  "urgent_signs": {
+    "schema_version": "0.2",
+    "body_part": "eye",
+    "status": "ok",
+    "meta": {
+      "request_id": "example-urgent_signs",
+      "analyzed_at": "2026-12-07T08:00:00.000Z",
+      "source": "mock",
+      "model": null,
+      "pet_id": "pet-123",
+      "session_id": "session-abc"
+    },
+    "image_quality": {
+      "overall": "good",
+      "issues": [],
+      "eyes_visible": "both",
+      "subject": "cat",
+      "width": 1200,
+      "height": 900
+    },
+    "observations": {
+      "redness": "not_observed",
+      "discharge": "observed",
+      "tearing": "not_observed",
+      "cloudiness": "not_observed",
+      "eyelid_swelling": "not_observed",
+      "squinting": "observed",
+      "third_eyelid_protrusion": "not_observed",
+      "injury_or_bleeding": "not_observed",
+      "anisocoria": "not_observed"
+    },
+    "per_eye": [
+      {
+        "side": "left",
+        "findings": {
+          "redness": "not_observed",
+          "discharge": "observed",
+          "tearing": "not_observed",
+          "cloudiness": "not_observed",
+          "eyelid_swelling": "not_observed",
+          "squinting": "observed",
+          "third_eyelid_protrusion": "not_observed",
+          "injury_or_bleeding": "not_observed"
+        }
+      },
+      {
+        "side": "right",
+        "findings": {
+          "redness": "not_observed",
+          "discharge": "not_observed",
+          "tearing": "not_observed",
+          "cloudiness": "not_observed",
+          "eyelid_swelling": "not_observed",
+          "squinting": "not_observed",
+          "third_eyelid_protrusion": "not_observed",
+          "injury_or_bleeding": "not_observed"
+        }
+      }
+    ],
+    "safety": {
+      "level": "urgent",
+      "reasons": [
+        "squinting"
+      ],
+      "message": "出現瞇眼、混濁、外傷、瞳孔大小不一或突然視力下降等急症線索，請儘快帶寵物就醫，先排除疼痛、角膜或眼內急症；此時不提供中獸醫辨證參考。"
+    },
     "retake_instructions": []
   }
 }

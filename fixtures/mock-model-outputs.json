@@ -1,0 +1,310 @@
+{
+  "success": {
+    "subject": "dog",
+    "unusable_issues": [],
+    "eyes": [
+      {
+        "side": "right",
+        "visible": "yes",
+        "observations": {
+          "redness": {
+            "detail": "clear",
+            "finding": "observed"
+          },
+          "discharge": {
+            "detail": "clear",
+            "finding": "not_observed"
+          },
+          "tearing": {
+            "detail": "clear",
+            "finding": "observed"
+          },
+          "cloudiness": {
+            "detail": "unclear",
+            "finding": "unknown"
+          },
+          "eyelid_swelling": {
+            "detail": "clear",
+            "finding": "not_observed"
+          },
+          "squinting": {
+            "detail": "clear",
+            "finding": "not_observed"
+          },
+          "third_eyelid_protrusion": {
+            "detail": "clear",
+            "finding": "not_observed"
+          },
+          "injury_or_bleeding": {
+            "detail": "clear",
+            "finding": "not_observed"
+          }
+        }
+      },
+      {
+        "side": "left",
+        "visible": "yes",
+        "observations": {
+          "redness": {
+            "detail": "clear",
+            "finding": "not_observed"
+          },
+          "discharge": {
+            "detail": "clear",
+            "finding": "not_observed"
+          },
+          "tearing": {
+            "detail": "clear",
+            "finding": "observed"
+          },
+          "cloudiness": {
+            "detail": "unclear",
+            "finding": "unknown"
+          },
+          "eyelid_swelling": {
+            "detail": "clear",
+            "finding": "not_observed"
+          },
+          "squinting": {
+            "detail": "clear",
+            "finding": "not_observed"
+          },
+          "third_eyelid_protrusion": {
+            "detail": "clear",
+            "finding": "not_observed"
+          },
+          "injury_or_bleeding": {
+            "detail": "clear",
+            "finding": "not_observed"
+          }
+        }
+      }
+    ],
+    "anisocoria": {
+      "detail": "unclear",
+      "finding": "unknown"
+    }
+  },
+  "blurry_photo": {
+    "subject": "dog",
+    "unusable_issues": [
+      "blur"
+    ],
+    "eyes": [
+      {
+        "side": "unknown",
+        "visible": "unclear",
+        "observations": {
+          "redness": {
+            "detail": "unclear",
+            "finding": "unknown"
+          },
+          "discharge": {
+            "detail": "unclear",
+            "finding": "unknown"
+          },
+          "tearing": {
+            "detail": "unclear",
+            "finding": "unknown"
+          },
+          "cloudiness": {
+            "detail": "unclear",
+            "finding": "unknown"
+          },
+          "eyelid_swelling": {
+            "detail": "unclear",
+            "finding": "unknown"
+          },
+          "squinting": {
+            "detail": "unclear",
+            "finding": "unknown"
+          },
+          "third_eyelid_protrusion": {
+            "detail": "unclear",
+            "finding": "unknown"
+          },
+          "injury_or_bleeding": {
+            "detail": "unclear",
+            "finding": "unknown"
+          }
+        }
+      }
+    ],
+    "anisocoria": {
+      "detail": "unclear",
+      "finding": "unknown"
+    }
+  },
+  "no_usable_observations": {
+    "subject": "cat",
+    "unusable_issues": [],
+    "eyes": [
+      {
+        "side": "left",
+        "visible": "yes",
+        "observations": {
+          "redness": {
+            "detail": "unclear",
+            "finding": "unknown"
+          },
+          "discharge": {
+            "detail": "unclear",
+            "finding": "unknown"
+          },
+          "tearing": {
+            "detail": "unclear",
+            "finding": "unknown"
+          },
+          "cloudiness": {
+            "detail": "unclear",
+            "finding": "unknown"
+          },
+          "eyelid_swelling": {
+            "detail": "unclear",
+            "finding": "unknown"
+          },
+          "squinting": {
+            "detail": "unclear",
+            "finding": "unknown"
+          },
+          "third_eyelid_protrusion": {
+            "detail": "unclear",
+            "finding": "unknown"
+          },
+          "injury_or_bleeding": {
+            "detail": "unclear",
+            "finding": "unknown"
+          }
+        }
+      },
+      {
+        "side": "right",
+        "visible": "yes",
+        "observations": {
+          "redness": {
+            "detail": "unclear",
+            "finding": "unknown"
+          },
+          "discharge": {
+            "detail": "unclear",
+            "finding": "unknown"
+          },
+          "tearing": {
+            "detail": "unclear",
+            "finding": "unknown"
+          },
+          "cloudiness": {
+            "detail": "unclear",
+            "finding": "unknown"
+          },
+          "eyelid_swelling": {
+            "detail": "unclear",
+            "finding": "unknown"
+          },
+          "squinting": {
+            "detail": "unclear",
+            "finding": "unknown"
+          },
+          "third_eyelid_protrusion": {
+            "detail": "unclear",
+            "finding": "unknown"
+          },
+          "injury_or_bleeding": {
+            "detail": "unclear",
+            "finding": "unknown"
+          }
+        }
+      }
+    ],
+    "anisocoria": {
+      "detail": "unclear",
+      "finding": "unknown"
+    }
+  },
+  "urgent_signs": {
+    "subject": "cat",
+    "unusable_issues": [],
+    "eyes": [
+      {
+        "side": "left",
+        "visible": "yes",
+        "observations": {
+          "redness": {
+            "detail": "clear",
+            "finding": "not_observed"
+          },
+          "discharge": {
+            "detail": "clear",
+            "finding": "observed"
+          },
+          "tearing": {
+            "detail": "clear",
+            "finding": "not_observed"
+          },
+          "cloudiness": {
+            "detail": "clear",
+            "finding": "not_observed"
+          },
+          "eyelid_swelling": {
+            "detail": "clear",
+            "finding": "not_observed"
+          },
+          "squinting": {
+            "detail": "clear",
+            "finding": "observed"
+          },
+          "third_eyelid_protrusion": {
+            "detail": "clear",
+            "finding": "not_observed"
+          },
+          "injury_or_bleeding": {
+            "detail": "clear",
+            "finding": "not_observed"
+          }
+        }
+      },
+      {
+        "side": "right",
+        "visible": "yes",
+        "observations": {
+          "redness": {
+            "detail": "clear",
+            "finding": "not_observed"
+          },
+          "discharge": {
+            "detail": "clear",
+            "finding": "not_observed"
+          },
+          "tearing": {
+            "detail": "clear",
+            "finding": "not_observed"
+          },
+          "cloudiness": {
+            "detail": "clear",
+            "finding": "not_observed"
+          },
+          "eyelid_swelling": {
+            "detail": "clear",
+            "finding": "not_observed"
+          },
+          "squinting": {
+            "detail": "clear",
+            "finding": "not_observed"
+          },
+          "third_eyelid_protrusion": {
+            "detail": "clear",
+            "finding": "not_observed"
+          },
+          "injury_or_bleeding": {
+            "detail": "clear",
+            "finding": "not_observed"
+          }
+        }
+      }
+    ],
+    "anisocoria": {
+      "detail": "clear",
+      "finding": "not_observed"
+    }
+  }
+}

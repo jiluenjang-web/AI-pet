@@ -1,0 +1,17 @@
+{
+  "name": "ai-pet-eye",
+  "version": "0.2.0",
+  "private": true,
+  "description": "AI-pet 眼睛照片外觀觀察與中獸醫（TCVM）辨證參考模組",
+  "type": "module",
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "start": "node eye-server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "examples": "node scripts/generate-examples.mjs"
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
+  }
+}

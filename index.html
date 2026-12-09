@@ -8,78 +8,109 @@
   <script type="module" src="eye-preview.js"></script>
 </head>
 <body>
+  <header class="hero">
+    <div class="hero-inner">
+      <p class="brand"><span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5C6.5 5 2.7 9.2 1.5 12c1.2 2.8 5 7 10.5 7s9.3-4.2 10.5-7C21.3 9.2 17.5 5 12 5Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg>
+      </span>AI for Pets</p>
+      <h1>寵物眼睛照片分析</h1>
+      <p class="lead">上傳一張眼睛照片，AI 會整理外觀觀察，並可搭配全身狀況提供中獸醫辨證參考。</p>
+      <ul class="tips" aria-label="拍照小提醒">
+        <li>光線充足</li>
+        <li>對焦眼睛</li>
+        <li>兩眼入鏡</li>
+        <li>避免反光與濾鏡</li>
+      </ul>
+    </div>
+  </header>
+
   <main>
-    <header>
-      <p class="brand">AI for Pets</p>
-      <h1>寵物眼睛照片</h1>
-      <p>在光線充足的地方對焦眼睛。盡量讓兩眼入鏡，避免反光與濾鏡。</p>
-    </header>
     <div class="panels">
-      <section class="panel" aria-labelledby="photo-title">
-        <h2 id="photo-title">選取照片</h2>
-        <div class="preview">
-          <p id="placeholder">照片預覽會顯示在這裡</p>
-          <img id="photo" alt="選取的寵物眼睛照片" hidden>
+      <section class="panel photo-panel" aria-labelledby="photo-title">
+        <div class="panel-head">
+          <span class="step" aria-hidden="true">1</span>
+          <h2 id="photo-title">選取照片</h2>
         </div>
-        <label for="image">照片檔案</label>
-        <input id="image" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="file-hint photo-status">
-        <small id="file-hint">JPG、PNG 或 WebP，最大 10 MB。</small>
-        <button id="remove" type="button" class="secondary" hidden>移除照片</button>
+        <label for="image" class="preview" id="dropzone">
+          <span id="placeholder" class="placeholder">
+            <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path d="M4 16l4.6-4.6a2 2 0 0 1 2.8 0L16 16m-2-2 1.6-1.6a2 2 0 0 1 2.8 0L20 14M14 8h.01M6 20h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <strong>點此選擇照片</strong>
+            <span>或把照片拖曳到這裡</span>
+          </span>
+          <img id="photo" alt="選取的寵物眼睛照片" hidden>
+        </label>
+        <input id="image" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" aria-label="照片檔案" aria-describedby="file-hint photo-status">
+        <div class="photo-meta">
+          <small id="file-hint">JPG、PNG 或 WebP，最大 10 MB</small>
+          <button id="remove" type="button" class="ghost" hidden>移除照片</button>
+        </div>
         <p id="photo-status" class="status" role="status"></p>
       </section>
-      <section class="panel" aria-labelledby="demo-title">
-        <h2 id="demo-title">眼睛外觀分析</h2>
-        <p id="analysis-hint">模擬情境會顯示範例結果。執行 Gemini 影像分析會將照片傳送給 Google。</p>
-        <form id="demo">
-          <label for="scenario">分析模式</label>
-          <select id="scenario" aria-describedby="analysis-hint">
-            <option value="success">成功顯示觀察</option>
-            <option value="blurry_photo">照片模糊，需重拍</option>
-            <option value="no_usable_observations">無法判讀</option>
-            <option value="live">影像分析（Gemini）</option>
-          </select>
-          <button id="run" type="submit" disabled>顯示模擬結果</button>
-        </form>
-        <div id="result" class="result" aria-live="polite" aria-atomic="true">
-          <p>請先選取一張照片。</p>
-        </div>
-        <section class="tcvm" aria-labelledby="tcvm-title">
-          <h3 id="tcvm-title">中獸醫辨證參考</h3>
-          <p class="muted">請先完成照片分析，再補充寵物的全身狀況。結果僅供獸醫師討論。</p>
+
+      <div class="stack">
+        <section class="panel" aria-labelledby="demo-title">
+          <div class="panel-head">
+            <span class="step" aria-hidden="true">2</span>
+            <h2 id="demo-title">眼睛外觀分析</h2>
+          </div>
+          <p id="analysis-hint" class="muted">模擬情境會顯示範例結果。選擇「影像分析（Gemini）」會將照片傳送給 Google 分析。</p>
+          <form id="demo" class="inline-form">
+            <div class="field">
+              <label for="scenario">分析模式</label>
+              <select id="scenario" aria-describedby="analysis-hint">
+                <option value="live">影像分析（Gemini）</option>
+                <option value="success">模擬：成功顯示觀察</option>
+                <option value="blurry_photo">模擬：照片模糊，需重拍</option>
+                <option value="no_usable_observations">模擬：無法判讀</option>
+                <option value="urgent_signs">模擬：出現急症線索</option>
+              </select>
+            </div>
+            <button id="run" type="submit" class="primary" disabled>傳送照片並分析</button>
+          </form>
+          <div id="result" class="result" aria-live="polite" aria-atomic="true">
+            <p>請先選取一張照片。</p>
+          </div>
+        </section>
+
+        <section class="panel tcvm" aria-labelledby="tcvm-title">
+          <div class="panel-head">
+            <span class="step" aria-hidden="true">3</span>
+            <h2 id="tcvm-title">中獸醫辨證參考</h2>
+          </div>
+          <p class="muted">完成照片分析後，再補充寵物的全身狀況。出現急症線索時不會提供辨證參考。</p>
           <form id="tcvm-form">
-            <label for="species">物種</label>
-            <select id="species" required>
-              <option value="">請選擇</option>
-              <option value="dog">狗</option>
-              <option value="cat">貓</option>
-            </select>
-            <label for="age-group">年齡與體力</label>
-            <select id="age-group">
-              <option value="">未提供</option>
-              <option value="senior_or_weak">年老或體弱</option>
-              <option value="normal">一般</option>
-            </select>
-            <fieldset>
-              <legend>目前是否有以下情況？</legend>
-              <label class="check"><input type="checkbox" value="dry_eye">眼睛乾澀</label>
-              <label class="check"><input type="checkbox" value="reduced_vision">疑似視力下降</label>
-              <label class="check"><input type="checkbox" value="photophobia">怕光</label>
-              <label class="check"><input type="checkbox" value="itching_or_rubbing">搔癢或揉眼</label>
-              <label class="check"><input type="checkbox" value="yellow_urine_or_dry_stool">尿黃或便乾</label>
-              <label class="check"><input type="checkbox" value="low_energy">精神不振</label>
-              <label class="check"><input type="checkbox" value="poor_coat_or_nails">被毛或指甲乾枯</label>
-              <label class="check"><input type="checkbox" value="dry_skin_or_coat">皮膚或被毛乾燥</label>
-              <label class="check"><input type="checkbox" value="hair_loss_or_itching">脫毛或皮膚搔癢</label>
-              <label class="check"><input type="checkbox" value="low_mobility">活動力下降</label>
-            </fieldset>
-            <button id="tcvm-run" type="submit" disabled>取得辨證參考</button>
+            <div class="field-row">
+              <div class="field">
+                <label for="species">物種</label>
+                <select id="species" required>
+                  <option value="">請選擇</option>
+                  <option value="dog">狗</option>
+                  <option value="cat">貓</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="age-group">年齡與體力</label>
+                <select id="age-group">
+                  <option value="">未提供</option>
+                  <option value="senior_or_weak">年老或體弱</option>
+                  <option value="normal">一般</option>
+                </select>
+              </div>
+            </div>
+            <div id="questions" class="questions">
+              <p class="muted">正在載入問卷…</p>
+            </div>
+            <button id="tcvm-run" type="submit" class="primary wide" disabled>取得辨證參考</button>
           </form>
           <div id="tcvm-result" class="result" aria-live="polite">
             <p>完成照片分析後，才能取得參考。</p>
           </div>
         </section>
-      </section>
+      </div>
     </div>
+    <footer class="disclaimer">
+      結果僅為照片外觀觀察與辨證參考，不等於診斷。若寵物有疼痛、睜不開眼、外傷或突然看不見，請立即就醫。
+    </footer>
   </main>
 </body>
 </html>
