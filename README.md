@@ -97,23 +97,179 @@ npm test
 
 回傳知識庫。前端用它產生欄位名稱與問卷。
 
-## 和舌頭模組對齊
+## 交接給隊友：格式與串接方式
 
-完整內容見 **[docs/TONGUE-HANDOFF.md](docs/TONGUE-HANDOFF.md)**。最重要的幾點：
+> 對象：負責舌頭模組，以及之後要把眼睛模組接進主 App 的隊友。
+> 依據：眼睛模組 `schema_version: "0.2"`（v0.2.1，含新版預覽 UI）。
+> 逐條細節、理由與待討論事項在 **[docs/TONGUE-HANDOFF.md](docs/TONGUE-HANDOFF.md)**；這一節是精簡版，照著做就能串起來。
 
-| 項目 | 必須一致的內容 |
+### 1. 先把眼睛模組跑起來
+
+```bash
+git clone https://github.com/jiluenjang-web/AI-pet.git
+cd AI-pet && git checkout feature/eye-tcvm-analysis
+npm install
+cp .env.example .env   # 填自己的 GEMINI_API_KEY（Google AI Studio 申請），不要提交
+npm test               # 應全部通過
+npm start              # http://127.0.0.1:8766/
+```
+
+沒有金鑰也能用模擬情境（`scenario` 不是 `live`）開發與測試，不會花到 Gemini 額度。
+
+### 2. 整體流程
+
+```
+前端產生 pet_id、session_id（同一次檢查，眼睛和舌頭用同一組）
+  │
+  ├─► POST /api/analyze-eye      （照片）──► eye-result v0.2（含 safety）
+  ├─► POST /api/analyze-tongue   （照片）──► tongue-result v0.2（含 safety）   ← 舌頭模組
+  │
+  ├─ 任一邊 safety.level = urgent → 直接提示就醫，不做辨證
+  │
+  ├─► 前端問一次全身症狀問卷，得到同一份 context
+  ├─► POST /api/assess-eye-tcvm     （observations + context）
+  ├─► POST /api/assess-tongue-tcvm  （observations + context）                 ← 舌頭模組
+  │
+  └─► 前端合併成 health_profile（見第 5 點）
+```
+
+### 3. 照片分析的格式（舌頭請用同一個外層）
+
+```json
+{
+  "schema_version": "0.2",
+  "body_part": "eye",
+  "status": "ok",
+  "meta": {
+    "request_id": "伺服器產生的 UUID",
+    "analyzed_at": "2026-12-07T08:00:00.000Z",
+    "source": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "pet_id": "pet-123",
+    "session_id": "session-abc"
+  },
+  "image_quality": { "overall": "good", "issues": [], "eyes_visible": "both", "subject": "dog", "width": 1200, "height": 900 },
+  "observations": { "redness": "observed", "tearing": "observed", "cloudiness": "unknown", "...": "..." },
+  "per_eye": [ { "side": "right", "findings": { "...": "..." } }, { "side": "left", "findings": { "...": "..." } } ],
+  "safety": { "level": "soon", "reasons": ["redness"], "message": "繁中說明" },
+  "retake_instructions": []
+}
+```
+
+舌頭要照做的規則：
+
+| 項目 | 規則 |
 | --- | --- |
-| 結果外層 | `schema_version`、`body_part`（`eye` / `tongue`）、`status`、`meta`、`image_quality`、`observations`、`safety`、`retake_instructions` |
-| `meta` | `request_id`（伺服器 UUID）、`analyzed_at`（ISO 8601 UTC）、`source`、`model`、`pet_id`、`session_id`（前端產生，兩模組同值） |
-| 觀察值 | 只有 `observed`、`not_observed`、`unknown` |
-| 急症分流 | `safety.level` 為 `urgent` / `soon` / `none`；`urgent` 時不輸出任何證型 |
-| 證型 id | 共用英文 id，例如 `liver_heat`、`liver_blood_deficiency` |
-| 問卷 | 答案是布林值；全身症狀共用同一組 id（如 `low_energy`、`pale_mucosa`） |
-| 左右 | 以寵物本身的左右為準，值為 `left` / `right` / `unknown` |
-| 錯誤格式 | `{ "error": { "code", "message", "request_id" } }`，`vision_*` 代碼與 HTTP 狀態一致 |
-| 環境 | Node.js 20.12 以上、ES Modules、`node:test`；共用 `GEMINI_API_KEY` |
+| 外層欄位 | 同上；`body_part` 改成 `"tongue"`；`per_eye` 舌頭不用，要分區就另加 `per_region` |
+| `status` | 只有 `ok`、`retake_required`、`unable_to_assess`；不是 `ok` 時 `observations` 為 `null` |
+| 觀察值 | 只有 `observed`、`not_observed`、`unknown`。顏色類（舌色淡／紅／紫）拆成多個欄位，例如 `pale_tongue`、`red_tongue` |
+| `meta` | 六個欄位都要有；`pet_id`、`session_id` 由前端給、原樣帶回 |
+| `image_quality.issues` | 共用代碼名稱一樣：`blur`、`too_dark`、`overexposed`、`glare`、`occluded`、`not_pet`、`low_resolution`；舌頭專用的用 `no_tongue_visible` 等 |
+| `safety` | 照片分析就要帶，`level` 只有 `urgent` / `soon` / `none`，`reasons` 放英文 id |
+| 左右 | 以寵物本身為準（寵物的右邊在照片左邊），值 `left` / `right` / `unknown` |
+| 用詞 | 只寫「外觀記錄」「辨證參考」，不寫診斷、不推薦處方或藥名 |
 
-合併成 `health_profile` 的草案格式與待討論事項也在交接文件裡。
+### 4. 呼叫方式（可直接複製測試）
+
+照片分析（模擬情境，不需要金鑰）：
+
+```bash
+curl -s http://127.0.0.1:8766/api/analyze-eye \
+  -F "eye_image=@dog-eye.jpg;type=image/jpeg" \
+  -F scenario=success -F pet_id=pet-123 -F session_id=session-abc
+```
+
+- `scenario`：`live` 才會呼叫 Gemini；`success`、`blurry_photo`、`no_usable_observations`、`urgent_signs` 是模擬。
+- 照片：JPG、PNG、WebP，10 MB 以內，短邊至少 200 px。
+
+辨證參考：
+
+```bash
+curl -s http://127.0.0.1:8766/api/assess-eye-tcvm \
+  -H "Content-Type: application/json" \
+  -d '{
+    "observations": { "redness": "observed", "discharge": "not_observed", "tearing": "not_observed",
+      "cloudiness": "not_observed", "eyelid_swelling": "not_observed", "squinting": "not_observed",
+      "third_eyelid_protrusion": "not_observed", "injury_or_bleeding": "not_observed", "anisocoria": "not_observed" },
+    "context": { "itching_or_rubbing": true, "yellow_urine_or_dry_stool": true },
+    "species": "dog",
+    "request_id": "照片分析回傳的 meta.request_id",
+    "pet_id": "pet-123",
+    "session_id": "session-abc"
+  }'
+```
+
+回傳重點：
+
+```json
+{
+  "schema_version": "0.2",
+  "scope": "tcvm_reference_only",
+  "status": "reference_available",
+  "meta": { "request_id": "...", "analysis_request_id": "...", "assessed_at": "...", "species": "dog",
+            "pet_id": "pet-123", "session_id": "session-abc", "knowledge_version": "0.2" },
+  "candidates": [
+    { "id": "liver_heat", "name_zh": "肝熱／肝火相關線索", "score": 5,
+      "photo_matches": ["redness"], "context_matches": ["itching_or_rubbing", "yellow_urine_or_dry_stool"],
+      "context_not_reported": ["photophobia"], "evidence_level": "low", "source_ids": ["S1", "S2"] }
+  ],
+  "safety": { "level": "soon", "reasons": ["redness"], "message": "..." }
+}
+```
+
+- `status`：`urgent_referral`（`candidates` 一定是空的）、`reference_available`、`insufficient_context`。
+- 候選門檻：至少 1 項照片線索 + 至少 2 項問卷症狀；`score` = 照片符合數 × 1 + 問卷符合數 × 2；最多 3 個。
+- `context` 只接受知識庫 `context_questions` 的 id 與 `senior_or_weak`，值必須是布林。可用 `GET /api/eye-tcvm-knowledge` 取得完整題目與 id。
+
+錯誤一律是 `{ "error": { "code", "message", "request_id" } }`，代碼與 HTTP 狀態見上面的 API 表格，舌頭請用同一套 `vision_*` 代碼。
+
+### 5. 共用的 id（不要另取名字）
+
+證型：`liver_heat`（肝熱／肝火）、`liver_kidney_yin_deficiency`（肝腎陰虛）、`liver_blood_deficiency`（肝血虛）、`lung_yin_deficiency_or_dryness`（肺陰不足／燥邪）。舌頭有同樣證型就用這些 id；`liver_heat` 已經把「舌色偏紅」列為需要的線索，是兩邊最直接接得起來的地方。
+
+全身症狀問卷：`yellow_urine_or_dry_stool`、`low_energy`、`pale_mucosa`、`poor_coat_or_nails`、`dry_skin_or_coat`、`hair_loss_or_itching`、`low_mobility`、`dry_environment`、`senior_or_weak`。舌頭專屬題目用 `group: "tongue"`。
+
+物種：只有 `dog`、`cat`。文獻 id：眼睛用 `S1`–`S4`，舌頭請用 `T1` 開始。
+
+### 6. 合併成 `health_profile`（草案）
+
+```json
+{
+  "profile_version": "0.1",
+  "pet_id": "pet-123",
+  "session_id": "session-abc",
+  "species": "dog",
+  "eye":    { "analysis": "<analyze-eye 回傳>",    "tcvm": "<assess-eye-tcvm 回傳>" },
+  "tongue": { "analysis": "<analyze-tongue 回傳>", "tcvm": "<assess-tongue-tcvm 回傳>" },
+  "safety": { "level": "取兩邊最高", "reasons": ["eye:redness", "tongue:purple_tongue"] }
+}
+```
+
+- `safety.level` 取兩邊最高：`urgent` > `soon` > `none`；任一邊 `urgent` 就不顯示任何證型。
+- `reasons` 加部位前綴 `eye:`、`tongue:`。
+- 同一個證型 id 的候選，兩邊的 `photo_matches` 合在一起看。
+
+### 7. 串接時要注意
+
+- **`live` 只接受同源請求**：伺服器會檢查 `Origin`，不是 `http://<伺服器主機>` 就回 403 `invalid_origin`，而且沒有開 CORS。要從別的前端呼叫，請透過同一個伺服器提供頁面，或由後端轉呼叫；要改這個規則請先討論。
+- **伺服器預設只綁 `127.0.0.1`**，只有本機連得到。要給其他裝置用，需要設定 `HOST`，並先想好權限與金鑰保護。
+- **目前預覽頁沒有送 `pet_id`、`session_id`**（API 支援，只是頁面沒帶）。主 App 串接時請由前端產生並在兩個模組都帶同一組。
+- **金鑰**只放 `.env`，各自用自己的 `GEMINI_API_KEY`，不要提交、不要貼在聊天或 issue 裡。
+- 舌頭分開跑時用別的埠號（建議 `PORT=8767`）。
+- `lib/image-info.mjs`（檢查照片真實格式與尺寸）可以直接共用。
+
+### 8. 舌頭模組完成前的檢查清單
+
+- [ ] 外層欄位和眼睛一樣，`body_part` 是 `"tongue"`
+- [ ] `meta` 六個欄位都有，`pet_id`、`session_id` 原樣帶回
+- [ ] 觀察值只有 `observed`、`not_observed`、`unknown`
+- [ ] 照片分析本身就帶 `safety`；`urgent` 時辨證回 `urgent_referral`、`candidates` 為空
+- [ ] 相同證型與全身症狀問卷使用上面的共用 id
+- [ ] 錯誤格式與 `vision_*` 代碼一致
+- [ ] 有測試檢查規則用到的欄位與問卷 id 都存在
+- [ ] 不寫診斷、不推薦處方；金鑰只在 `.env`
+
+要改共用格式時，請先開 issue 或直接討論，兩邊一起升 `schema_version`。
 
 ## 修改規則時
 
