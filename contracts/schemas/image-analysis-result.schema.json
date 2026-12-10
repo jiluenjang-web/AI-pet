@@ -1,0 +1,1017 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-pet.local/contracts/image-analysis-result.schema.json",
+  "title": "image-analysis-result",
+  "type": "object",
+  "properties": {
+    "pet_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "body_part": {
+      "enum": [
+        "eye",
+        "tongue"
+      ]
+    },
+    "images": {
+      "type": "array"
+    }
+  },
+  "required": [
+    "pet_id",
+    "session_id",
+    "body_part",
+    "images"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "body_part": {
+            "const": "eye"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/eyeImage"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "allOf": [
+              {
+                "contains": {
+                  "properties": {
+                    "view": {
+                      "const": "left"
+                    }
+                  },
+                  "required": [
+                    "view"
+                  ]
+                },
+                "minContains": 1,
+                "maxContains": 1
+              },
+              {
+                "contains": {
+                  "properties": {
+                    "view": {
+                      "const": "right"
+                    }
+                  },
+                  "required": [
+                    "view"
+                  ]
+                },
+                "minContains": 1,
+                "maxContains": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "body_part": {
+            "const": "tongue"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/tongueImage"
+            },
+            "minItems": 1,
+            "maxItems": 1
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "eyeImage": {
+      "type": "object",
+      "properties": {
+        "image_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "meta": {
+          "$ref": "#/$defs/meta"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "retake_required",
+            "unable_to_assess",
+            "processing_failed"
+          ]
+        },
+        "image_quality": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/eyeQuality"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/eyeObservations"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retake_instructions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/imageError"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "view": {
+          "enum": [
+            "left",
+            "right"
+          ]
+        }
+      },
+      "required": [
+        "image_id",
+        "meta",
+        "status",
+        "image_quality",
+        "observations",
+        "retake_instructions",
+        "error",
+        "view"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "ok"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "image_quality": {
+                "type": "object",
+                "properties": {
+                  "overall": {
+                    "const": "good"
+                  }
+                }
+              },
+              "observations": {
+                "type": "object",
+                "not": {
+                  "properties": {
+                    "redness": {
+                      "const": "unknown"
+                    },
+                    "discharge": {
+                      "const": "unknown"
+                    },
+                    "tearing": {
+                      "const": "unknown"
+                    },
+                    "cloudiness": {
+                      "const": "unknown"
+                    },
+                    "eyelid_swelling": {
+                      "const": "unknown"
+                    },
+                    "squinting": {
+                      "const": "unknown"
+                    },
+                    "third_eyelid_protrusion": {
+                      "const": "unknown"
+                    },
+                    "injury_or_bleeding": {
+                      "const": "unknown"
+                    }
+                  }
+                }
+              },
+              "retake_instructions": {
+                "maxItems": 0
+              },
+              "error": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "retake_required"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "image_quality": {
+                "type": "object",
+                "properties": {
+                  "overall": {
+                    "const": "poor"
+                  },
+                  "issues": {
+                    "minItems": 1
+                  }
+                }
+              },
+              "observations": {
+                "type": "null"
+              },
+              "retake_instructions": {
+                "minItems": 1
+              },
+              "error": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "unable_to_assess"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "image_quality": {
+                "type": "object",
+                "properties": {
+                  "overall": {
+                    "enum": [
+                      "good",
+                      "unknown"
+                    ]
+                  }
+                }
+              },
+              "observations": {
+                "type": "null"
+              },
+              "retake_instructions": {
+                "maxItems": 0
+              },
+              "error": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "processing_failed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "observations": {
+                "type": "null"
+              },
+              "retake_instructions": {
+                "maxItems": 0
+              },
+              "error": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "tongueImage": {
+      "type": "object",
+      "properties": {
+        "image_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "meta": {
+          "$ref": "#/$defs/meta"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "retake_required",
+            "unable_to_assess",
+            "processing_failed"
+          ]
+        },
+        "image_quality": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/tongueQuality"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/tongueObservations"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retake_instructions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/imageError"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "image_id",
+        "meta",
+        "status",
+        "image_quality",
+        "observations",
+        "retake_instructions",
+        "error"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "ok"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "image_quality": {
+                "type": "object",
+                "properties": {
+                  "overall": {
+                    "const": "good"
+                  }
+                }
+              },
+              "observations": {
+                "type": "object",
+                "not": {
+                  "properties": {
+                    "pale_tongue": {
+                      "properties": {
+                        "finding": {
+                          "const": "unknown"
+                        }
+                      }
+                    },
+                    "red_tongue": {
+                      "properties": {
+                        "finding": {
+                          "const": "unknown"
+                        }
+                      }
+                    },
+                    "blue_purple_tongue": {
+                      "properties": {
+                        "finding": {
+                          "const": "unknown"
+                        }
+                      }
+                    },
+                    "dark_pigmentation": {
+                      "properties": {
+                        "finding": {
+                          "const": "unknown"
+                        }
+                      }
+                    },
+                    "swollen_appearance": {
+                      "properties": {
+                        "finding": {
+                          "const": "unknown"
+                        }
+                      }
+                    },
+                    "thin_appearance": {
+                      "properties": {
+                        "finding": {
+                          "const": "unknown"
+                        }
+                      }
+                    },
+                    "scalloped_edge": {
+                      "properties": {
+                        "finding": {
+                          "const": "unknown"
+                        }
+                      }
+                    },
+                    "notched_tip": {
+                      "properties": {
+                        "finding": {
+                          "const": "unknown"
+                        }
+                      }
+                    },
+                    "fissures": {
+                      "properties": {
+                        "finding": {
+                          "const": "unknown"
+                        }
+                      }
+                    },
+                    "dry_appearance": {
+                      "properties": {
+                        "finding": {
+                          "const": "unknown"
+                        }
+                      }
+                    },
+                    "saliva_pooling": {
+                      "properties": {
+                        "finding": {
+                          "const": "unknown"
+                        }
+                      }
+                    },
+                    "white_coating": {
+                      "properties": {
+                        "finding": {
+                          "const": "unknown"
+                        }
+                      }
+                    },
+                    "yellow_coating": {
+                      "properties": {
+                        "finding": {
+                          "const": "unknown"
+                        }
+                      }
+                    },
+                    "thick_coating": {
+                      "properties": {
+                        "finding": {
+                          "const": "unknown"
+                        }
+                      }
+                    },
+                    "ulcer_like_defect": {
+                      "properties": {
+                        "finding": {
+                          "const": "unknown"
+                        }
+                      }
+                    },
+                    "focal_mass": {
+                      "properties": {
+                        "finding": {
+                          "const": "unknown"
+                        }
+                      }
+                    },
+                    "petechiae_like_spots": {
+                      "properties": {
+                        "finding": {
+                          "const": "unknown"
+                        }
+                      }
+                    },
+                    "visible_blood": {
+                      "properties": {
+                        "finding": {
+                          "const": "unknown"
+                        }
+                      }
+                    },
+                    "visible_foreign_material": {
+                      "properties": {
+                        "finding": {
+                          "const": "unknown"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "retake_instructions": {
+                "maxItems": 0
+              },
+              "error": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "retake_required"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "image_quality": {
+                "type": "object",
+                "properties": {
+                  "overall": {
+                    "const": "poor"
+                  },
+                  "issues": {
+                    "minItems": 1
+                  }
+                }
+              },
+              "observations": {
+                "type": "null"
+              },
+              "retake_instructions": {
+                "minItems": 1
+              },
+              "error": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "unable_to_assess"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "image_quality": {
+                "type": "object",
+                "properties": {
+                  "overall": {
+                    "enum": [
+                      "good",
+                      "unknown"
+                    ]
+                  }
+                }
+              },
+              "observations": {
+                "type": "null"
+              },
+              "retake_instructions": {
+                "maxItems": 0
+              },
+              "error": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "processing_failed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "observations": {
+                "type": "null"
+              },
+              "retake_instructions": {
+                "maxItems": 0
+              },
+              "error": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "finding": {
+      "enum": [
+        "observed",
+        "not_observed",
+        "unknown"
+      ]
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "analyzed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source": {
+          "enum": [
+            "gemini",
+            "mock"
+          ]
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "request_id",
+        "analyzed_at",
+        "source",
+        "model"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "mock"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "model": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "gemini"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "model": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "imageError": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "eyeQuality": {
+      "type": "object",
+      "properties": {
+        "overall": {
+          "enum": [
+            "good",
+            "poor",
+            "unknown"
+          ]
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "blur",
+              "too_dark",
+              "overexposed",
+              "glare",
+              "occluded",
+              "not_pet",
+              "low_resolution",
+              "no_eye_visible"
+            ]
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "overall",
+        "issues"
+      ],
+      "additionalProperties": false
+    },
+    "tongueQuality": {
+      "type": "object",
+      "properties": {
+        "overall": {
+          "enum": [
+            "good",
+            "poor",
+            "unknown"
+          ]
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "blur",
+              "too_dark",
+              "overexposed",
+              "glare",
+              "occluded",
+              "not_pet",
+              "low_resolution",
+              "no_tongue_visible"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "visible_regions": {
+          "$ref": "#/$defs/regions"
+        }
+      },
+      "required": [
+        "overall",
+        "issues",
+        "visible_regions"
+      ],
+      "additionalProperties": false
+    },
+    "tongueFeature": {
+      "type": "object",
+      "properties": {
+        "finding": {
+          "$ref": "#/$defs/finding"
+        },
+        "regions": {
+          "$ref": "#/$defs/regions"
+        }
+      },
+      "required": [
+        "finding",
+        "regions"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "finding": {
+                "const": "observed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "regions": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "finding": {
+                "enum": [
+                  "not_observed",
+                  "unknown"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "regions": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "regions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "tip",
+          "body",
+          "root",
+          "unknown"
+        ]
+      },
+      "uniqueItems": true,
+      "allOf": [
+        {
+          "if": {
+            "contains": {
+              "const": "unknown"
+            }
+          },
+          "then": {
+            "maxItems": 1
+          }
+        }
+      ]
+    },
+    "eyeObservations": {
+      "type": "object",
+      "properties": {
+        "redness": {
+          "$ref": "#/$defs/finding"
+        },
+        "discharge": {
+          "$ref": "#/$defs/finding"
+        },
+        "tearing": {
+          "$ref": "#/$defs/finding"
+        },
+        "cloudiness": {
+          "$ref": "#/$defs/finding"
+        },
+        "eyelid_swelling": {
+          "$ref": "#/$defs/finding"
+        },
+        "squinting": {
+          "$ref": "#/$defs/finding"
+        },
+        "third_eyelid_protrusion": {
+          "$ref": "#/$defs/finding"
+        },
+        "injury_or_bleeding": {
+          "$ref": "#/$defs/finding"
+        }
+      },
+      "required": [
+        "redness",
+        "discharge",
+        "tearing",
+        "cloudiness",
+        "eyelid_swelling",
+        "squinting",
+        "third_eyelid_protrusion",
+        "injury_or_bleeding"
+      ],
+      "additionalProperties": false
+    },
+    "tongueObservations": {
+      "type": "object",
+      "properties": {
+        "pale_tongue": {
+          "$ref": "#/$defs/tongueFeature"
+        },
+        "red_tongue": {
+          "$ref": "#/$defs/tongueFeature"
+        },
+        "blue_purple_tongue": {
+          "$ref": "#/$defs/tongueFeature"
+        },
+        "dark_pigmentation": {
+          "$ref": "#/$defs/tongueFeature"
+        },
+        "swollen_appearance": {
+          "$ref": "#/$defs/tongueFeature"
+        },
+        "thin_appearance": {
+          "$ref": "#/$defs/tongueFeature"
+        },
+        "scalloped_edge": {
+          "$ref": "#/$defs/tongueFeature"
+        },
+        "notched_tip": {
+          "$ref": "#/$defs/tongueFeature"
+        },
+        "fissures": {
+          "$ref": "#/$defs/tongueFeature"
+        },
+        "dry_appearance": {
+          "$ref": "#/$defs/tongueFeature"
+        },
+        "saliva_pooling": {
+          "$ref": "#/$defs/tongueFeature"
+        },
+        "white_coating": {
+          "$ref": "#/$defs/tongueFeature"
+        },
+        "yellow_coating": {
+          "$ref": "#/$defs/tongueFeature"
+        },
+        "thick_coating": {
+          "$ref": "#/$defs/tongueFeature"
+        },
+        "ulcer_like_defect": {
+          "$ref": "#/$defs/tongueFeature"
+        },
+        "focal_mass": {
+          "$ref": "#/$defs/tongueFeature"
+        },
+        "petechiae_like_spots": {
+          "$ref": "#/$defs/tongueFeature"
+        },
+        "visible_blood": {
+          "$ref": "#/$defs/tongueFeature"
+        },
+        "visible_foreign_material": {
+          "$ref": "#/$defs/tongueFeature"
+        }
+      },
+      "required": [
+        "pale_tongue",
+        "red_tongue",
+        "blue_purple_tongue",
+        "dark_pigmentation",
+        "swollen_appearance",
+        "thin_appearance",
+        "scalloped_edge",
+        "notched_tip",
+        "fissures",
+        "dry_appearance",
+        "saliva_pooling",
+        "white_coating",
+        "yellow_coating",
+        "thick_coating",
+        "ulcer_like_defect",
+        "focal_mass",
+        "petechiae_like_spots",
+        "visible_blood",
+        "visible_foreign_material"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

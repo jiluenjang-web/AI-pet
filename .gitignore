@@ -6,5 +6,15 @@ node_modules/
 *.log
 
 # Local research files; only the source index is versioned.
-/tougue-analysis/knowledge_source/*
-!/tougue-analysis/knowledge_source/index.md
+/research/tongue/sources/*
+!/research/tongue/sources/index.md
+
+data/
+
+
+# Local reference photos and collection metadata; version only the index.
+/research/tongue/photos/*
+!/research/tongue/photos/index.md
+
+# Collection scripts stay local under the existing research policy.
+/research/tongue/tools/*

@@ -1,0 +1,9 @@
+import { validate } from '../validation.mjs';
+import { identity } from '../questionnaire/templates.mjs';
+import { pendingQuestions } from '../questionnaire/selection.mjs';
+export function packageOf(s) {
+  return validate('session-package', { pet_id: s.pet_id, session_id: s.session_id, image_results: s.image_results, questionnaire_responses: [s.general_response, { ...identity(s, 'followup'), answers: s.followup_answers }] });
+}
+export function publicSession(s) {
+  return { pet_id: s.pet_id, session_id: s.session_id, species: s.species, created_at: s.created_at, questionnaire_mode: 'demo', package: packageOf(s), pending: pendingQuestions(s), answered: s.followup_answers.map(answer => ({ question: s.questions.find(q => q.question_instance_id === answer.question_instance_id), answer })) };
+}

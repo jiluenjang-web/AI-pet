@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI for Pets｜視覺辨識與問卷</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script></head>
+<body>
+<header><div class="wrap"><p class="eyebrow">AI FOR PETS · 流程原型</p><h1>把觀察，完整記下來。</h1><p class="lead">先確認寵物資料，再記錄眼睛與舌像，補充回答後交給下一步。</p><nav aria-label="流程"><span>01 確認資料</span><span>02 照片觀察</span><span>03 補充回答</span><span>04 資料彙整</span></nav></div></header>
+<main class="wrap">
+<p id="notice" class="notice" role="status" aria-live="polite">正在連接本機服務…</p>
+<section class="panel" aria-labelledby="general-title"><div class="heading"><span class="step">01</span><div><h2 id="general-title">先認識這位小夥伴</h2><p class="muted">General 問卷暫時只收物種，正式題目之後再設計。</p></div></div>
+<form id="general"><div class="row"><label>寵物 ID<input id="pet-id" name="pet_id" required maxlength="128" pattern="[\w.:-]+" autocomplete="off"></label><label>物種<select id="species" name="species" required><option value="">請選擇</option><option value="dog">狗</option><option value="cat">貓</option></select></label></div><button type="submit">開始本次檢查</button></form>
+<div id="session-summary" hidden><p id="session-label"></p><button id="new-session" type="button" class="secondary">建立另一次檢查</button><details><summary>檢查識別資料</summary><pre id="session-ids"></pre></details></div></section>
+<div id="workflow" hidden>
+<section class="panel"><div class="heading"><span class="step">02</span><div><h2>照片觀察</h2><p class="muted">可先做眼睛或舌像；尚未提供的資料會留空，不會補猜。</p></div></div>
+<label class="mode">分析方式<select id="mode"><option value="mock">示範模式：固定範例，不判讀照片</option><option value="live">Gemini：傳送照片並分析</option></select></label><p id="mode-hint" class="callout"></p>
+<div class="vision-grid">
+<article class="module"><h3>眼睛</h3><p class="muted">上傳兩張並預覽，分別指定寵物自己的左眼與右眼。</p><div id="eye-slots" class="eye-grid"></div><button type="button" id="analyze-eye">分析左右眼</button></article>
+<article class="module"><h3>舌像</h3><p class="muted">上傳一張自然可見的舌部照片，不必拍到舌根。</p><div id="tongue-slot"></div><button type="button" id="analyze-tongue">分析舌像</button></article>
+</div><p class="muted small">JPG／PNG／WebP，每張最多 10 MB。短邊不足 200 像素時提示重拍。</p>
+<div id="results" aria-live="polite"></div></section>
+<section class="panel"><div class="heading"><span class="step">03</span><div><h2>補充回答</h2><p class="muted">目前只用固定示範題測試串接，不是正式問卷或健康評估。</p></div></div><div id="followup"></div><details id="answer-history"><summary>已答紀錄與修改</summary><div id="history"></div></details></section>
+<section class="panel"><div class="heading"><span class="step">04</span><div><h2>本次資料彙整</h2><p class="muted">影像觀察與飼主回答分開保存，配對成同一次檢查。</p></div></div><p id="package-status"></p><a id="download" class="button" href="#">下載本次資料 JSON</a><details><summary>查看資料內容</summary><pre id="package-json"></pre></details><p class="muted small">資料保存在這台電腦。後續多模態整合、辨證、風險與照護報告尚未串接。</p></section>
+</div>
+<section class="panel compact"><details><summary>資料蒐集與特徵定義參考</summary><p class="muted">原有來源索引與蒐集腳本保留在 repository；不在每次辨識時重新搜尋文獻。</p><button id="research-button" class="secondary" type="button">查看本機研究索引</button><pre id="research" hidden></pre></details></section>
+<footer>本原型只記錄外觀與飼主回答，不提供診斷、辨證或就醫分流。</footer>
+</main></body></html>

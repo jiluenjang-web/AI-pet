@@ -1,0 +1,16 @@
+{
+  "pet_id": "pet-123",
+  "session_id": "session-abc",
+  "body_part": "eye",
+  "images": [
+    {
+      "image_id": "img-01",
+      "view": "left"
+    },
+    {
+      "image_id": "img-02",
+      "view": "right"
+    }
+  ],
+  "species": "dog"
+}

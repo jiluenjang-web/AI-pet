@@ -1,1 +1,45 @@
-# AI-pet
+# AI for Pets：視覺辨識與問卷
+
+本機流程原型：**確認物種 → 上傳左右眼／舌像 → 記錄外觀 → 回答示範追問 → 保存及下載本次資料**。
+
+一般問卷與正式追問題庫暫緩設計，目前 general 只確認狗／貓。後續多模態整合、辨證、風險與照護報告仍在設計，尚未接入。
+
+## 快速開始
+
+需要 Node.js 20.12 以上，在 repository 根目錄執行。
+
+### PowerShell
+
+```powershell
+npm install
+npm start
+```
+
+### Git Bash
+
+```bash
+npm install
+npm start
+```
+
+開啟 [本機 App](http://127.0.0.1:8766/)。預設示範模式不需金鑰，產生固定測試觀察，**不判讀照片真實內容**。Gemini 真實分析需先設定金鑰與模型名稱，見 [開發與設定](docs/DEVELOPMENT.md)。
+
+## 最小操作
+
+1. 確認物種，建立本次檢查。
+2. 選左右眼各一張並指定側別，或先選一張舌照。
+3. 執行分析；有問題的照片可單張更新，另一張結果保留。
+4. 回答明確標示的流程示範題，或選不確定／跳過。
+5. 下載 JSON。重新開頁可恢復本機紀錄；原始照片不保存，重新分析需再選圖。
+
+## 文件入口
+
+- [全部文件與閱讀順序](docs/README.md)
+- [模組架構與交接圖](docs/ARCHITECTURE.md)
+- [操作與狀態流程](docs/WORKFLOW.md)
+- [資料契約與完整範例](contracts/README.md)
+- [資料來源與照片管理](research/README.md)
+- [測試與驗證範圍](docs/TESTING.md)
+- [尚未完成與待決事項](docs/ROADMAP.md)
+
+本機 session 位於 `data/sessions/`，不進 Git；目前沒有帳號或雲端同步。程式測試不代表模型辨識準確率已驗證。Agent 開始工作前讀 [AGENTS](AGENTS.md)。
