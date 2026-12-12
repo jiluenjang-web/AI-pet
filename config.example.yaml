@@ -1,6 +1,6 @@
 llm:
   provider: gemini          # gemini | openai
-  model: TBD                # 乙決定
+  model: gemini-3.8-flash   # 乙決定；Gemini 目前推薦的穩定版 Flash
 embedding:
   provider: gemini
   model: TBD                # 甲決定，例如 gemini-embedding-001 或 gemini-embedding-2

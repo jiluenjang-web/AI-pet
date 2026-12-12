@@ -35,3 +35,12 @@ plan = llm.generate_json(p.system, p.messages, schema=p.schema)
 - `sources/adapter.py`：原始 JSON → PetProfile。格式定了只要改 `FIELD_MAP`
 
 用 `config.yaml` 的 `source.impl: file | http` 切換。
+
+## LLM 與 Planner
+
+- `llm/base.py`：`LLMClient` 介面（`generate`、`generate_json`）
+- `llm/gemini.py`：Gemini 實作，模型名稱讀 `config.llm.model`，金鑰讀 `.env` 的 `GEMINI_API_KEY`
+- `llm/fake.py`：測試用的假 LLM，不打 API
+- `planner.py`：① 組 plan prompt → ② 呼叫 LLM → 檢查 QueryPlan（證型、needs 在清單內、queries 句數與字數），不合規就帶錯誤重試 1 次
+
+`fixtures/query_plans.json` 是交給甲測檢索用的 8 個 QueryPlan。
