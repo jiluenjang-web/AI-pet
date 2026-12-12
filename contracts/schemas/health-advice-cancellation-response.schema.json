@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-pet.local/contracts/health-advice-cancellation-response.schema.json",
+  "title": "health-advice-cancellation-response",
+  "description": "Python 取消要求回覆：cancelling 對應 HTTP 202，cancelled／completed 對應 HTTP 200，通訊層另行驗證狀態碼及請求 ID。completed 的結果取得方式另待設計；尚未實作。",
+  "type": "object",
+  "properties": {
+    "health_advice_request_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "cancelling",
+        "cancelled",
+        "completed"
+      ]
+    }
+  },
+  "required": [
+    "health_advice_request_id",
+    "status"
+  ],
+  "additionalProperties": false
+}

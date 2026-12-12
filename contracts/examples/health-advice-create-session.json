@@ -1,0 +1,8 @@
+{
+  "health_advice_request_id": "health-advice-001",
+  "source": {
+    "use_previous_snapshot": false,
+    "session_id": "session-abc",
+    "session_version": 4
+  }
+}

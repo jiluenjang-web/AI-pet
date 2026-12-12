@@ -4,9 +4,9 @@
 
 | 位置 | 用途 | Git 政策 |
 | --- | --- | --- |
-| [tongue/sources/index.md](tongue/sources/index.md) | 文獻 metadata、摘要、研究候選與讀取範圍 | 只追蹤 index.md |
-| [tongue/photos/index.md](tongue/photos/index.md) | 正式選入／候選照片、署名、授權與限制 | 只追蹤 index.md |
-| tongue/tools/ | 本機蒐集與整理腳本 | 留本機，不自動納入 Git |
+| [vision/sources/index.md](vision/sources/index.md) | 文獻 metadata、摘要、研究候選與讀取範圍 | 只追蹤 index.md |
+| [vision/photos/index.md](vision/photos/index.md) | 正式選入／候選照片、署名、授權與限制 | 只追蹤 index.md |
+| vision/tools/ | 本機蒐集與整理腳本 | 留本機，不自動納入 Git |
 
 原 HTML、圖片、manifest、拼圖、工具和研究問卷草案留本機；新 clone 不保證取得這些附件。索引內本機連結在只有 Git 內容的 checkout 可能無檔案，不能因此宣稱已下載或改填成功。
 

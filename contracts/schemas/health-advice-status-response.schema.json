@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-pet.local/contracts/health-advice-status-response.schema.json",
+  "title": "health-advice-status-response",
+  "description": "UI 向 Node 讀取已保存的任務狀態，以及 Node 主動通知 UI 時共用的 JSON 內容；即時通知採 SSE，此 Schema 只驗證其中 JSON 資料，不驗證整條 text/event-stream；事件封裝另待定。processing 包含等待通知與下游分析，不保證 Python 已開始；不同於 request_status。failed 必須帶已保存的 error.code／message，其他狀態不帶 error；查詢成功回 HTTP 200（任務 failed 亦同）；查無請求另回 HTTP 404 request-error，尚未實作。 同時供 Node 回覆 UI 的取消 POST：cancelling 回 202；cancelled／completed／failed 回 200（failed 附原 error），此操作回覆不使用 processing。",
+  "type": "object",
+  "properties": {
+    "health_advice_request_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "processing",
+        "cancelling",
+        "cancelled",
+        "completed",
+        "failed"
+      ]
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "description": "可顯示給使用者的說明，不包含原始 Python 錯誤堆疊。"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "health_advice_request_id",
+    "status"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "failed"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "error"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "error"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "health_advice_request_id": "health-advice-002",
+  "source": {
+    "use_previous_snapshot": true,
+    "health_advice_request_id": "health-advice-001"
+  }
+}

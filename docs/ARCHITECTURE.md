@@ -21,7 +21,7 @@ flowchart TB
     Aggregate["彙整：session/aggregate
 保留各模組資料，不推論"]
     Storage[("保存：session/storage
-本機 data/sessions/")]
+SQLite data/ai-pet.sqlite")]
     Next["後續模組：仍在設計
 多模態整合與知識推論"]
     UI -->|"建立檢查／上傳／回答"| Server
@@ -35,7 +35,7 @@ flowchart TB
     UI -->|"questionnaire-response"| Server
     Server --> Answer
     Answer --> Aggregate
-    Aggregate -->|"session-package"| Storage
+    Aggregate -->|"內部 state／session_version"| Storage
     Storage -->|"恢復／下載"| Server
     Aggregate -.->|"未串接：交付契約已定"| Next
 ```
@@ -57,7 +57,9 @@ flowchart TB
 | src/questionnaire/selection.mjs | 選題、去重、待問及失效回答處理 |
 | src/questionnaire/answers.mjs | 依原題與版本檢查回答 |
 | src/session/aggregate.mjs | 組合資料包與 UI 使用的 session 檢視 |
-| src/session/storage.mjs | 同 session 排隊、原子寫入與恢復 |
+| src/session/storage.mjs | 同 session 排隊、SQLite 保存、版本與恢復 |
+| src/session/database.mjs | SQLite 三表、索引及不可變快照／終態約束 |
+| src/session/images.mjs | 原圖完整解碼、檔案保存、續期與到期清理 |
 | src/validation.mjs | 載入根目錄 contracts/schemas 並驗證 |
 
 ## 兩種 JSON 不同
@@ -68,6 +70,8 @@ Gemini 原始答案包含每項 detail 與 finding，由 gemini.mjs 的 modelSch
 
 視覺模組描述可見外觀及品質；追問補資料；彙整只配對。辨證、風險、就醫分流及照護建議屬下游。新結果不帶 safety。
 
-研究資料不是每次分析時即時查詢的知識服務。開發者／Agent 從 [來源索引](../research/tongue/sources/index.md) 提出特徵定義，經使用者確認後落實到特徵規格、提示詞、Schema 與測試。正式採用的特徵見 [FEATURES](FEATURES.md)。
+研究資料不是每次分析時即時查詢的知識服務。開發者／Agent 從 [來源索引](../research/vision/sources/index.md) 提出特徵定義，經使用者確認後落實到特徵規格、提示詞、Schema 與測試。正式採用的特徵見 [FEATURES](FEATURES.md)。
 
 Desktop 的 flow.md 是使用者的 Excalidraw 圖，不放決策筆記，也不改成 Mermaid。本文 Mermaid 是 repository 的版本化架構說明；之後改邊界時須對照兩者，不互相覆蓋。
+
+2026-12-12 第一階段已切換 SQLite，原圖以檔案保存並由 images 表管理；完整資料位置與一致性見 [保存實作](STORAGE.md)。下游健康建議 API 尚未接入。

@@ -1,0 +1,12 @@
+{
+  "health_advice_request_id": "health-advice-001",
+  "session_id": "84258180-bdfa-48e9-963f-c6ed5665b701",
+  "snapshot_json": "{\"pet_id\":\"pet-123\",\"session_id\":\"84258180-bdfa-48e9-963f-c6ed5665b701\",\"image_results\":[{\"pet_id\":\"pet-123\",\"session_id\":\"84258180-bdfa-48e9-963f-c6ed5665b701\",\"body_part\":\"eye\",\"images\":[{\"image_id\":\"img-01\",\"view\":\"left\",\"meta\":{\"request_id\":\"84258180-bdfa-48e9-963f-c6ed5665b701\",\"analyzed_at\":\"2026-12-12T02:04:00.000Z\",\"source\":\"mock\",\"model\":null},\"status\":\"ok\",\"image_quality\":{\"overall\":\"good\",\"issues\":[]},\"observations\":{\"redness\":\"observed\",\"discharge\":\"not_observed\",\"tearing\":\"not_observed\",\"cloudiness\":\"unknown\",\"eyelid_swelling\":\"not_observed\",\"squinting\":\"not_observed\",\"third_eyelid_protrusion\":\"not_observed\",\"injury_or_bleeding\":\"not_observed\"},\"retake_instructions\":[],\"error\":null},{\"image_id\":\"img-02\",\"view\":\"right\",\"meta\":{\"request_id\":\"84258180-bdfa-48e9-963f-c6ed5665b702\",\"analyzed_at\":\"2026-12-12T02:04:00.000Z\",\"source\":\"mock\",\"model\":null},\"status\":\"retake_required\",\"image_quality\":{\"overall\":\"poor\",\"issues\":[\"blur\"]},\"observations\":null,\"retake_instructions\":[\"請對焦寵物右眼後重新拍攝。\"],\"error\":null}]}],\"questionnaire_responses\":[{\"pet_id\":\"pet-123\",\"session_id\":\"84258180-bdfa-48e9-963f-c6ed5665b701\",\"questionnaire_id\":\"general\",\"questionnaire_version\":\"demo-0.1\",\"answers\":[{\"question_id\":\"species\",\"question_instance_id\":\"general-84258180-bdfa-48e9-963f-c6ed5665b701\",\"answer_state\":\"answered\",\"value\":\"dog\"}]},{\"pet_id\":\"pet-123\",\"session_id\":\"84258180-bdfa-48e9-963f-c6ed5665b701\",\"questionnaire_id\":\"followup\",\"questionnaire_version\":\"demo-0.1\",\"answers\":[]}]}",
+  "created_at": "2026-12-12T02:06:00.000Z",
+  "status": "processing",
+  "error_json": null,
+  "request_status": "pending",
+  "request_attempts": 0,
+  "last_request_at": null,
+  "last_request_error": null
+}

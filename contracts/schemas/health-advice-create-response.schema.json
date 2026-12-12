@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-pet.local/contracts/health-advice-create-response.schema.json",
+  "title": "health-advice-create-response",
+  "description": "Node 保存快照及請求成功後回傳 UI 提供的原 health_advice_request_id，不另產生或改號。首次建立回 HTTP 201，同次重試取回原請求回 HTTP 200；無需等待 Python 收件，不代表分析完成。UI 另核對回覆 ID；尚未實作。",
+  "type": "object",
+  "properties": {
+    "health_advice_request_id": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "health_advice_request_id"
+  ],
+  "additionalProperties": false
+}

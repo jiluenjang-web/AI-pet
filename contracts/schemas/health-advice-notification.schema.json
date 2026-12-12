@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-pet.local/contracts/health-advice-notification.schema.json",
+  "title": "health-advice-notification",
+  "description": "入口通知下游有新的健康建議請求。只傳請求 ID，下游透過設定的入口 API 讀取固定快照；通知流程尚未實作。",
+  "type": "object",
+  "properties": {
+    "health_advice_request_id": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "health_advice_request_id"
+  ],
+  "additionalProperties": false
+}

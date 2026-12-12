@@ -1,6 +1,6 @@
 # 資料契約
 
-更新：2026-12-10。狀態：使用者確認的格式與目前 JSON Schema 草案。Schema 尚有跨物件及題目語意需程式另外驗證；正式版本策略待定。
+更新：2026-12-11。狀態：使用者確認的格式與目前 JSON Schema 草案。Schema 尚有跨物件及題目語意需程式另外驗證；正式版本策略待定。
 
 ## 交接索引
 
@@ -12,7 +12,16 @@
 | 題目清單 | 問卷／追問 → UI | [question-set](schemas/question-set.schema.json) | [五種題型](examples/question-set.json)、[空待問](examples/no-followup.json) |
 | 回答清單 | UI／流程 → 回答處理 | [questionnaire-response](schemas/questionnaire-response.schema.json) | [回答](examples/questionnaire-response.json) |
 | 本次資料包 | 彙整 → 下載／未來下游 | [session-package](schemas/session-package.schema.json) | [資料包](examples/session-package.json) |
-| 整份請求錯誤 | 接收端 → 呼叫端 | [request-error](schemas/request-error.schema.json) | [錯誤](examples/request-error.json) |
+| 建立健康建議請求來源（設計，未接入程式） | UI → Node | [health-advice-create-request](schemas/health-advice-create-request.schema.json) | [目前檢查](examples/health-advice-create-session.json)、[原快照重跑](examples/health-advice-create-snapshot.json) |
+| 建立請求成功回覆（設計，未接入程式） | Node → UI | [health-advice-create-response](schemas/health-advice-create-response.schema.json) | [建立成功](examples/health-advice-create-response.json) |
+| 健康建議通知（設計，未接入程式） | 入口 → 下游 | [health-advice-notification](schemas/health-advice-notification.schema.json) | [通知](examples/health-advice-notification.json) |
+| 健康建議通知收件確認（設計，未接入程式） | 下游 → 入口 | [health-advice-notification-ack](schemas/health-advice-notification-ack.schema.json) | [收件確認](examples/health-advice-notification-ack.json) |
+| 健康建議請求資料（設計，未接入程式） | 入口讀取 API → 下游 | [health-advice-request-data](schemas/health-advice-request-data.schema.json) | [固定資料包回覆](examples/health-advice-request-data.json) |
+| 取消結果（設計，未接入程式） | Python → Node | [health-advice-cancellation-response](schemas/health-advice-cancellation-response.schema.json) | [中斷中](examples/health-advice-cancellation-cancelling.json)、[已取消](examples/health-advice-cancellation-cancelled.json)、[已完成](examples/health-advice-cancellation-completed.json) |
+| 主動狀態通知（設計，未接入程式） | Python → Node | [health-advice-status-notification](schemas/health-advice-status-notification.schema.json) | [已取消](examples/health-advice-status-cancelled.json)、[已完成](examples/health-advice-status-completed.json)、[分析失敗](examples/health-advice-status-failed.json) |
+| 狀態通知收件確認（設計，未接入程式） | Node → Python | [health-advice-status-ack](schemas/health-advice-status-ack.schema.json) | [確認](examples/health-advice-status-ack.json) |
+| UI 讀取任務狀態（設計，未接入程式） | Node → UI | [health-advice-status-response](schemas/health-advice-status-response.schema.json) | [處理中](examples/health-advice-status-response-processing.json)、[中斷中](examples/health-advice-status-response-cancelling.json)、[已取消](examples/health-advice-status-response-cancelled.json)、[完成](examples/health-advice-status-response-completed.json)、[失敗](examples/health-advice-status-response-failed.json) |
+| 整份請求錯誤 | 接收端 → 呼叫端 | [request-error](schemas/request-error.schema.json) | [錯誤](examples/request-error.json)、[健康建議請求不存在（設計）](examples/health-advice-request-not-found.json) |
 
 實際 API、UI session wrapper 及單張補件如何組合，見 [API](../docs/API.md)。本文件不代表下游已有接收程式。
 
@@ -72,4 +81,74 @@ Schema 之外仍需驗證：
 
 新格式不相容於原 eye-result v0.2；舊版留在眼睛分支。API 的 metadata 檔案綁定、補件、保存仍是暫行選擇。修改格式須同時更新 Schema、完整範例、使用者決策及相關驗證；不能在其他文件另造一套不一致的 JSON。
 
-本目錄範例與 Schema 不因這次文件整理而改內容。驗證方法與結果集中於 [TESTING](../docs/TESTING.md)。
+健康建議收件確認 JSON 只含 health_advice_request_id，已移除 received；Schema 與範例已同步。通知流程尚未實作。呼叫端須另外核對回覆 ID 與送出的 health_advice_request_id 一致，且取得 HTTP 202 Accepted 後才可標記 delivered；Schema 本身無法跨請求比對 ID。驗證方法與結果集中於 [TESTING](../docs/TESTING.md)。
+
+主動狀態通知 failed 必須帶 error.code 與 error.message，其他狀態不帶 error。code 供程式辨識，message 為可顯示給使用者的說明，不放 Python 原始錯誤堆疊；目前失敗範例採 analysis_failed。
+
+建立健康建議請求必須帶 UI 產生的 health_advice_request_id 與 source，已合併並移除 submission_id。相同 ID／相同建立內容的重送回原請求；相同 ID／不同內容回 409 Conflict，不建立或覆寫。此跨請求規則與權限由伺服器驗證，ID 本身不代表已保存或具備存取權限。
+
+source.use_previous_snapshot 為 boolean：false 時帶 session_id 與正整數 session_version，由 Node 核對後保存目前資料快照；true 時帶舊失敗請求的 health_advice_request_id，沿用其固定快照，新舊 ID 不同。兩種來源欄位不可混用，已移除舊 source.type。session_version 由 Node 維護，UI 讀取後自動帶回；照片結果或問卷內容實際改變且保存成功時，session_version 才加一；讀取、重新整理、重複保存相同內容及重試健康建議分析不增加版本。保存失敗不增加版本，內容與版本須一起成功保存。新 session 初始版本為 1，內容比對範圍另待確認，不加入照片、答案或 session-package。
+
+建立成功回覆只帶原 health_advice_request_id，首次保存回 201，同次重試取回原請求回 200。版本衝突與去重錯誤見下方範例；此交接流程尚未實作。
+
+UI 任務狀態讀取回覆在 failed 時必須附帶已保存的 error.code／message，沿用下游失敗通知內容；其他狀態不帶 error。此為任務失敗原因，不是狀態 GET 查詢本身的錯誤。
+
+Node → UI 的即時狀態通知 JSON 與狀態 GET 共用 health-advice-status-response Schema／範例；僅 failed 帶 error。Node → UI 已選 SSE，JSON 為事件資料內容；具體事件封裝、訂閱入口與事件名稱仍待定，不另建立重複 JSON 契約。
+
+SSE 初次狀態與後續更新的事件名稱統一為 status，data 放符合 health-advice-status-response 的 JSON，每則事件以空白行結束。完整傳輸範例見 [status 事件](examples/health-advice-status-event.sse)；SSE 外層不是 JSON，不另造重複 JSON Schema。
+
+健康建議請求的建立流程須另驗證來源資料至少一張照片 status=ok；建立 JSON 只帶來源 ID，Schema 無法單獨驗證資料庫內容。session-package 仍可表示未完成檢查，不因送出門檻而強迫所有保存／下載資料包帶 ok 照片。
+
+Node → UI 的取消 POST 回覆也沿用 health-advice-status-response：僅使用 cancelling／cancelled／completed／failed，failed 附原 error；HTTP 分別為 202／200／200／200。查無請求另回既有 404 request-error。Python → Node 的取消結果仍使用原三態 health-advice-cancellation-response。Python 已取消 ID 收到晚到開始時，沿用開始 request 的 202 收件確認，但不執行並主動回報 cancelled；收件確認不代表開始分析。尚未實作。
+
+### 健康建議建立拒絕範例（設計，未實作）
+
+四種拒絕共用 [request-error](schemas/request-error.schema.json)，不另增 Schema。HTTP 與 UI 行為見 [API](../docs/API.md)。
+
+- HTTP 409：[ session_version_conflict ](examples/health-advice-create-error-session-version-conflict.json)
+- HTTP 409：[ health_advice_request_in_progress ](examples/health-advice-create-error-health-advice-request-in-progress.json)
+- HTTP 422：[ usable_image_required ](examples/health-advice-create-error-usable-image-required.json)
+- HTTP 409：[ health_advice_request_id_conflict ](examples/health-advice-create-error-health-advice-request-id-conflict.json)
+
+### 健康建議建立的資料來源錯誤（設計，未實作）
+
+沿用 request-error；HTTP 與行為見 [API](../docs/API.md)。
+
+- HTTP 400：[invalid_request](examples/health-advice-create-error-invalid-request.json)
+- HTTP 404：[session_not_found](examples/health-advice-create-error-session-not-found.json)
+- HTTP 404：[health_advice_request_not_found](examples/health-advice-request-not-found.json)
+- HTTP 409：[source_request_not_failed](examples/health-advice-create-error-source-request-not-failed.json)
+
+建立請求的應用層檢查順序已確認：格式 → 已存在 ID 的去重／衝突 → 新請求來源與版本／失敗狀態 → 同 session 進行中限制 → 至少一張 ok 照片 → 保存請求及快照 → 通知 Python。相同 ID／相同內容優先回原請求，不重新套用來源現況；細節見 [API 的建立檢查順序](../docs/API.md#建立請求的檢查順序已確認尚未實作)。Schema 只驗證資料格式，不能驗證資料庫現況或操作順序。尚未實作。
+
+### 原圖讀取錯誤（設計，未實作）
+
+成功回圖片 bytes；錯誤 JSON 沿用 [request-error](schemas/request-error.schema.json)，不另增 Schema。UI 行為見 [API](../docs/API.md)。
+
+- HTTP 404：[image_not_found](examples/image-read-error-image-not-found.json)
+- HTTP 410：[image_expired](examples/image-read-error-image-expired.json)
+- HTTP 404：[image_file_missing](examples/image-read-error-image-file-missing.json)
+- HTTP 500：[image_read_failed](examples/image-read-error-image-read-failed.json)
+
+### 照片上傳錯誤（設計，未實作）
+
+沿用 [request-error](schemas/request-error.schema.json)，不另增 Schema。HTTP 與行為見 [API](../docs/API.md)。
+
+- HTTP 413：[image_too_large](examples/image-upload-error-image-too-large.json)
+- HTTP 415：[unsupported_image_type](examples/image-upload-error-unsupported-image-type.json)
+- HTTP 422：[invalid_image_data](examples/image-upload-error-invalid-image-data.json)
+- HTTP 500：[image_save_failed](examples/image-upload-error-image-save-failed.json)
+
+### 已保存照片重試（設計，未實作）
+
+POST /api/sessions/{session_id}/images/{image_id}/analyze，空 body。保存結果後回 200，使用 [image-reanalysis-response](schemas/image-reanalysis-response.schema.json)，result 引用既有照片結果 Schema 的識別欄位及 eyeImage／tongueImage 單張定義，並限制一張照片（原完整眼睛區塊仍要求左右眼各一筆），外層另帶 session_version。範例：[眼睛](examples/image-reanalysis-response-eye.json)、[舌頭](examples/image-reanalysis-response-tongue.json)。AI 失敗結果已保存亦回 200；同圖執行中回 409，使用 [既有 request-error 格式範例](examples/image-analysis-in-progress.json)。尚未加入現有服務，詳見 [API](../docs/API.md)。
+
+照片辨識新結果保存失敗回 HTTP 500，沿用 request-error，見 [image_result_save_failed](examples/image-result-save-failed.json)。此時保留原結果、不增加 session_version；與原圖保存失敗 image_save_failed 分開。瀏覽器斷線不自動再呼叫 AI，重連先恢復 session；執行中狀態查詢格式另待定，尚未實作。
+
+### 單張照片辨識狀態（設計，未實作）
+
+UI → Node GET /api/sessions/{session_id}/images/{image_id}/analysis-status，採 [image-analysis-status-response](schemas/image-analysis-status-response.schema.json)。範例：[執行中](examples/image-analysis-status-running.json)、[未執行](examples/image-analysis-status-idle.json)、[結果保存失敗](examples/image-analysis-status-save-failed.json)。is_analyzing 為 boolean，last_error 為 null 或 code/message，執行中必為 null；不觸發 AI。斷線恢復仍執行時，每 2 秒查等待照片；false 後停止並讀 session，不等於辨識成功。狀態保存於 sessions.data_json，重啟時遺留執行中操作轉為中斷，不自動重跑；細節見交接設計。
+
+照片辨識狀態已確認保存在 sessions.data_json，不進下游快照，單純操作狀態不增加 session_version。Node 重啟遺留操作回覆見 [中斷範例](examples/image-analysis-status-interrupted.json)，沿用 image-analysis-status-response，last_error.code=image_analysis_interrupted；原結果保留，使用者手動重試。尚未實作。
+
+照片模型呼叫上限已定為 60 秒（不含上傳），逾時不自動重送；結果採 processing_failed 與 vision_timeout，見 [逾時回覆](examples/image-reanalysis-response-timeout.json)。結果保存成功仍回 200；照片 error 記模型逾時、操作 last_error 維持 null。晚到結果不採用；尚未實作。

@@ -1,0 +1,28 @@
+{
+  "session_version": 5,
+  "result": {
+    "pet_id": "pet-123",
+    "session_id": "session-abc",
+    "body_part": "eye",
+    "images": [
+      {
+        "image_id": "img-01",
+        "view": "left",
+        "meta": {
+          "request_id": "84258180-bdfa-48e9-963f-c6ed5665b701",
+          "analyzed_at": "2026-12-09T12:00:00.000Z",
+          "source": "mock",
+          "model": null
+        },
+        "status": "processing_failed",
+        "image_quality": null,
+        "observations": null,
+        "retake_instructions": [],
+        "error": {
+          "code": "vision_timeout",
+          "message": "照片辨識逾時，請重試。"
+        }
+      }
+    ]
+  }
+}

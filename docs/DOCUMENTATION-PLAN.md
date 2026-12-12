@@ -42,7 +42,7 @@ AI-pet/
 │  └─ examples/                      可通過驗證的完整範例
 └─ research/
    ├─ README.md                      研究資料用途、授權與本機保存政策
-   └─ tongue/
+   └─ vision/
       ├─ sources/index.md            文獻 metadata、摘要及研究候選
       ├─ photos/index.md             圖片來源、授權與可見性限制
       └─ tools/                     本機工具，維持既有 Git 政策

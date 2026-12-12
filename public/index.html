@@ -21,4 +21,10 @@
 </div>
 <section class="panel compact"><details><summary>資料蒐集與特徵定義參考</summary><p class="muted">原有來源索引與蒐集腳本保留在 repository；不在每次辨識時重新搜尋文獻。</p><button id="research-button" class="secondary" type="button">查看本機研究索引</button><pre id="research" hidden></pre></details></section>
 <footer>本原型只記錄外觀與飼主回答，不提供診斷、辨證或就醫分流。</footer>
-</main></body></html>
+</main>
+<dialog id="photo-viewer" class="photo-viewer" aria-labelledby="photo-viewer-title" aria-describedby="photo-viewer-status">
+  <div class="photo-viewer-header"><h2 id="photo-viewer-title">照片檢視</h2><button id="photo-viewer-close" type="button" class="secondary" autofocus>關閉</button></div>
+  <p id="photo-viewer-status" role="status" aria-live="polite">正在載入照片…</p>
+  <div class="photo-viewer-content"><img id="photo-viewer-image" alt="" hidden></div>
+</dialog>
+</body></html>

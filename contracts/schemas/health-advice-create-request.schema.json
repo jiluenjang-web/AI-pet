@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-pet.local/contracts/health-advice-create-request.schema.json",
+  "title": "health-advice-create-request",
+  "description": "UI 先產生 health_advice_request_id，兼任送出去重；Node 驗證來源與版本後保存快照。來源存在性、權限、資料版本、去重及新舊 ID 不同須另驗證。尚未實作。 Node 另須驗證來源資料至少一張照片 status=ok；此 Schema 不直接包含影像結果，無法獨立檢查送出門檻。",
+  "type": "object",
+  "properties": {
+    "health_advice_request_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "UI 在送出前產生；同次網路重試沿用，刻意新送出或重試健康建議分析換新值。ID 已產生不代表 Node 已保存。"
+    },
+    "source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "use_previous_snapshot": {
+              "const": false
+            },
+            "session_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "session_version": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Node 維護、UI 自動帶回的資料版本；照片結果或問卷實際改變且保存成功才加一，讀取、同內容保存與重試健康建議分析不增加。新 session 成功建立保存時初始為 1，內容比對範圍另待定。"
+            }
+          },
+          "required": [
+            "use_previous_snapshot",
+            "session_id",
+            "session_version"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "use_previous_snapshot": {
+              "const": true
+            },
+            "health_advice_request_id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "失敗來源請求的 ID，不是外層本次新請求 ID；須由應用程式驗證來源與新請求不同。"
+            }
+          },
+          "required": [
+            "use_previous_snapshot",
+            "health_advice_request_id"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "required": [
+    "health_advice_request_id",
+    "source"
+  ],
+  "additionalProperties": false
+}

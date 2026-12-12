@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-pet.local/contracts/health-advice-request-data.schema.json",
+  "title": "health-advice-request-data",
+  "description": "依健康建議請求 ID 讀取送出當時的固定資料包。API 尚未實作；呼叫端須另核對請求 ID，保存端須保證對應快照固定。",
+  "type": "object",
+  "properties": {
+    "health_advice_request_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "session_package": {
+      "$ref": "https://ai-pet.local/contracts/session-package.schema.json"
+    }
+  },
+  "required": [
+    "health_advice_request_id",
+    "session_package"
+  ],
+  "additionalProperties": false
+}

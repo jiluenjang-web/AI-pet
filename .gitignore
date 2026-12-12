@@ -6,15 +6,15 @@ node_modules/
 *.log
 
 # Local research files; only the source index is versioned.
-/research/tongue/sources/*
-!/research/tongue/sources/index.md
+/research/vision/sources/*
+!/research/vision/sources/index.md
 
 data/
 
 
 # Local reference photos and collection metadata; version only the index.
-/research/tongue/photos/*
-!/research/tongue/photos/index.md
+/research/vision/photos/*
+!/research/vision/photos/index.md
 
 # Collection scripts stay local under the existing research policy.
-/research/tongue/tools/*
+/research/vision/tools/*

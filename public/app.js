@@ -9,21 +9,85 @@ function notice(text, error = false) { $('#notice').textContent = text; $('#noti
 async function api(path, options) { const r = await fetch(path, options); let d; try { d = await r.json(); } catch { throw new Error('服務回應無法解析。'); } if (!r.ok) throw new Error(`${d.error?.message || '暫時無法處理。'}${d.error?.request_id ? `（${d.error.request_id.slice(0, 8)}）` : ''}`); return d; }
 function asJson(x) { return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x) }; }
 async function action(fn) { if (busy) return; busy = true; document.querySelectorAll('button,input,select,textarea').forEach(x => x.disabled = true); try { await fn(); } catch (e) { notice(e.message, true); } finally { busy = false; document.querySelectorAll('button,input,select,textarea').forEach(x => x.disabled = false); if (!config?.live_available) $('#mode option[value=live]').disabled = true; } }
+const photoViewer = $('#photo-viewer');
+const viewerImage = $('#photo-viewer-image');
+const viewerStatus = $('#photo-viewer-status');
+let viewerRequest = null, viewerUrl = null, viewerRevision = 0;
+function releaseViewerPhoto() {
+  viewerRevision++;
+  viewerRequest?.abort(); viewerRequest = null;
+  viewerImage.hidden = true; viewerImage.removeAttribute('src');
+  if (viewerUrl) URL.revokeObjectURL(viewerUrl);
+  viewerUrl = null;
+}
+async function openPhoto({ title, file, url }) {
+  releaseViewerPhoto();
+  const revision = viewerRevision;
+  $('#photo-viewer-title').textContent = title;
+  viewerImage.alt = title;
+  viewerStatus.textContent = '正在載入照片…';
+  viewerStatus.className = '';
+  if (!photoViewer.open) photoViewer.showModal();
+  document.body.classList.add('viewing-photo');
+  try {
+    let blob = file;
+    if (!blob) {
+      viewerRequest = new AbortController();
+      const response = await fetch(url, { signal: viewerRequest.signal, cache: 'no-store' });
+      if (!response.ok) {
+        let error; try { error = await response.json(); } catch {}
+        throw new Error(error?.error?.message || '照片暫時無法讀取，請稍後再試。');
+      }
+      blob = await response.blob();
+    }
+    if (revision !== viewerRevision) return;
+    viewerUrl = URL.createObjectURL(blob);
+    viewerImage.src = viewerUrl;
+    await viewerImage.decode();
+    if (revision !== viewerRevision) return;
+    viewerImage.hidden = false;
+    viewerStatus.textContent = '按 Esc、關閉按鈕或點擊背景可返回。';
+  } catch (error) {
+    if (revision !== viewerRevision || error.name === 'AbortError') return;
+    viewerImage.hidden = true;
+    viewerStatus.className = 'photo-error';
+    viewerStatus.textContent = error.message || '照片無法開啟，請稍後再試。';
+  }
+}
+$('#photo-viewer-close').addEventListener('click', () => photoViewer.close());
+photoViewer.addEventListener('close', () => { releaseViewerPhoto(); document.body.classList.remove('viewing-photo'); });
+photoViewer.addEventListener('click', event => {
+  if (event.target !== photoViewer) return;
+  const rect = photoViewer.getBoundingClientRect();
+  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) photoViewer.close();
+});
+function originalPhotoUrl(sessionId, imageId) { return `/api/sessions/${encodeURIComponent(sessionId)}/images/${encodeURIComponent(imageId)}`; }
+function savedPhotoPreview(sessionId, image, title) {
+  const button = node('button', undefined, 'saved-photo'); button.type = 'button';
+  button.setAttribute('aria-label', `開啟${title}原圖`); button.setAttribute('aria-haspopup', 'dialog');
+  const thumbnail = node('img'); thumbnail.alt = `${title}照片`; thumbnail.loading = 'lazy'; thumbnail.src = originalPhotoUrl(sessionId, image.image_id);
+  const caption = node('span', '點擊檢視原圖');
+  thumbnail.addEventListener('error', () => { thumbnail.remove(); caption.textContent = '原圖無法預覽，點擊查看原因'; });
+  button.append(thumbnail, caption);
+  button.addEventListener('click', () => openPhoto({ title: `${title}原圖`, url: originalPhotoUrl(sessionId, image.image_id) }));
+  return button;
+}
 function makeSlot(parent, body, i) {
   const root = node('div'); root.append(node('p', body === 'eye' ? `照片 ${i + 1}` : '舌部照片', 'slot-title'));
-  const preview = node('div', '尚未選擇照片', 'preview'); root.append(preview);
+  const preview = node('button', '尚未選擇照片', 'preview'); preview.type = 'button'; preview.setAttribute('aria-label', '選取照片後可點擊放大預覽'); preview.setAttribute('aria-haspopup', 'dialog'); root.append(preview);
   const input = node('input'); input.type = 'file'; input.accept = 'image/jpeg,image/png,image/webp'; input.setAttribute('aria-label', body === 'eye' ? `眼睛照片 ${i + 1}` : '舌像照片'); root.append(input);
   let view;
   if (body === 'eye') { const label = node('label', '這張是寵物的'); view = node('select'); view.setAttribute('aria-label', `照片 ${i + 1} 的左右眼`); for (const [value, text] of [['', '請選左眼或右眼'], ['left', '左眼'], ['right', '右眼']]) { const o = node('option', text); o.value = value; view.append(o); } label.append(view); root.append(label); }
   const demoLabel = node('label', '示範情境', 'demo-control'); const scenario = node('select'); scenario.setAttribute('aria-label', `${body === 'eye' ? `眼睛照片 ${i + 1}` : '舌像'}示範情境`);
   for (const [value, text] of [['success', '示範：可用觀察'], ['retake', '示範：需要重拍'], ['unknown', '示範：全部無法判讀'], ['failure', '示範：分析逾時']]) { const o = node('option', text); o.value = value; scenario.append(o); } demoLabel.append(scenario); root.append(demoLabel);
   const slot = { body, input, view, scenario, demoLabel, preview, file: null, id: null, url: null, ready: false }; slots.push(slot);
+  preview.addEventListener('click', () => { if (slot.ready && slot.file) openPhoto({ title: body === 'eye' ? (slot.view.value === 'left' ? '待上傳的寵物左眼照片' : slot.view.value === 'right' ? '待上傳的寵物右眼照片' : '待上傳的眼睛照片') : '待上傳的舌像照片', file: slot.file }); });
   input.addEventListener('change', async () => {
     if (slot.url) URL.revokeObjectURL(slot.url); slot.file = null; slot.id = null; slot.ready = false; preview.replaceChildren(node('span', '尚未選擇照片'));
     const f = input.files[0]; if (!f) return;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type) || f.size > 10 * 1024 * 1024) { input.value = ''; notice('請選擇 10 MB 內的 JPG、PNG 或 WebP。', true); return; }
     const url = URL.createObjectURL(f); slot.url = url; const img = node('img'); img.alt = '待送出的照片預覽'; img.src = url;
-    try { await img.decode(); if (slot.url !== url) return; slot.file = f; slot.id = crypto.randomUUID(); slot.ready = true; preview.replaceChildren(img); notice('照片已預覽。眼睛照片請選擇寵物自己的左右眼。'); } catch { if (slot.url === url) { notice('照片無法開啟，請換一張。', true); input.value = ''; } }
+    try { await img.decode(); if (slot.url !== url) return; slot.file = f; slot.id = crypto.randomUUID(); slot.ready = true; preview.replaceChildren(img); preview.title = '點擊放大檢視'; notice('照片已預覽。眼睛照片請選擇寵物自己的左右眼。'); } catch { if (slot.url === url) { notice('照片無法開啟，請換一張。', true); input.value = ''; } }
   });
   parent.append(root);
 }
@@ -50,6 +114,8 @@ function renderResults() {
   for (const block of session.package.image_results) for (const image of block.images) {
     const card = node('article', undefined, 'result-card'); const head = node('div', undefined, 'result-head');
     head.append(node('strong', block.body_part === 'eye' ? (image.view === 'left' ? '寵物左眼' : '寵物右眼') : '舌像'), node('span', statuses[image.status], `badge${image.status === 'ok' ? '' : ' problem'}`), node('span', image.meta.source === 'mock' ? '固定示範資料' : 'Gemini 分析', `badge${image.meta.source === 'mock' ? ' mock' : ''}`)); card.append(head);
+    const photoTitle = block.body_part === 'eye' ? (image.view === 'left' ? '寵物左眼' : '寵物右眼') : '舌像';
+    card.append(savedPhotoPreview(session.session_id, image, photoTitle));
     if (image.error) card.append(node('p', image.error.message));
     for (const tip of image.retake_instructions) card.append(node('p', tip));
     if (image.image_quality?.visible_regions) card.append(node('p', `入鏡範圍：${image.image_quality.visible_regions.map(r => regionLabels[r]).join('、') || '無法確認'}`, 'muted'));
@@ -98,4 +164,4 @@ $('#general').addEventListener('submit', e => { e.preventDefault(); action(async
 $('#new-session').addEventListener('click', () => { localStorage.removeItem('ai-pet-session'); session = null; $('#workflow').hidden = true; $('#session-summary').hidden = true; $('#general').hidden = false; for (const s of slots) { if (s.url) URL.revokeObjectURL(s.url); s.file = null; s.ready = false; s.id = null; s.url = null; s.input.value = ''; s.preview.replaceChildren(node('span', '尚未選擇照片')); if (s.view) s.view.value = ''; } notice('請確認物種後建立另一次檢查。'); });
 $('#research-button').addEventListener('click', () => action(async () => { const data = await api('/api/research-index'); $('#research').textContent = data.content; $('#research').hidden = false; }));
 $('#pet-id').value = `pet-${crypto.randomUUID().slice(0, 8)}`;
-try { config = await api('/api/config'); if (!config.live_available) $('#mode option[value=live]').disabled = true; modeHint(); const saved = localStorage.getItem('ai-pet-session'); if (saved) { try { session = await api(`/api/sessions/${encodeURIComponent(saved)}`); render(); notice('已恢復本次檢查。原始照片未保存，如需重新分析請重新選取。'); } catch { localStorage.removeItem('ai-pet-session'); notice('先確認物種，即可開始示範流程。'); } } else notice('先確認物種，即可開始示範流程。'); } catch (e) { notice(e.message, true); }
+try { config = await api('/api/config'); if (!config.live_available) $('#mode option[value=live]').disabled = true; modeHint(); const saved = localStorage.getItem('ai-pet-session'); if (saved) { try { session = await api(`/api/sessions/${encodeURIComponent(saved)}`); render(); notice('已恢復本次檢查。可繼續填答或選取照片更新辨識。'); } catch { localStorage.removeItem('ai-pet-session'); notice('先確認物種，即可開始示範流程。'); } } else notice('先確認物種，即可開始示範流程。'); } catch (e) { notice(e.message, true); }

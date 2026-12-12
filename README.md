@@ -6,7 +6,7 @@
 
 ## 快速開始
 
-需要 Node.js 20.12 以上，在 repository 根目錄執行。
+需要 Node.js 22.13 以上，在 repository 根目錄執行。
 
 ### PowerShell
 
@@ -30,7 +30,7 @@ npm start
 2. 選左右眼各一張並指定側別，或先選一張舌照。
 3. 執行分析；有問題的照片可單張更新，另一張結果保留。
 4. 回答明確標示的流程示範題，或選不確定／跳過。
-5. 下載 JSON。重新開頁可恢復本機紀錄；原始照片不保存，重新分析需再選圖。
+5. 下載 JSON。重新開頁可恢復本機紀錄；原圖已保存於本機；直接使用保存原圖重試的按鈕將在第二階段接入，目前重新分析仍需選圖。
 
 ## 文件入口
 
@@ -42,4 +42,6 @@ npm start
 - [測試與驗證範圍](docs/TESTING.md)
 - [尚未完成與待決事項](docs/ROADMAP.md)
 
-本機 session 位於 `data/sessions/`，不進 Git；目前沒有帳號或雲端同步。程式測試不代表模型辨識準確率已驗證。Agent 開始工作前讀 [AGENTS](AGENTS.md)。
+本機 session 位於 `data/ai-pet.sqlite`，原圖位於 `data/images/`，均不進 Git；目前沒有帳號或雲端同步。程式測試不代表模型辨識準確率已驗證。Agent 開始工作前讀 [AGENTS](AGENTS.md)。
+
+第一階段已完成 SQLite、資料版本、原圖保存／讀取續期及到期清理，詳見 [保存實作](docs/STORAGE.md)。健康建議交接尚未接入；既有舊 session JSON 不匯入，啟動時依既定規則移除。
