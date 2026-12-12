@@ -12,6 +12,9 @@ from petrag.product_filter import load_products
 from petrag.prompts import PromptBuilder
 from stub_retriever import StubRetriever
 
+from pathlib import Path as _P
+SAMPLE_PRODUCTS = _P(__file__).parent / "data" / "products_sample.json"
+
 PATTERNS = ["脾虛濕盛", "氣血兩虛", "血熱生風"]
 PLAN = {"candidate_patterns": ["脾虛濕盛"],
         "queries": [{"kb": "A", "q": "淡白舌 白膩苔 脾虛"},
@@ -40,7 +43,8 @@ def smart_llm(bad_first_result=False):
                 {"name": "脾虛濕盛", "confidence": "中", "evidence": ["舌色淡白"],
                  "sources": chunk_ids[:1]}]},
             "diet_advice": [{"advice": "少生冷", "reason": "顧脾胃", "sources": chunk_ids[-1:]}],
-            "products": [{"product_id": product_ids[0], "reason": "腸胃敏感", "caution": ""}],
+            "products": [{"product_id": pid, "reason": "腸胃敏感", "caution": ""}
+                         for pid in product_ids[:1]],
             "warnings": [],
         }
         if bad_first_result and state["gen_calls"] == 1:
@@ -57,7 +61,7 @@ def builder():
 
 
 def run(cat_profile, builder, llm, retriever=None):
-    pipe = Pipeline(llm, retriever or StubRetriever(), load_products(), builder=builder)
+    pipe = Pipeline(llm, retriever or StubRetriever(), load_products(SAMPLE_PRODUCTS), builder=builder)
     return pipe.run(cat_profile)
 
 
@@ -133,6 +137,23 @@ def test_dog_sample_flows_too(builder):
     from petrag.sources import FileSource, load_profile
     dog = load_profile(FileSource(Path(__file__).resolve().parents[1] / "data" / "pets"),
                        "sample-dog-001")
-    out = Pipeline(smart_llm(), StubRetriever(), load_products(), builder=builder).run(dog)
+    out = Pipeline(smart_llm(), StubRetriever(), load_products(SAMPLE_PRODUCTS), builder=builder).run(dog)
     assert out["status"] == "ok"
     assert all(pid.startswith("SAMPLE-D") for pid in out["debug"]["candidate_ids"])
+
+
+def test_real_products_chicken_allergic_cat_gets_no_products(cat_profile, builder):
+    """官網熟齡貓糧幾乎都含家禽或成分不明確，雞肉過敏的貓會沒有候選商品，流程仍要正常。"""
+    out = Pipeline(smart_llm(), StubRetriever(), load_products(), builder=builder).run(cat_profile)
+    assert out["status"] == "ok"
+    assert out["debug"]["candidate_ids"] == [] and out["products"] == []
+
+
+def test_real_products_dog(builder):
+    from pathlib import Path
+    from petrag.sources import FileSource, load_profile
+    dog = load_profile(FileSource(Path(__file__).resolve().parents[1] / "data" / "pets"),
+                       "sample-dog-001")
+    out = Pipeline(smart_llm(), StubRetriever(), load_products(), builder=builder).run(dog)
+    assert out["status"] == "ok" and out["products"]
+    assert out["products"][0]["product_id"].startswith("RC-D-")

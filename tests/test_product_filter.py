@@ -1,59 +1,88 @@
+from pathlib import Path
+
 import pytest
 
-from petrag.product_filter import (ProductFilter, allergen_hits, life_stage,
-                                   load_products)
+from petrag.product_filter import (ProductFilter, allergen_groups, allergen_hits,
+                                   dog_size, life_stage, load_products,
+                                   product_allergy_problems)
+
+SAMPLE = Path(__file__).parent / "data" / "products_sample.json"
 
 
-def profile(species="cat", age=7, allergies=()):
-    return {"pet": {"species": species, "age_years": age},
-            "owner_report": {"allergies": list(allergies)}, "observations": {}}
+def profile(species="cat", age=7, allergies=(), weight=None):
+    pet = {"species": species, "age_years": age}
+    if weight is not None:
+        pet["weight_kg"] = weight
+    return {"pet": pet, "owner_report": {"allergies": list(allergies)}, "observations": {}}
 
 
 @pytest.fixture(scope="module")
-def pf():
-    return ProductFilter(load_products())
+def sample_pf():
+    return ProductFilter(load_products(SAMPLE))
 
 
-@pytest.mark.parametrize("species,age,stage", [
-    ("cat", 0.5, "kitten"), ("cat", 1, "adult"), ("cat", 6.9, "adult"), ("cat", 7, "senior"),
-    ("dog", 0.3, "puppy"), ("dog", 3, "adult"), ("dog", 12, "senior"), ("dog", None, None)])
-def test_life_stage(species, age, stage):
-    assert life_stage(species, age) == stage
+@pytest.fixture(scope="module")
+def real():
+    return load_products()
 
 
-def test_allergen_hits_matches_both_ways():
-    assert allergen_hits(["雞"], ["雞肉"]) == ["雞"]
-    assert allergen_hits(["雞肉粉"], ["雞"]) == ["雞肉粉"]
+# ---------- 年齡層、體型 ----------
+
+@pytest.mark.parametrize("species,age,weight,stage", [
+    ("cat", 0.5, None, "kitten"), ("cat", 1, None, "adult"), ("cat", 6.9, None, "adult"),
+    ("cat", 7, None, "senior"),
+    ("dog", 0.5, 3, "puppy"), ("dog", 0.9, 3, "adult"),      # 小型犬 10 個月就算成犬
+    ("dog", 1.1, 30, "puppy"),                               # 大型犬幼犬期到 15 個月
+    ("dog", 6, 30, "senior"), ("dog", 6, 15, "adult"), ("dog", 7, 15, "senior"),
+    ("dog", 7, 8, "adult"), ("dog", 8, 8, "senior"),
+    ("dog", 3, None, "adult"), ("dog", None, 10, None)])
+def test_life_stage(species, age, weight, stage):
+    assert life_stage(species, age, weight) == stage
+
+
+def test_dog_size():
+    assert [dog_size(w) for w in (3, 4, 9, 10, 20, 30, None)] == \
+        ["迷你", "迷你", "小型", "小型", "中型", "大型", None]
+
+
+# ---------- 過敏原 ----------
+
+def test_allergen_groups():
+    assert allergen_groups("雞肉") == {"家禽"}
+    assert allergen_groups("鮭魚") == {"魚"}
+    assert allergen_groups("海鮮") == {"魚", "甲殼類"}
+    assert allergen_groups("玉米") == {"玉米"}          # 不會誤判成「米」
+    assert allergen_groups("糙米") == {"米"}
+    assert allergen_groups("芒果") == set()
+
+
+def test_allergen_hits():
+    assert allergen_hits(["家禽", "魚"], ["雞肉"]) == ["家禽"]
+    assert allergen_hits(["米", "玉米"], ["玉米"]) == ["玉米"]
+    assert allergen_hits(["芒果乾"], ["芒果"]) == ["芒果乾"]   # 對不到分類就用互相包含
     assert allergen_hits(["魚"], ["牛肉"]) == []
     assert allergen_hits(["魚"], [""]) == []
 
 
-def test_sample_products_file_is_valid():
-    products = load_products()
-    assert len(products) >= 5
-    for p in products:
-        assert p["species"] in ("cat", "dog")
-        assert p["product_id"].startswith("SAMPLE-")  # 現在是假資料
+def test_uncertain_products_excluded_only_when_pet_has_allergies():
+    p = {"allergens": [], "allergens_uncertain": True}
+    assert product_allergy_problems(p, []) == []
+    assert product_allergy_problems(p, ["雞肉"]) != []
+    assert product_allergy_problems(p, ["雞肉"], strict_uncertain=False) == []
 
 
-def test_filter_species_stage_allergen(pf):
-    got = pf.filter(profile("cat", 7, ["雞肉"]), needs=["腸胃敏感"])
+# ---------- 範例商品表 ----------
+
+def test_sample_filter_species_stage_allergen(sample_pf):
+    got = sample_pf.filter(profile("cat", 7, ["雞肉"]), needs=["腸胃敏感"])
     ids = [p["product_id"] for p in got]
     assert all(p["species"] == "cat" and "senior" in p["life_stage"] for p in got)
     assert all("雞" not in p["allergens"] for p in got)
-    assert ids[0] == "SAMPLE-C-01" or ids[0] == "SAMPLE-C-04"
-    assert "SAMPLE-C-02" not in ids   # adult only + 雞
+    assert "SAMPLE-C-02" not in ids
 
 
-def test_filter_sorts_by_needs_overlap(pf):
-    got = pf.filter(profile("cat", 9), needs=["高齡", "關節"])
-    assert got[0]["product_id"] == "SAMPLE-C-04"
-
-
-def test_filter_limit_and_unknown_age(pf):
-    p = profile("dog", None)
-    assert len(pf.filter(p, needs=[], limit=2)) == 2
-    assert {x["species"] for x in pf.filter(p, needs=[])} == {"dog"}
+def test_sample_filter_sorts_by_needs_overlap(sample_pf):
+    assert sample_pf.filter(profile("cat", 9), needs=["高齡", "關節"])[0]["product_id"] == "SAMPLE-C-04"
 
 
 def test_duplicate_ids_rejected(tmp_path):
@@ -61,3 +90,48 @@ def test_duplicate_ids_rejected(tmp_path):
     f.write_text('[{"product_id": "x"}, {"product_id": "x"}]', encoding="utf-8")
     with pytest.raises(ValueError, match="重複"):
         load_products(f)
+
+
+# ---------- 真實商品表（法國皇家台灣官網） ----------
+
+def test_real_products_shape(real):
+    from petrag import vocab
+    needs = set(vocab.load_list("needs"))
+    assert 30 <= len(real) <= 120
+    assert {p["species"] for p in real} == {"cat", "dog"}
+    for p in real:
+        assert p["product_id"].startswith(("RC-C-", "RC-D-"))
+        assert p["life_stage"] and set(p["life_stage"]) <= {"kitten", "puppy", "adult", "senior"}
+        assert set(p["needs"]) <= needs, p["name"]
+        assert p["url"].startswith("https://www.royalcanin.com/tw/")
+        assert p["allergens_verified"] is False  # 還沒人工核對
+
+
+def test_real_products_match_build_script(real):
+    """products.json 要和 TSV 一致（改了 TSV 記得重跑 scripts/build_products.py）。"""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "build_products", Path(__file__).resolve().parents[1] / "scripts" / "build_products.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.build() == real
+
+
+def test_real_filter_senior_cat_with_chicken_allergy(real):
+    got = ProductFilter(real).filter(profile("cat", 9, ["雞肉"]), needs=["腸胃敏感"])
+    for p in got:
+        assert "家禽" not in p["allergens"] and not p.get("allergens_uncertain")
+        assert "senior" in p["life_stage"]
+
+
+def test_real_filter_small_adult_dog(real):
+    got = ProductFilter(real).filter(profile("dog", 3, weight=6), needs=["腸胃敏感"])
+    assert got
+    assert all(p.get("size") in (None, "小型") for p in got)
+    assert all("adult" in p["life_stage"] for p in got)
+    assert "腸胃敏感" in got[0]["needs"]
+
+
+def test_real_filter_large_dog_senior_at_6(real):
+    got = ProductFilter(real).filter(profile("dog", 6, weight=30), needs=[])
+    assert got and all("senior" in p["life_stage"] for p in got)

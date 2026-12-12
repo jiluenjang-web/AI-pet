@@ -10,7 +10,7 @@ import copy
 from typing import Any
 
 from petrag.contracts import RetrievedChunk
-from petrag.product_filter import Product, allergen_hits
+from petrag.product_filter import Product, product_allergy_problems
 from petrag.profile import PetProfile
 
 DISCLAIMER = "本結果僅供參考，不取代獸醫診斷。如有疑慮或症狀持續，請帶寵物就醫。"
@@ -74,9 +74,9 @@ def validate(result: Any, chunks: list[RetrievedChunk], products: list[Product],
         if pid in seen:
             errors.append(f"product_id {pid} 重複推薦")
         seen.add(pid)
-        hits = allergen_hits(candidates[pid].get("allergens", []), _allergies(profile))
-        if hits:
-            errors.append(f"product_id {pid} 含有飼主填的過敏原：{'、'.join(hits)}")
+        problems = product_allergy_problems(candidates[pid], _allergies(profile))
+        if problems:
+            errors.append(f"product_id {pid} 不適合有過敏原的寵物：{'、'.join(problems)}")
     return errors
 
 
@@ -108,7 +108,7 @@ def sanitize(result: Any, chunks: list[RetrievedChunk], products: list[Product],
         pid = it.get("product_id") if isinstance(it, dict) else None
         if pid not in candidates or pid in seen:
             continue
-        if allergen_hits(candidates[pid].get("allergens", []), _allergies(profile)):
+        if product_allergy_problems(candidates[pid], _allergies(profile)):
             continue
         seen.add(pid)
         recs.append(it)

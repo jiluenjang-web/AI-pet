@@ -4,6 +4,7 @@
 2. 剩下的依 QueryPlan.needs 重疊數排序，取前 limit 個
 
 商品表只有幾十個，整張讀進記憶體即可，不用資料庫。
+商品表由 scripts/build_products.py 從 data/products/royalcanin_tw.tsv 產生。
 """
 from __future__ import annotations
 
@@ -23,44 +24,105 @@ class Product(TypedDict):
     species: Species
     life_stage: list[str]          # kitten | puppy | adult | senior
     needs: list[str]
-    allergens: list[str]
+    allergens: list[str]           # 過敏原分類，見 ALLERGEN_GROUPS
+    allergens_uncertain: NotRequired[bool]   # 成分只寫「肉及相關產品」等，無法確認
+    allergens_verified: NotRequired[bool]    # 是否已人工核對
+    size: NotRequired[str | None]  # 犬用：迷你 | 小型 | 中型 | 大型
+    form: NotRequired[str]
     kcal_per_100g: NotRequired[float]
     main_ingredients: NotRequired[list[str]]
     restrictions: NotRequired[str]
     summary: NotRequired[str]
+    url: NotRequired[str]
 
 
-# 年齡 → life_stage。先用簡化版，之後要對照官方商品分類調整
-# （例如大型犬幼犬期較長、貓 12 歲以上另有分類）。
-LIFE_STAGE_RULES: dict[str, list[tuple[float, str]]] = {
-    # (年齡上限（不含）, life_stage)，依序比對
-    "cat": [(1, "kitten"), (7, "adult"), (float("inf"), "senior")],
-    "dog": [(1, "puppy"), (7, "adult"), (float("inf"), "senior")],
+# 過敏原分類 → 飼主可能填的寫法。商品的 allergens 一律存分類名稱。
+ALLERGEN_GROUPS: dict[str, tuple[str, ...]] = {
+    "家禽": ("家禽", "禽", "雞", "鴨", "火雞", "鵝"),
+    "魚": ("魚", "鮭", "鮪", "鯖", "海鮮"),
+    "牛": ("牛肉", "牛"),
+    "豬": ("豬",),
+    "羊": ("羊",),
+    "小麥": ("小麥", "麥", "麩質", "穀物"),
+    "大豆": ("大豆", "黃豆", "豆"),
+    "乳製品": ("乳製品", "牛奶", "奶", "乳"),
+    "蛋": ("蛋",),
+    "玉米": ("玉米",),
+    "甲殼類": ("甲殼", "蝦", "蟹", "海鮮"),
+    "米": ("米",),
 }
 
 
-def life_stage(species: str, age_years: float | None) -> str | None:
+def allergen_groups(term: str) -> set[str]:
+    """飼主填的過敏原 → 對應的分類（可能多個，例如「海鮮」→ 魚、甲殼類）。"""
+    t = term.strip()
+    groups = {g for g, aliases in ALLERGEN_GROUPS.items() if any(a in t for a in aliases)}
+    if "米" in groups and "米" not in t.replace("玉米", ""):
+        groups.discard("米")  # 「玉米」不是「米」
+    return groups
+
+
+# 年齡 → life_stage。依法國皇家台灣官網的商品分類：
+# 貓：幼貓 1 歲以下、熟齡 7 歲以上。
+# 犬：依體型不同，幼犬期與熟齡起點不同（官網：大型熟齡犬 5+、中型 7+、小型與迷你 8+）。
+DOG_SIZE_LIMITS = [(4, "迷你"), (10, "小型"), (25, "中型"), (float("inf"), "大型")]
+DOG_STAGE_BY_SIZE = {  # (幼犬期上限歲數, 熟齡起點歲數)
+    "迷你": (10 / 12, 8), "小型": (10 / 12, 8), "中型": (1, 7), "大型": (15 / 12, 5),
+}
+
+
+def dog_size(weight_kg: float | None) -> str | None:
+    if weight_kg is None:
+        return None
+    for limit, size in DOG_SIZE_LIMITS:
+        if weight_kg <= limit:
+            return size
+    return None
+
+
+def life_stage(species: str, age_years: float | None,
+               weight_kg: float | None = None) -> str | None:
     if age_years is None:
         return None
-    for upper, stage in LIFE_STAGE_RULES[species]:
-        if age_years < upper:
-            return stage
-    return None
+    if species == "cat":
+        return "kitten" if age_years < 1 else "adult" if age_years < 7 else "senior"
+    puppy_until, senior_from = DOG_STAGE_BY_SIZE.get(dog_size(weight_kg) or "中型")
+    return "puppy" if age_years < puppy_until else "adult" if age_years < senior_from else "senior"
 
 
 def allergen_hits(product_allergens: list[str], pet_allergies: list[str]) -> list[str]:
     """回傳商品裡命中飼主過敏原的項目。
 
-    用「互相包含」比對，寧可多排除：飼主填「雞肉」會擋掉標「雞」的商品，反之亦然。
+    先把飼主填的字對應到過敏原分類（「雞肉」→ 家禽）；
+    對應不到的，再用「互相包含」比對，寧可多排除。
     """
+    groups: set[str] = set()
+    unknown: list[str] = []
+    for a in pet_allergies:
+        g = allergen_groups(a)
+        if g:
+            groups |= g
+        elif a.strip():
+            unknown.append(a.strip())
     hits = []
-    for a in product_allergens:
-        for b in pet_allergies:
-            a_, b_ = a.strip(), b.strip()
-            if a_ and b_ and (a_ in b_ or b_ in a_):
-                hits.append(a)
-                break
+    for pa in product_allergens:
+        pa_ = pa.strip()
+        # 商品標的可能是分類名稱（家禽），也可能是食材（雞），兩種都對應到分類再比
+        if pa_ and (pa_ in groups or allergen_groups(pa_) & groups
+                    or any(pa_ in b or b in pa_ for b in unknown)):
+            hits.append(pa)
     return hits
+
+
+def product_allergy_problems(product: "Product", pet_allergies: list[str],
+                             strict_uncertain: bool = True) -> list[str]:
+    """商品對這隻寵物的過敏原問題；空清單代表可以推薦。"""
+    if not [a for a in pet_allergies if a.strip()]:
+        return []
+    problems = [f"含有{h}" for h in allergen_hits(product.get("allergens", []), pet_allergies)]
+    if strict_uncertain and product.get("allergens_uncertain"):
+        problems.append("成分標示不夠明確，無法確認是否含過敏原")
+    return problems
 
 
 def load_products(path: str | Path = DEFAULT_PRODUCTS) -> list[Product]:
@@ -74,13 +136,17 @@ def load_products(path: str | Path = DEFAULT_PRODUCTS) -> list[Product]:
 
 
 class ProductFilter:
-    def __init__(self, products: list[Product]):
+    def __init__(self, products: list[Product], strict_uncertain: bool = True):
+        """strict_uncertain：飼主有填過敏原時，成分不明確的商品也排除。"""
         self.products = products
+        self.strict_uncertain = strict_uncertain
         self.by_id = {p["product_id"]: p for p in products}
 
     def filter(self, profile: PetProfile, needs: list[str], limit: int = 8) -> list[Product]:
-        species = profile["pet"]["species"]
-        stage = life_stage(species, profile["pet"].get("age_years"))
+        pet = profile["pet"]
+        species = pet["species"]
+        stage = life_stage(species, pet.get("age_years"), pet.get("weight_kg"))
+        size = dog_size(pet.get("weight_kg")) if species == "dog" and stage != "puppy" else None
         allergies = profile.get("owner_report", {}).get("allergies", [])
         want = set(needs)
 
@@ -90,7 +156,10 @@ class ProductFilter:
                 continue
             if stage is not None and stage not in p["life_stage"]:
                 continue
-            if allergen_hits(p.get("allergens", []), allergies):
+            # 幼犬看不出成犬體型，不篩體型；沒標體型的商品（例如通用濕糧）都可以
+            if size is not None and p.get("size") and p["size"] != size:
+                continue
+            if product_allergy_problems(p, allergies, self.strict_uncertain):
                 continue
             kept.append(p)
         # 重疊數多的在前；同分維持商品表原本順序（sorted 是穩定排序）

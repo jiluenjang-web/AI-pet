@@ -1,11 +1,2087 @@
 [
-  {"product_id": "SAMPLE-C-01", "name": "範例－貓用腸胃敏感配方", "species": "cat", "life_stage": ["adult", "senior"], "needs": ["腸胃敏感"], "kcal_per_100g": 380, "main_ingredients": ["米", "魚"], "allergens": ["魚"], "restrictions": "未滿 12 個月不建議", "summary": "假資料：易消化蛋白與益生元，幫助腸胃敏感的成貓。"},
-  {"product_id": "SAMPLE-C-02", "name": "範例－貓用體重控制配方", "species": "cat", "life_stage": ["adult"], "needs": ["體重控制"], "kcal_per_100g": 330, "main_ingredients": ["雞肉", "纖維"], "allergens": ["雞"], "restrictions": "", "summary": "假資料：低熱量高纖，增加飽足感。"},
-  {"product_id": "SAMPLE-C-03", "name": "範例－貓用泌尿道保健配方", "species": "cat", "life_stage": ["adult", "senior"], "needs": ["泌尿道"], "kcal_per_100g": 370, "main_ingredients": ["火雞", "米"], "allergens": ["火雞"], "restrictions": "", "summary": "假資料：調整礦物質比例，維持泌尿道健康。"},
-  {"product_id": "SAMPLE-C-04", "name": "範例－高齡貓配方", "species": "cat", "life_stage": ["senior"], "needs": ["高齡", "腸胃敏感", "關節"], "kcal_per_100g": 360, "main_ingredients": ["米", "鴨"], "allergens": ["鴨"], "restrictions": "7 歲以上", "summary": "假資料：易咀嚼顆粒，照顧高齡貓的消化與關節。"},
-  {"product_id": "SAMPLE-C-05", "name": "範例－幼貓配方", "species": "cat", "life_stage": ["kitten"], "needs": ["腸胃敏感"], "kcal_per_100g": 410, "main_ingredients": ["雞肉", "米"], "allergens": ["雞"], "restrictions": "12 個月以下", "summary": "假資料：高能量，支持幼貓成長。"},
-  {"product_id": "SAMPLE-D-01", "name": "範例－犬用皮膚保健配方", "species": "dog", "life_stage": ["adult"], "needs": ["皮膚毛髮"], "kcal_per_100g": 370, "main_ingredients": ["魚", "米"], "allergens": ["魚"], "restrictions": "", "summary": "假資料：Omega-3 與 B 群，維護皮膚屏障。"},
-  {"product_id": "SAMPLE-D-02", "name": "範例－高齡犬關節配方", "species": "dog", "life_stage": ["senior"], "needs": ["關節", "高齡"], "kcal_per_100g": 350, "main_ingredients": ["雞肉", "米"], "allergens": ["雞"], "restrictions": "", "summary": "假資料：添加葡萄糖胺，照顧高齡犬關節。"},
-  {"product_id": "SAMPLE-D-03", "name": "範例－犬用腸胃配方", "species": "dog", "life_stage": ["adult", "senior"], "needs": ["腸胃敏感", "挑嘴"], "kcal_per_100g": 375, "main_ingredients": ["米", "羊肉"], "allergens": ["羊"], "restrictions": "", "summary": "假資料：高適口性、易消化。"},
-  {"product_id": "SAMPLE-D-04", "name": "範例－幼犬配方", "species": "dog", "life_stage": ["puppy"], "needs": ["皮膚毛髮"], "kcal_per_100g": 400, "main_ingredients": ["雞肉", "米"], "allergens": ["雞"], "restrictions": "12 個月以下", "summary": "假資料：支持幼犬成長與毛髮。"}
+ {
+  "product_id": "RC-C-4058",
+  "name": "K36W 幼貓主食濕糧",
+  "species": "cat",
+  "life_stage": [
+   "kitten"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [
+   "腸胃敏感"
+  ],
+  "main_ingredients": [
+   "肉及相關產品",
+   "植物蛋白萃取物",
+   "穀物",
+   "奶類及相關產品",
+   "礦物質"
+  ],
+  "allergens": [
+   "乳製品"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "皇家幼貓濕糧，專為幼貓乳牙設計的柔軟質地，易於貓咪咀嚼消化。添加科學實證營養維生素E與維生素C，支持幼貓免疫系統發展，同",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/kitten--chunks-in-gravy-4058"
+ },
+ {
+  "product_id": "RC-C-2560",
+  "name": "S36+7 絕育熟齡貓專用乾糧",
+  "species": "cat",
+  "life_stage": [
+   "senior"
+  ],
+  "size": null,
+  "form": "乾糧",
+  "needs": [
+   "體重控制",
+   "高齡"
+  ],
+  "main_ingredients": [
+   "玉米",
+   "植物分離蛋白",
+   "脫水禽肉蛋白",
+   "玉米麩質",
+   "植物纖維"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "甲殼類",
+   "米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "S36+7 絕育熟齡貓專用乾糧，專為7歲以上絕育後熟齡貓設計，結合科學與美味，助力初老貓咪健康成長！無論是泌尿保健、腎臟",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/sterilised-7+-2560"
+ },
+ {
+  "product_id": "RC-C-4076",
+  "name": "S33W 腸胃保健貓主食濕糧",
+  "species": "cat",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [
+   "腸胃敏感"
+  ],
+  "main_ingredients": [
+   "肉及相關產品",
+   "穀物",
+   "礦物質",
+   "蔬菜纖維",
+   "植物蛋白萃取"
+  ],
+  "allergens": [],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "S33W 腸胃保健貓主食濕糧，專為胃腸敏感的成貓設計，多種維生素與膳食纖維配方，維持軟硬適中的理想糞便品質、腸道菌叢平衡",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/digest-sensitive-gravy-4076"
+ },
+ {
+  "product_id": "RC-C-1305",
+  "name": "IN+7W 室內熟齡貓主食濕糧",
+  "species": "cat",
+  "life_stage": [
+   "senior"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [
+   "體重控制",
+   "泌尿道",
+   "高齡"
+  ],
+  "main_ingredients": [
+   "肉及相關產品",
+   "穀物",
+   "蔬菜纖維",
+   "礦物質",
+   "油脂"
+  ],
+  "allergens": [],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "IN+7W 室內熟齡貓主食濕糧，專為7歲以上室內及絕育貓設計，不規則塊狀飼料提升適口性，有效支持泌尿、消化及腎臟健康，幫",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/indoor-sterilized-7+-morsels-in-gravy-1305"
+ },
+ {
+  "product_id": "RC-C-1278",
+  "name": "IN27W 室內貓主食濕糧",
+  "species": "cat",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [
+   "腸胃敏感",
+   "體重控制",
+   "泌尿道"
+  ],
+  "main_ingredients": [
+   "肉及相關產品",
+   "穀物",
+   "蔬菜纖維",
+   "礦物質",
+   "油脂"
+  ],
+  "allergens": [],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "室內貓主食濕糧，為活動量低的室內成貓/絕育貓量身打造營養配方，協助維持泌尿道與消化系統健康，採用不規則塊狀提升適口性。能",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/indoor-sterilized-morsels-in-gravy-1278"
+ },
+ {
+  "product_id": "RC-C-2522",
+  "name": "K36 幼貓專用乾糧",
+  "species": "cat",
+  "life_stage": [
+   "kitten"
+  ],
+  "size": null,
+  "form": "乾糧",
+  "needs": [
+   "腸胃敏感"
+  ],
+  "main_ingredients": [
+   "脫水禽肉蛋白",
+   "米",
+   "小麥麩質",
+   "動物脂肪",
+   "玉米粉"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": false,
+  "allergens_verified": false,
+  "summary": "法國皇家專為幼貓成長階段設計，包含維他命C、維他命E及DHA，助於骨骼、消化系統與免疫力的健康發展。法國皇家以科學研究寵",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/kitten-2522"
+ },
+ {
+  "product_id": "RC-C-2544",
+  "name": "BC34 離乳貓與母貓專用乾糧",
+  "species": "cat",
+  "life_stage": [
+   "kitten"
+  ],
+  "size": null,
+  "form": "乾糧",
+  "needs": [],
+  "main_ingredients": [
+   "脫水禽肉蛋白",
+   "動物脂肪",
+   "米",
+   "小麥麩質",
+   "玉米粉"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": false,
+  "allergens_verified": false,
+  "summary": "離乳貓、母貓專用乾飼料，支持貓咪健康成長、免疫力發展及大腦發育。添加獨特營養成分維生素E、維生素C及DHA，適合母貓與幼",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/mother-&-babycat-2544"
+ },
+ {
+  "product_id": "RC-C-4098",
+  "name": "BC34W 離乳貓與母貓主食濕糧",
+  "species": "cat",
+  "life_stage": [
+   "kitten"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [],
+  "main_ingredients": [
+   "肉及相關產品",
+   "油脂",
+   "穀物",
+   "奶類及相關產品",
+   "蔬菜纖維"
+  ],
+  "allergens": [
+   "乳製品"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "離乳貓、母貓專用皇家濕糧，超滑慕斯質地幫助幼貓從液體轉換至固體食物。添加科學研究的維生素E、維生素C及DHA，支持免疫系",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/mother-&-babycat-ultra-soft-mousse-4098"
+ },
+ {
+  "product_id": "RC-C-2521",
+  "name": "S33 腸胃敏感成貓專用乾糧",
+  "species": "cat",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "乾糧",
+  "needs": [
+   "腸胃敏感"
+  ],
+  "main_ingredients": [
+   "脫水家禽蛋白",
+   "米",
+   "動物脂肪",
+   "植物分離蛋白",
+   "小麥麵粉"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "S33 腸胃敏感成貓專用乾糧，專為1歲以上，胃腸敏感易軟便的貓咪設計，維護消化道機能，支持腸胃健康。量身訂製三種不同顆粒",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/sensible-33-2521"
+ },
+ {
+  "product_id": "RC-C-4082",
+  "name": "FHNW 11歲老貓主食濕糧A30+11W",
+  "species": "cat",
+  "life_stage": [
+   "senior"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [
+   "高齡"
+  ],
+  "main_ingredients": [
+   "肉及其相關產品",
+   "穀類",
+   "植物蛋白萃取",
+   "植物性衍生物",
+   "油脂"
+  ],
+  "allergens": [],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "專為老貓設計高適口性肉塊與肉汁，老貓健康7大銀養 HealthyAge7™ Complex精準營養配方，從7個方面支",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/ageing-11+-chunks-in-gravy-4082"
+ },
+ {
+  "product_id": "RC-C-2561",
+  "name": "FHN 皇家老貓11+歲齡 A30+11",
+  "species": "cat",
+  "life_stage": [
+   "senior"
+  ],
+  "size": null,
+  "form": "乾糧",
+  "needs": [
+   "高齡"
+  ],
+  "main_ingredients": [
+   "玉米",
+   "小麥",
+   "脫水禽肉蛋白",
+   "小麥麩質",
+   "動物脂肪"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "專為老齡貓設計高適口性，老齡貓健康7大銀養 HealthyAge7™ Complex精準營養配方，支持11歲以上的貓",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/ageing-11+-2561"
+ },
+ {
+  "product_id": "RC-C-2565",
+  "name": "FHN 皇家絕育老貓11+歲齡 S30+11",
+  "species": "cat",
+  "life_stage": [
+   "senior"
+  ],
+  "size": null,
+  "form": "乾糧",
+  "needs": [
+   "體重控制",
+   "高齡"
+  ],
+  "main_ingredients": [
+   "小麥",
+   "玉米",
+   "小麥麩質",
+   "脫水禽肉蛋白",
+   "玉米粉"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "專為絕育老齡貓設計高適口性，老齡貓健康7大營養 HealthyAge7™ Complex精準營養配方，支持11歲以上的絕育貓",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/ageing-11+-sterilised-2565"
+ },
+ {
+  "product_id": "RC-C-1613",
+  "name": "AIRLIFT 腸胃保健成貓主食罐",
+  "species": "cat",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [
+   "腸胃敏感"
+  ],
+  "main_ingredients": [
+   "肉及其相關產品",
+   "穀類",
+   "油及脂肪",
+   "礦物質",
+   "蔬菜"
+  ],
+  "allergens": [],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/digestive-care-airlift-mousse-1613"
+ },
+ {
+  "product_id": "RC-C-1606",
+  "name": "AIRLIFT 體重控制成貓主食罐",
+  "species": "cat",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [
+   "體重控制"
+  ],
+  "main_ingredients": [
+   "肉及其相關產品",
+   "穀類",
+   "油及脂肪",
+   "蔬菜類相關產品",
+   "礦物質"
+  ],
+  "allergens": [],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/light-weight-care-airlift-mousse-1606"
+ },
+ {
+  "product_id": "RC-C-8074",
+  "name": "AIRLIFT 老貓11+歲主食罐",
+  "species": "cat",
+  "life_stage": [
+   "senior"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [
+   "高齡"
+  ],
+  "main_ingredients": [
+   "肉及其相關產品",
+   "穀類",
+   "油及脂肪",
+   "蔬菜",
+   "礦物質"
+  ],
+  "allergens": [],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "專為老貓設計高適口性綿密蓬鬆口感，老貓健康7大銀養 HealthyAge7™ Complex精準營養配方，從7個方面支",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/ageing-11+-ultra-soft-mousse-8074"
+ },
+ {
+  "product_id": "RC-C-8077",
+  "name": "AIRLIFT 老貓15+歲主食罐",
+  "species": "cat",
+  "life_stage": [
+   "senior"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [
+   "高齡"
+  ],
+  "main_ingredients": [
+   "肉及其相關產品",
+   "穀類",
+   "油及脂肪",
+   "礦物質",
+   "蔬菜"
+  ],
+  "allergens": [],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/fhn-ageing-15+-mousse-in-can-8077"
+ },
+ {
+  "product_id": "RC-C-8075",
+  "name": "FHN 皇家老貓15+歲齡 A30+15",
+  "species": "cat",
+  "life_stage": [
+   "senior"
+  ],
+  "size": null,
+  "form": "乾糧",
+  "needs": [
+   "高齡"
+  ],
+  "main_ingredients": [
+   "小麥",
+   "小麥麩質",
+   "脫水禽肉蛋白",
+   "玉米",
+   "動物脂肪"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "專為老貓設計高適口性，老齡貓健康7大銀養(15+升級版) HealthyAge7™ Complex精準營養配方",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/ageing-15+-8075"
+ },
+ {
+  "product_id": "RC-C-8076",
+  "name": "FHNW 15歲老貓主食濕糧A30+15W",
+  "species": "cat",
+  "life_stage": [
+   "senior"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [
+   "高齡"
+  ],
+  "main_ingredients": [
+   "肉及其相關產品(豬肉、家禽)",
+   "穀類",
+   "葵花籽油",
+   "礦物質",
+   "粉狀纖維素"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "豬"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "專為老貓設計高適口性肉塊與肉汁，老貓健康7大銀養(15+升級版) HealthyAge7™ Complex精準營",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/ageing-15+-chunks-in-gravy-8076"
+ },
+ {
+  "product_id": "RC-C-1607",
+  "name": "AIRLIFT 貪嘴成貓主食罐",
+  "species": "cat",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [
+   "體重控制"
+  ],
+  "main_ingredients": [
+   "肉及其相關產品",
+   "穀類",
+   "油及脂肪",
+   "蔬菜類相關產品",
+   "礦物質"
+  ],
+  "allergens": [],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/appetite-control-airlift-mousse-1607"
+ },
+ {
+  "product_id": "RC-C-4071",
+  "name": "HS33W 亮毛貓主食濕糧",
+  "species": "cat",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [
+   "皮膚毛髮"
+  ],
+  "main_ingredients": [
+   "肉及相關產品",
+   "魚及魚肉相關產品",
+   "穀物",
+   "礦物質",
+   "油脂"
+  ],
+  "allergens": [
+   "魚"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "HS33W 亮毛貓主食濕糧，適用於1歲以上成貓，富含Omega6、Omega3、EPA及DHA，維持皮膚健康與毛髮亮麗，",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/intense-beauty-gravy-4071"
+ },
+ {
+  "product_id": "RC-C-2534",
+  "name": "IH34 有效化毛成貓專用乾糧",
+  "species": "cat",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "乾糧",
+  "needs": [
+   "皮膚毛髮"
+  ],
+  "main_ingredients": [
+   "脫水禽肉蛋白",
+   "玉米",
+   "蔬菜纖維",
+   "米",
+   "小麥麩質"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": false,
+  "allergens_verified": false,
+  "summary": "IH34 有效化毛成貓專用乾糧，專為有毛球問題的成貓設計，精準均衡的營養配方，隨糞便排出貓咪每天吞下的毛髮，避免累積在腸",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/hairball-care-2534"
+ },
+ {
+  "product_id": "RC-C-2526",
+  "name": "HS33 亮毛護膚成貓專用乾糧",
+  "species": "cat",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "乾糧",
+  "needs": [
+   "皮膚毛髮"
+  ],
+  "main_ingredients": [
+   "脫水禽肉蛋白",
+   "動物脂肪",
+   "米",
+   "小麥麩質",
+   "蔬菜纖維"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": false,
+  "allergens_verified": false,
+  "summary": "HS33 亮毛護膚成貓專用乾糧，適用於1歲以上成貓，採用優質蛋白質與胺基酸，富含Omega6及Omega3，維持貓咪的皮",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/hair-and-skin-care-2526"
+ },
+ {
+  "product_id": "RC-C-4095",
+  "name": "S37W 絕育貓主食濕糧",
+  "species": "cat",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [
+   "體重控制"
+  ],
+  "main_ingredients": [
+   "肉及相關產品",
+   "穀物",
+   "蔬菜纖維",
+   "礦物質",
+   "酵母"
+  ],
+  "allergens": [],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "S37W 絕育貓主食濕糧，專為1歲以上絕育成貓設計，含左旋肉鹼，有助維持理想體重，均衡礦物質配方支持泌尿系統健康。結合高",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/sterilised-gravy-4095"
+ },
+ {
+  "product_id": "RC-C-1800",
+  "name": "UC33 泌尿道保健成貓專用乾糧",
+  "species": "cat",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "乾糧",
+  "needs": [
+   "泌尿道"
+  ],
+  "main_ingredients": [
+   "玉米",
+   "小麥麩質",
+   "脫水禽肉蛋白",
+   "米",
+   "小麥"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": false,
+  "allergens_verified": false,
+  "summary": "泌尿道保健貓乾糧，經皇家研發中心數據證實，連續餵食10天，有助於成貓維持泌尿道健康，搭配均衡營養與精準礦物質控制，有助維",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/urinary-care-1800"
+ },
+ {
+  "product_id": "RC-C-4083",
+  "name": "F+7W 理想體態貓7+歲主食濕糧",
+  "species": "cat",
+  "life_stage": [
+   "senior"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [
+   "體重控制",
+   "泌尿道",
+   "高齡"
+  ],
+  "main_ingredients": [
+   "肉及相關產品",
+   "穀物",
+   "蔬菜纖維",
+   "礦物質",
+   "酵母"
+  ],
+  "allergens": [],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "專為7歲以上熟齡貓設計，維持愛貓理想體態與泌尿道健康，專屬抗氧化配方，維持熟齡貓活力與裡想體態，精準磷含量，維持愛貓腎臟",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/instinctive-7+-gravy-4083"
+ },
+ {
+  "product_id": "RC-C-4059",
+  "name": "F32W 理想體態貓主食濕糧",
+  "species": "cat",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [
+   "體重控制"
+  ],
+  "main_ingredients": [
+   "肉及相關產品",
+   "魚及魚肉相關產品",
+   "植物蛋白萃取",
+   "穀物",
+   "礦物質"
+  ],
+  "allergens": [
+   "魚"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "F32W 理想體態貓主食濕糧，專為12月齡以上成貓設計，提供合宜熱量與均衡礦物質，適口性佳，幫助愛貓維持理想體重，支持泌",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/instinctive-gravy-4059"
+ },
+ {
+  "product_id": "RC-C-2531",
+  "name": "E35 挑嘴成貓絕佳口感乾糧",
+  "species": "cat",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "乾糧",
+  "needs": [
+   "挑嘴"
+  ],
+  "main_ingredients": [
+   "玉米",
+   "脫水禽肉蛋白",
+   "米",
+   "植物分離蛋白",
+   "動物脂肪"
+  ],
+  "allergens": [
+   "家禽",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "挑嘴成貓絕佳口感貓飼料，專為1歲以上挑剔口感的成貓設計，雙質地、雙配方，滿足口感偏好的愛貓，特製能量配方，有助維持理想體",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/savour-exigent-2531"
+ },
+ {
+  "product_id": "RC-C-4070",
+  "name": "L40W 體重控制貓主食濕糧",
+  "species": "cat",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [
+   "體重控制"
+  ],
+  "main_ingredients": [
+   "肉及相關產品",
+   "穀物",
+   "蔬菜纖維",
+   "礦物質",
+   "植物蛋白萃取"
+  ],
+  "allergens": [],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "體重控制貓主食濕糧，專為1歲以上控制體重需求成貓設計，添加左旋肉鹼，幫助脂肪代謝，精準維生素、礦物質比例，適當的蛋白質含",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/light-weight-care-gravy-4070"
+ },
+ {
+  "product_id": "RC-C-2524",
+  "name": "L40 體重控制成貓專用乾糧",
+  "species": "cat",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "乾糧",
+  "needs": [
+   "體重控制"
+  ],
+  "main_ingredients": [
+   "脫水禽肉蛋白",
+   "蔬菜纖維",
+   "玉米",
+   "小麥麩質",
+   "玉米麩質"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": false,
+  "allergens_verified": false,
+  "summary": "體重控制貓飼料，針對1歲以上需體重控制的成貓設計，使用精準均衡的營養配方以協助貓咪保持健康體態，添加左旋肉鹼，有助於愛貓",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/light-weight-care-2524"
+ },
+ {
+  "product_id": "RC-C-2537",
+  "name": "S37 絕育成貓專用乾糧",
+  "species": "cat",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "乾糧",
+  "needs": [
+   "體重控制"
+  ],
+  "main_ingredients": [
+   "脫水禽肉蛋白",
+   "玉米",
+   "植物分離蛋白",
+   "植物纖維",
+   "動物脂肪"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/sterilised-37-2537"
+ },
+ {
+  "product_id": "RC-C-2532",
+  "name": "O30 潔牙保健成貓專用乾糧",
+  "species": "cat",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "乾糧",
+  "needs": [],
+  "main_ingredients": [
+   "脫水禽肉蛋白",
+   "米",
+   "玉米",
+   "動物脂肪",
+   "小麥麩質"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": false,
+  "allergens_verified": false,
+  "summary": "O30 潔牙保健成貓專用乾糧，獨特顆粒形狀與質地，達到類似刷牙效果，幫助管理牙菌斑和牙垢堆積。富含活性護齒成分",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/oral-care-2532"
+ },
+ {
+  "product_id": "RC-C-4157",
+  "name": "UC33W 泌尿道保健貓主食濕糧",
+  "species": "cat",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [
+   "泌尿道"
+  ],
+  "main_ingredients": [
+   "肉及相關產品",
+   "穀物",
+   "礦物質",
+   "蔬菜纖維",
+   "酵母"
+  ],
+  "allergens": [],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "泌尿道保健貓主食濕糧，專為成貓設計，濕食幫助愛貓提高水分攝取，維持愛貓尿液健康pH值，保持泌尿系統健康。均衡精準的營養配",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/urinary-care-gravy-4157"
+ },
+ {
+  "product_id": "RC-C-4158",
+  "name": "IH34W 有效化毛貓主食濕糧",
+  "species": "cat",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [
+   "腸胃敏感",
+   "皮膚毛髮"
+  ],
+  "main_ingredients": [
+   "肉及相關產品",
+   "魚及魚肉相關產品",
+   "植物蛋白萃取",
+   "穀物",
+   "礦物質"
+  ],
+  "allergens": [
+   "魚"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "有效化毛貓主食濕糧，專為成貓設計，含洋車前子與多種膳食纖維組合，有助維持消化道健康，幫助自然排出毛髮，減少毛球堆積。美味",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/hairball-care-gravy-4158"
+ },
+ {
+  "product_id": "RC-C-2520",
+  "name": "F32 理想體態成貓專用乾糧",
+  "species": "cat",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "乾糧",
+  "needs": [
+   "體重控制",
+   "泌尿道"
+  ],
+  "main_ingredients": [
+   "脫水家禽蛋白",
+   "米",
+   "植物分離蛋白",
+   "小麥",
+   "玉米"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "理想體態貓飼料，專為1歲以上成貓研發，透過均衡營養、合宜熱量控制，搭配泌尿保健配方，守護愛貓泌尿道健康。另添加化毛配方，",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/fit-32-2520"
+ },
+ {
+  "product_id": "RC-C-2543",
+  "name": "E33 挑嘴成貓濃郁香味乾糧",
+  "species": "cat",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "乾糧",
+  "needs": [
+   "挑嘴"
+  ],
+  "main_ingredients": [
+   "玉米",
+   "脫水魚肉",
+   "動物脂肪",
+   "小麥",
+   "脫水禽肉蛋白"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "挑嘴貓濃郁香味貓飼料，專為1歲以上成貓設計，挑嘴貓對香氣、口感或蛋白質特別執著，富含魚肉配方，濃郁香氣滿足貓咪偏好。結合",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/aroma-exigent-2543"
+ },
+ {
+  "product_id": "RC-C-2529",
+  "name": "IN27 室內成貓專用乾糧",
+  "species": "cat",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "乾糧",
+  "needs": [],
+  "main_ingredients": [
+   "小麥",
+   "米",
+   "植物分離蛋白",
+   "脫水家禽蛋白",
+   "玉米"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "室內成貓專用乾糧，專為活動量低的室內貓設計，適量蛋白質與脂肪，合宜纖維比例，維持理想糞便狀態，自然排出消化道累積的毛髮，",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/indoor-27-2529"
+ },
+ {
+  "product_id": "RC-C-2548",
+  "name": "IN+7 室內熟齡貓專用乾糧",
+  "species": "cat",
+  "life_stage": [
+   "senior"
+  ],
+  "size": null,
+  "form": "乾糧",
+  "needs": [
+   "高齡"
+  ],
+  "main_ingredients": [
+   "玉米",
+   "脫水家禽蛋白",
+   "小麥",
+   "小麥麩質",
+   "大麥"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "甲殼類",
+   "米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "IN+7 室內熟齡貓專用乾糧，專為7歲以上熟齡貓設計，富含蛋白質與纖維，有助形成理想的糞便狀態，維持理想體重，支持消化吸",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/indoor-7+-2548"
+ },
+ {
+  "product_id": "RC-C-2542",
+  "name": "E42 挑嘴成貓營養滿分乾糧",
+  "species": "cat",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "乾糧",
+  "needs": [
+   "挑嘴"
+  ],
+  "main_ingredients": [
+   "脫水禽肉蛋白",
+   "玉米",
+   "植物分離蛋白",
+   "小麥",
+   "動物脂肪"
+  ],
+  "allergens": [
+   "家禽",
+   "小麥",
+   "大豆",
+   "玉米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "挑嘴成貓營養滿分貓飼料，針對1歲以上偏好蛋白質的成貓設計，高蛋白質均衡配方，特製營養成分，滿足挑嘴貓的高蛋白需求同時，維",
+  "url": "https://www.royalcanin.com/tw/cats/products/retail-products/protein-exigent-2542"
+ },
+ {
+  "product_id": "RC-D-2433",
+  "name": "MNINP 小型室內幼犬專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "puppy"
+  ],
+  "size": "小型",
+  "form": "乾糧",
+  "needs": [
+   "腸胃敏感"
+  ],
+  "main_ingredients": [
+   "米",
+   "脫水禽肉蛋白",
+   "動物脂肪",
+   "小麥麩質",
+   "玉米"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": false,
+  "allergens_verified": false,
+  "summary": "MNINP 小型室內幼犬專用乾糧，針對小型室內幼犬需求設計，富含易消化成分與適量能量，另有益生元支持幼犬消化健康，建議搭",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/puppy-indoor---mini-2433"
+ },
+ {
+  "product_id": "RC-D-3018",
+  "name": "LWMN 體重控制小型成犬專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "adult"
+  ],
+  "size": "小型",
+  "form": "乾糧",
+  "needs": [
+   "體重控制"
+  ],
+  "main_ingredients": [
+   "脫水禽肉蛋白",
+   "玉米",
+   "植物纖維",
+   "大麥",
+   "米"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "甲殼類",
+   "米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/mini-light-weight-care-3018"
+ },
+ {
+  "product_id": "RC-D-3003",
+  "name": "MP 中型幼犬專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "puppy"
+  ],
+  "size": "中型",
+  "form": "乾糧",
+  "needs": [],
+  "main_ingredients": [
+   "脫水禽肉蛋白",
+   "動物脂肪",
+   "小麥麩質",
+   "玉米",
+   "甜菜漿"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": false,
+  "allergens_verified": false,
+  "summary": "中型幼犬乾糧，適合成犬體重11-25公斤的中型幼犬，幫助維護幼犬免疫力、支持骨骼發展及腸道健康。結合優質蛋白質、維生素與",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/puppy---medium-3003"
+ },
+ {
+  "product_id": "RC-D-3006",
+  "name": "MXP 大型幼犬專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "puppy"
+  ],
+  "size": "大型",
+  "form": "乾糧",
+  "needs": [
+   "腸胃敏感"
+  ],
+  "main_ingredients": [
+   "脫水禽肉蛋白",
+   "小麥麩質",
+   "米",
+   "玉米粉",
+   "動物脂肪"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": false,
+  "allergens_verified": false,
+  "summary": "大型幼犬乾糧，適合成犬體重26-44公斤的大型幼犬，提供豐富易消化的蛋白質及均衡營養，有助維持免疫系統、支持骨骼和肌肉健",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/puppy---maxi-3006"
+ },
+ {
+  "product_id": "RC-D-2990",
+  "name": "MNS 小型離乳犬與母犬專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "puppy"
+  ],
+  "size": "小型",
+  "form": "乾糧",
+  "needs": [],
+  "main_ingredients": [
+   "米",
+   "脫水禽肉蛋白",
+   "動物脂肪",
+   "小麥麩質",
+   "玉米"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": false,
+  "allergens_verified": false,
+  "summary": "小型離乳犬與母犬乾糧，適合成犬體重10公斤以下的小型幼犬，專為哺乳期母犬和幼犬設計，提供豐富營養支持免疫系統、腸道健康。",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/starter-mother-&-babydog---mini-2990"
+ },
+ {
+  "product_id": "RC-D-4077",
+  "name": "STM 離乳犬與母犬主食濕糧",
+  "species": "dog",
+  "life_stage": [
+   "puppy"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [
+   "腸胃敏感"
+  ],
+  "main_ingredients": [
+   "肉及相關產品",
+   "穀物",
+   "蔬菜纖維",
+   "礦物質",
+   "油脂"
+  ],
+  "allergens": [
+   "乳製品"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "STM 離乳犬與母犬主食濕糧，專為哺乳期母犬及1-2個月斷奶幼犬設計，富含易吸收消化的蛋白質與維生素，支持愛犬免疫系統發",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/starter-mother-&-babydog--ultra-soft-mousse-4077"
+ },
+ {
+  "product_id": "RC-D-1002",
+  "name": "XSP 迷你型幼犬專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "puppy"
+  ],
+  "size": "迷你",
+  "form": "乾糧",
+  "needs": [],
+  "main_ingredients": [
+   "脫水禽肉蛋白",
+   "米",
+   "玉米",
+   "小麥麩質",
+   "動物脂肪"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": false,
+  "allergens_verified": false,
+  "summary": "迷你幼犬乾糧，適合成犬體重4公斤以下的迷你幼犬，專為超小型幼犬設計，訂製的三角形飼料顆粒方便泡軟食用，助於幼犬轉換固體食",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/puppy---x-small-1002"
+ },
+ {
+  "product_id": "RC-D-1099",
+  "name": "MNPW 小型幼犬主食濕糧",
+  "species": "dog",
+  "life_stage": [
+   "puppy"
+  ],
+  "size": "小型",
+  "form": "濕糧",
+  "needs": [],
+  "main_ingredients": [
+   "肉及相關產品",
+   "油脂",
+   "穀物",
+   "蔬菜纖維",
+   "礦物質"
+  ],
+  "allergens": [],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "MNPW 小型幼犬主食濕糧，專為小型犬幼犬打造，富含高品質蛋白與必需脂肪酸，支持幼犬的大腦發育，額外添加維生素E與C，維",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/puppy---mini---chunks-in-gravy-1099"
+ },
+ {
+  "product_id": "RC-D-3000",
+  "name": "MNP 小型幼犬專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "puppy"
+  ],
+  "size": "小型",
+  "form": "乾糧",
+  "needs": [],
+  "main_ingredients": [
+   "脫水禽肉蛋白",
+   "米",
+   "動物脂肪",
+   "小麥麩質",
+   "玉米"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": false,
+  "allergens_verified": false,
+  "summary": "小型幼犬乾糧，適合成犬體重10公斤以下的小型幼犬，為幼犬提供均衡營養，維護免疫系統、促進腸道健康、支持大腦發育，有助幼犬",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/puppy---mini-3000"
+ },
+ {
+  "product_id": "RC-D-3007",
+  "name": "MXA 大型成犬專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "adult"
+  ],
+  "size": "大型",
+  "form": "乾糧",
+  "needs": [],
+  "main_ingredients": [
+   "脫水禽肉蛋白",
+   "玉米",
+   "玉米粉",
+   "動物脂肪",
+   "小麥"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": false,
+  "allergens_verified": false,
+  "summary": "顆粒大小合宜：適合鼓勵咀嚼。",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/maxi-adult-3007"
+ },
+ {
+  "product_id": "RC-D-2454",
+  "name": "MXA+8 大型老犬8+ 歲以上專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "senior"
+  ],
+  "size": "大型",
+  "form": "乾糧",
+  "needs": [
+   "腸胃敏感",
+   "高齡"
+  ],
+  "main_ingredients": [
+   "Dehydrated poultry proteins",
+   "animal fats",
+   "maize",
+   "wheat",
+   "maize flour"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "MXA+8 大型老犬乾糧，專為8歲以上、體重26-44公斤的大型犬設計，含高消化率蛋白質及均衡纖維，有助於維持消化健康，",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/maxi-ageing-8+-2454"
+ },
+ {
+  "product_id": "RC-D-3008",
+  "name": "MXA+5 大型熟齡犬5+ 歲以上專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "senior"
+  ],
+  "size": "大型",
+  "form": "乾糧",
+  "needs": [
+   "高齡"
+  ],
+  "main_ingredients": [
+   "Dehydrated poultry proteins",
+   "animal fats",
+   "maize",
+   "wheat",
+   "wheat flour"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "顆粒大小合宜：適合鼓勵咀嚼。",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/maxi-adult-5+-3008"
+ },
+ {
+  "product_id": "RC-D-3004",
+  "name": "MA 中型成犬專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "adult"
+  ],
+  "size": "中型",
+  "form": "乾糧",
+  "needs": [],
+  "main_ingredients": [
+   "Dehydrated poultry proteins",
+   "wheat",
+   "maize flour",
+   "wheat flour",
+   "maize"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "顆粒大小合宜：適合鼓勵咀嚼。",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/medium-adult-3004"
+ },
+ {
+  "product_id": "RC-D-3005",
+  "name": "M+7 中型熟齡犬7+ 歲以上專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "senior"
+  ],
+  "size": "中型",
+  "form": "乾糧",
+  "needs": [
+   "高齡"
+  ],
+  "main_ingredients": [
+   "Dehydrated poultry proteins",
+   "wheat flour",
+   "maize flour",
+   "maize",
+   "rice"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "顆粒大小合宜：適合鼓勵咀嚼。",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/medium-adult-7+-3005"
+ },
+ {
+  "product_id": "RC-D-2448",
+  "name": "M+10 中型老犬10+ 歲以上專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "senior"
+  ],
+  "size": "中型",
+  "form": "乾糧",
+  "needs": [
+   "高齡"
+  ],
+  "main_ingredients": [
+   "Dehydrated poultry proteins",
+   "wheat flour",
+   "maize",
+   "maize flour",
+   "rice"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "M+10 中型老犬乾糧，專為10歲以上、體重11-25公斤的中型犬設計，含維生素C、E和益生元，助於維護老犬的自身免疫力",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/medium-ageing-10+-2448"
+ },
+ {
+  "product_id": "RC-D-3001",
+  "name": "MNA 小型成犬專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "adult"
+  ],
+  "size": "小型",
+  "form": "乾糧",
+  "needs": [],
+  "main_ingredients": [
+   "脫水禽肉蛋白",
+   "小麥麵粉",
+   "玉米",
+   "動物脂肪",
+   "玉米粉"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": false,
+  "allergens_verified": false,
+  "summary": "加強適口性：獨特香氣滿足食慾。",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/mini-adult-3001"
+ },
+ {
+  "product_id": "RC-D-1093",
+  "name": "MN+12W 小型老犬主食濕糧",
+  "species": "dog",
+  "life_stage": [
+   "senior"
+  ],
+  "size": "小型",
+  "form": "濕糧",
+  "needs": [
+   "高齡"
+  ],
+  "main_ingredients": [
+   "肉及其相關產品",
+   "穀類",
+   "植物蛋白萃取",
+   "油脂",
+   "蔬菜纖維"
+  ],
+  "allergens": [],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "MN+12W 小型老犬主食濕糧，專為8歲以上、體重10公斤以下的犬隻設計，含適宜卡路里滿足能量需求，均衡營養維持骨骼健康",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/mini-ageing---chunks-in-gravy-1093"
+ },
+ {
+  "product_id": "RC-D-1005",
+  "name": "XSA+12 迷你型老犬12+ 歲以上專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "senior"
+  ],
+  "size": "迷你",
+  "form": "乾糧",
+  "needs": [
+   "高齡"
+  ],
+  "main_ingredients": [
+   "米",
+   "小麥麵粉",
+   "脫水禽肉蛋白",
+   "動物脂肪",
+   "玉米粉"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": false,
+  "allergens_verified": false,
+  "summary": "XSA+12迷你型老犬飼料，專為12歲以上、體重4公斤以下的超小型老犬設計，富含EPA、DHA與綜合維生素，助於維持免疫",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/x-small-ageing-12+-1005"
+ },
+ {
+  "product_id": "RC-D-1003",
+  "name": "XSA 迷你型成犬專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "adult"
+  ],
+  "size": "迷你",
+  "form": "乾糧",
+  "needs": [],
+  "main_ingredients": [
+   "脫水禽肉蛋白",
+   "米",
+   "小麥麵粉",
+   "動物脂肪",
+   "玉米"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": false,
+  "allergens_verified": false,
+  "summary": "迷你的高適口性顆粒：適合迷你型犬狹小下頜，方便咀嚼。",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/x-small-adult-1003"
+ },
+ {
+  "product_id": "RC-D-1004",
+  "name": "XSA+8 迷你型熟齡犬8+歲以上專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "senior"
+  ],
+  "size": "迷你",
+  "form": "乾糧",
+  "needs": [
+   "腸胃敏感",
+   "高齡"
+  ],
+  "main_ingredients": [
+   "脫水禽肉蛋白",
+   "米",
+   "小麥麵粉",
+   "動物脂肪",
+   "玉米"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": false,
+  "allergens_verified": false,
+  "summary": "XSA+8 迷你型熟齡犬8+歲以上專用乾糧，專為8歲迷你犬設計，採用易消化蛋白與精選穀物，均衡維他命及礦物質，專為滿足初",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/x-small-adult-8+-1004"
+ },
+ {
+  "product_id": "RC-D-1007",
+  "name": "MNA+12 小型老犬12+ 歲以上專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "senior"
+  ],
+  "size": "小型",
+  "form": "乾糧",
+  "needs": [
+   "高齡"
+  ],
+  "main_ingredients": [
+   "Maize",
+   "dehydrated poultry proteins",
+   "rice",
+   "wheat flour",
+   "animal fats"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "MNA+12小型老犬飼料，專為12歲以上、體重10公斤以下的小型老犬精心打造，富含EPA、DHA、綜合維生素，助於維持骨",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/mini-ageing-12+-1007"
+ },
+ {
+  "product_id": "RC-D-3002",
+  "name": "MNA+8 小型熟齡犬8+ 歲以上專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "senior"
+  ],
+  "size": "小型",
+  "form": "乾糧",
+  "needs": [
+   "高齡"
+  ],
+  "main_ingredients": [
+   "脫水禽肉蛋白",
+   "玉米",
+   "小麥麵粉",
+   "米",
+   "動物脂肪"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": false,
+  "allergens_verified": false,
+  "summary": "加強適口性：獨特香氣滿足食慾。",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/mini-adult-8+-3002"
+ },
+ {
+  "product_id": "RC-D-1183",
+  "name": "UW 泌尿道保健犬主食濕糧",
+  "species": "dog",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [
+   "泌尿道"
+  ],
+  "main_ingredients": [
+   "肉及其相關產品",
+   "穀類",
+   "蔬菜纖維",
+   "礦物質"
+  ],
+  "allergens": [],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/urinary-care-1183"
+ },
+ {
+  "product_id": "RC-D-1181",
+  "name": "DMW 皮膚保健犬主食濕糧",
+  "species": "dog",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [
+   "皮膚毛髮"
+  ],
+  "main_ingredients": [
+   "肉及其相關產品",
+   "蔬菜纖維",
+   "穀類",
+   "油及脂肪",
+   "礦物質"
+  ],
+  "allergens": [],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "DMW 皮膚保健犬主食濕糧，優質蛋白質與Omega-3、Omega-6，幫助維持皮毛健康並支持皮膚屏障。濕糧質地易於咀嚼",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/dermacomfort-1181"
+ },
+ {
+  "product_id": "RC-D-1180",
+  "name": "DGW 腸胃保健犬主食濕糧",
+  "species": "dog",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [
+   "腸胃敏感"
+  ],
+  "main_ingredients": [
+   "肉及其相關產品",
+   "穀類",
+   "蔬菜纖維",
+   "礦物質"
+  ],
+  "allergens": [],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "DGW 腸胃保健犬主食濕糧，精準均衡營養配方，專為腸胃敏感犬設計，維護愛犬的消化道機能，維持理想的糞便狀態。亦可搭配腸胃",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/digestive-care-1180"
+ },
+ {
+  "product_id": "RC-D-1178",
+  "name": "LWW 體重控制犬主食濕糧",
+  "species": "dog",
+  "life_stage": [
+   "adult"
+  ],
+  "size": null,
+  "form": "濕糧",
+  "needs": [
+   "體重控制"
+  ],
+  "main_ingredients": [
+   "肉及相關產品",
+   "穀類",
+   "蔬菜纖維",
+   "礦物質"
+  ],
+  "allergens": [],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/light-weight-care-1178"
+ },
+ {
+  "product_id": "RC-D-3016",
+  "name": "DGM 腸胃保健中型成犬專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "adult"
+  ],
+  "size": "中型",
+  "form": "乾糧",
+  "needs": [
+   "腸胃敏感"
+  ],
+  "main_ingredients": [
+   "米",
+   "脫水家禽蛋白質",
+   "小麥粉",
+   "動物性脂肪",
+   "小麥"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "中型成犬適用 (中型指成犬體重介於11-25公斤)。精準營養配方，幫助消化健康；使用高消化性蛋白質(L.I.P)、益生元",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/medium-digestive-care-3016"
+ },
+ {
+  "product_id": "RC-D-2447",
+  "name": "DGMN 腸胃保健小型成犬專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "adult"
+  ],
+  "size": "小型",
+  "form": "乾糧",
+  "needs": [
+   "腸胃敏感"
+  ],
+  "main_ingredients": [
+   "脫水禽肉蛋白",
+   "米",
+   "動物脂肪",
+   "水解動物蛋白",
+   "植物分離蛋白"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "DGMN 腸胃保健小型成犬乾糧，專為10公斤以下消化敏感的小型犬設計，使用高消化性蛋白質、益生元及植物纖維，平衡腸道菌叢",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/mini-digestive-care-2447"
+ },
+ {
+  "product_id": "RC-D-2435",
+  "name": "MNINA+8 小型室內熟齡犬專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "senior"
+  ],
+  "size": "小型",
+  "form": "乾糧",
+  "needs": [
+   "體重控制",
+   "高齡"
+  ],
+  "main_ingredients": [
+   "玉米",
+   "米",
+   "植物分離蛋白",
+   "玉米粉",
+   "動物脂肪"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "MNINA+8小型室內熟齡犬乾糧，專為8歲以上、成犬體重10公斤以下的室內小型犬設計，富含抗氧化物複合配方，維持老犬元氣",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/mini-indoor-senior--2435"
+ },
+ {
+  "product_id": "RC-D-2442",
+  "name": "DMM 皮膚保健中型成犬專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "adult"
+  ],
+  "size": "中型",
+  "form": "乾糧",
+  "needs": [
+   "皮膚毛髮"
+  ],
+  "main_ingredients": [
+   "米",
+   "植物分離蛋白",
+   "小麥",
+   "動物脂肪",
+   "玉米麩質"
+  ],
+  "allergens": [
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "DMM 皮膚保健中型成犬專用乾糧，專為11-25公斤的中型成犬設計，水解蛋白低敏配方與Omega 3與Omega 6添加",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/medium-dermacomfort-2442"
+ },
+ {
+  "product_id": "RC-D-3055",
+  "name": "DGMX 腸胃保健大型成犬",
+  "species": "dog",
+  "life_stage": [
+   "adult"
+  ],
+  "size": "大型",
+  "form": "乾糧",
+  "needs": [
+   "腸胃敏感"
+  ],
+  "main_ingredients": [
+   "脫水禽肉蛋白",
+   "米",
+   "小麥粉",
+   "動物脂肪",
+   "植物蛋白分離物"
+  ],
+  "allergens": [
+   "家禽",
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "甲殼類",
+   "米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/maxi-digestive-care-3055"
+ },
+ {
+  "product_id": "RC-D-2441",
+  "name": "DMMN 皮膚保健小型成犬專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "adult"
+  ],
+  "size": "小型",
+  "form": "乾糧",
+  "needs": [
+   "皮膚毛髮"
+  ],
+  "main_ingredients": [
+   "米",
+   "植物分離蛋白",
+   "小麥",
+   "動物脂肪",
+   "玉米麩質"
+  ],
+  "allergens": [
+   "魚",
+   "小麥",
+   "大豆",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "DMMN 皮膚保健小型成犬專用乾糧，專為10公斤以下的小型成犬設計，含水解蛋白低敏配方，富含Omega 3、Omega",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/mini-dermacomfort-2441"
+ },
+ {
+  "product_id": "RC-D-1261",
+  "name": "UMN 泌尿道保健小型成犬專用乾糧",
+  "species": "dog",
+  "life_stage": [
+   "adult"
+  ],
+  "size": "小型",
+  "form": "乾糧",
+  "needs": [
+   "泌尿道"
+  ],
+  "main_ingredients": [
+   "玉米粉",
+   "脫水禽肉蛋白",
+   "動物脂肪",
+   "米",
+   "水解動物蛋白"
+  ],
+  "allergens": [
+   "家禽",
+   "小麥",
+   "蛋",
+   "玉米",
+   "米"
+  ],
+  "allergens_uncertain": true,
+  "allergens_verified": false,
+  "summary": "",
+  "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/mini-urinary-care-1261"
+ }
 ]

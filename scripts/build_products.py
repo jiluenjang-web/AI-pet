@@ -1,0 +1,58 @@
+"""把官網整理的 data/products/royalcanin_tw.tsv 轉成 data/products/products.json。
+
+TSV 來源：法國皇家台灣官網零售商品頁（2026-12-12 抓取），排除奶粉、品種專用糧、
+官網沒有列成分的商品。needs 與 life_stage 是依商品名稱和簡介用規則標的，
+allergens 是依成分表用關鍵字對應到過敏原分類，**都還沒人工核對**。
+
+用法：python scripts/build_products.py
+"""
+import csv
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "data" / "products" / "royalcanin_tw.tsv"
+OUT = ROOT / "data" / "products" / "products.json"
+BASE = "https://www.royalcanin.com/tw/{}/products/retail-products/{}"
+
+WEIGHT_WORDS = re.compile(r"體重控制|絕育|體態|貪嘴|室內")
+WEIGHT_SUMMARY = re.compile(r"理想體重|控制體重|體重控制|理想體態")
+
+
+def split(s: str) -> list[str]:
+    return [x.strip() for x in s.split(",") if x.strip()]
+
+
+def build() -> list[dict]:
+    products = []
+    with SRC.open(encoding="utf-8") as f:
+        for row in csv.DictReader(f, delimiter="\t"):
+            species = {"c": "cat", "d": "dog"}[row["species"]]
+            needs = split(row["needs"])
+            # 「適合成犬體重 11-25 公斤」這類描述不是體重控制需求
+            if "體重控制" in needs and not (WEIGHT_WORDS.search(row["name"])
+                                            or WEIGHT_SUMMARY.search(row["summary"])):
+                needs.remove("體重控制")
+            products.append({
+                "product_id": row["product_id"],
+                "name": row["name"],
+                "species": species,
+                "life_stage": split(row["life_stage"]),
+                "size": row["size"] or None,
+                "form": {"w": "濕糧", "d": "乾糧"}[row["form"]],
+                "needs": needs,
+                "main_ingredients": split(row["main_ingredients"]),
+                "allergens": split(row["allergens"]),
+                "allergens_uncertain": row["allergens_uncertain"] == "1",
+                "allergens_verified": False,
+                "summary": row["summary"].strip(),
+                "url": BASE.format("cats" if species == "cat" else "dogs", row["slug"]),
+            })
+    return products
+
+
+if __name__ == "__main__":
+    data = build()
+    OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"寫入 {OUT.relative_to(ROOT)}：{len(data)} 個商品")

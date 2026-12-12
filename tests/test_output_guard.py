@@ -27,7 +27,7 @@ def test_catches_bad_products_and_sources():
     r["health_status"]["patterns"][0]["confidence"] = "很高"
     errs = "\n".join(og.validate(r, CHUNKS, PRODUCTS, PROFILE))
     assert "最多 3 個" in errs
-    assert "P2 含有飼主填的過敏原：雞" in errs
+    assert "P2 不適合有過敏原的寵物：含有雞" in errs
     assert "X9 不在候選商品內" in errs
     assert "P1 重複推薦" in errs
     assert "Z-9" in errs
