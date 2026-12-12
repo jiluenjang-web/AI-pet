@@ -1,0 +1,20 @@
+llm:
+  provider: gemini          # gemini | openai
+  model: TBD                # 乙決定
+embedding:
+  provider: gemini
+  model: TBD                # 甲決定，例如 gemini-embedding-001 或 gemini-embedding-2
+  dim: 768
+chroma:
+  path: ./chroma
+  collection: tcvm_kb
+retrieval:
+  impl: fake                # fake | chroma
+  per_query_k: 5
+  top_n: 8
+source:                     # 寵物資料從哪裡來（乙）
+  impl: file                # file | http
+  dir: data/pets            # impl: file 時讀 <dir>/<pet_id>.json
+  url: http://127.0.0.1:8000  # impl: http 時，組員的本地 server
+  path: /pets/{pet_id}      # 等 server 的路徑定了再改
+  timeout: 5
