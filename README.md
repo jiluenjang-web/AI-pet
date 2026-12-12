@@ -55,3 +55,11 @@ plan = llm.generate_json(p.system, p.messages, schema=p.schema)
 - `output_guard.py`：檢查欄位、商品在候選內、過敏原、引用的 chunk_id；不通過由 pipeline 帶錯誤重試 1 次，仍失敗就拿掉有問題的部分
 - 回傳的 `status`：`ok`、`referral`（紅旗，只提示就醫）、`error`（檢索或 LLM 失敗）
 - 串接測試在 `tests/test_pipeline.py`，用假 LLM 和 `tests/stub_retriever.py`（等甲的 FakeRetriever）
+
+## Demo 頁面（`viewer/`）
+
+```bash
+streamlit run viewer/app.py
+```
+
+沒有 `GEMINI_API_KEY` 時會用離線示範模式，詳見 [viewer/README.md](viewer/README.md)。
