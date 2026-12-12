@@ -142,11 +142,17 @@ def test_dog_sample_flows_too(builder):
     assert all(pid.startswith("SAMPLE-D") for pid in out["debug"]["candidate_ids"])
 
 
-def test_real_products_chicken_allergic_cat_gets_no_products(cat_profile, builder):
-    """官網熟齡貓糧幾乎都含家禽或成分不明確，雞肉過敏的貓會沒有候選商品，流程仍要正常。"""
-    out = Pipeline(smart_llm(), StubRetriever(), load_products(), builder=builder).run(cat_profile)
-    assert out["status"] == "ok"
-    assert out["debug"]["candidate_ids"] == [] and out["products"] == []
+def test_real_products_chicken_allergic_cat_gets_caution(cat_profile, builder):
+    """雞肉過敏的熟齡貓：只剩成分不明確的濕糧，推薦時 caution 一定要有確認提醒。"""
+    from petrag.product_filter import UNCERTAIN_ALLERGEN_NOTE
+    llm = smart_llm()
+    out = Pipeline(llm, StubRetriever(), load_products(), builder=builder).run(cat_profile)
+    assert out["status"] == "ok" and out["products"]
+    prompt = llm.calls[1]["messages"][0]["content"]
+    assert "allergen_note" in prompt
+    for p in out["products"]:
+        assert UNCERTAIN_ALLERGEN_NOTE in p["caution"]
+        assert p["url"].startswith("https://www.royalcanin.com/tw/")
 
 
 def test_real_products_dog(builder):

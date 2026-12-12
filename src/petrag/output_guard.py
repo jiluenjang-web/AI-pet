@@ -10,7 +10,8 @@ import copy
 from typing import Any
 
 from petrag.contracts import RetrievedChunk
-from petrag.product_filter import Product, product_allergy_problems
+from petrag.product_filter import (Product, product_allergy_problems,
+                                   uncertain_allergen_note)
 from petrag.profile import PetProfile
 
 DISCLAIMER = "本結果僅供參考，不取代獸醫診斷。如有疑慮或症狀持續，請帶寵物就醫。"
@@ -118,10 +119,25 @@ def sanitize(result: Any, chunks: list[RetrievedChunk], products: list[Product],
             "diet_advice": advice, "products": recs[:MAX_PRODUCTS], "warnings": warnings}
 
 
-def finalize(result: dict[str, Any], products: list[Product]) -> dict[str, Any]:
-    """加上免責聲明，並把推薦商品補上名稱，方便前端顯示。"""
-    names = {p["product_id"]: p["name"] for p in products}
+def finalize(result: dict[str, Any], products: list[Product],
+             profile: PetProfile | None = None) -> dict[str, Any]:
+    """加上免責聲明、補上商品名稱；成分不明確的商品一律在 caution 加上確認提醒。
+
+    提醒由程式加，不靠 LLM 記得寫。
+    """
+    by_id = {p["product_id"]: p for p in products}
+    allergies = _allergies(profile) if profile else []
     out = dict(result)
-    out["products"] = [{**r, "name": names.get(r["product_id"], "")} for r in result["products"]]
+    recs = []
+    for r in result["products"]:
+        p = by_id.get(r["product_id"], {})
+        rec = {**r, "name": p.get("name", "")}
+        note = uncertain_allergen_note(p, allergies) if p else None
+        if note and note not in (rec.get("caution") or ""):
+            rec["caution"] = f"{rec.get('caution', '').strip()} {note}".strip()
+        if p.get("url"):
+            rec["url"] = p["url"]
+        recs.append(rec)
+    out["products"] = recs
     out["disclaimer"] = DISCLAIMER
     return out

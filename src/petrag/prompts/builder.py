@@ -90,12 +90,15 @@ def format_chunks(chunks: list[dict]) -> str:
     return "\n\n".join(blocks)
 
 
-def format_products(products: list[dict]) -> str:
+def format_products(products: list[dict], allergies: list[str] | None = None) -> str:
     if not products:
         return "（沒有符合條件的候選商品，products 請給空陣列）"
+    has_allergy = any(a.strip() for a in allergies or [])
     lines = []
     for p in products:
         slim = {k: p[k] for k in PRODUCT_PROMPT_FIELDS if k in p}
+        if has_allergy and p.get("allergens_uncertain"):
+            slim["allergen_note"] = "成分未標明肉類來源，無法確認是否含飼主的過敏原"
         lines.append(json.dumps(slim, ensure_ascii=False))
     return "\n".join(lines)
 
@@ -152,7 +155,9 @@ class PromptBuilder:
             return {
                 "profile": format_profile(need("profile")),
                 "chunks": format_chunks(chunks),
-                "products": format_products(need("products")),
+                "products": format_products(
+                    need("products"),
+                    need("profile").get("owner_report", {}).get("allergies", [])),
                 "lang_note": lang_note(chunks),
             }
         # 其他模板：context 直接當字串填入

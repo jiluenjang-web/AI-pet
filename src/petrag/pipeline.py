@@ -74,7 +74,7 @@ class Pipeline:
             log.exception("LLM 失敗")
             return error_result(f"AI 分析暫時失敗，請稍後再試。（{e}）")
 
-        out = output_guard.finalize(result, products)
+        out = output_guard.finalize(result, products, profile)
         out["status"] = "ok"
         out["sources"] = [{"chunk_id": c["chunk_id"], "source": c["source"],
                            "section": c["section"]} for c in chunks]

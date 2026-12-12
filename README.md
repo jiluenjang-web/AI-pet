@@ -50,7 +50,7 @@ plan = llm.generate_json(p.system, p.messages, schema=p.schema)
 紅旗檢查（`red_flags.py`）→ Planner → Retriever（甲）→ ProductFilter → Generator → OutputGuard
 
 - `product_filter.py`：物種、年齡層、犬隻體型、過敏原硬篩，再依 needs 排序
-- 商品表 `data/products/products.json`：法國皇家台灣官網 71 個零售商品（貓 38、狗 33，2026-12-12 抓取），由 `scripts/build_products.py` 從 `royalcanin_tw.tsv` 產生。needs、年齡層、過敏原是規則標的，**`allergens_verified: false`，還沒人工核對**
+- 商品表 `data/products/products.json`：法國皇家台灣官網 71 個零售商品（貓 38、狗 33，2026-12-12 抓取），由 `scripts/build_products.py` 從 `royalcanin_tw.tsv` 產生。needs、年齡層、過敏原是規則標的，**`allergens_verified: false`，還沒人工核對**。成分只寫「肉及相關產品」的商品（`allergens_uncertain`）不排除，但飼主有過敏原時 caution 一定會加上確認提醒
 - 測試用的假商品表在 `tests/data/products_sample.json`
 - `output_guard.py`：檢查欄位、商品在候選內、過敏原、引用的 chunk_id；不通過由 pipeline 帶錯誤重試 1 次，仍失敗就拿掉有問題的部分
 - 回傳的 `status`：`ok`、`referral`（紅旗，只提示就醫）、`error`（檢索或 LLM 失敗）

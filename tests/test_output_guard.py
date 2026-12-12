@@ -62,3 +62,16 @@ def test_finalize_adds_disclaimer_and_names():
     out = og.finalize(good(), PRODUCTS)
     assert out["disclaimer"] == og.DISCLAIMER
     assert out["products"][0]["name"] == "一號"
+
+
+def test_finalize_adds_uncertain_note_once():
+    from petrag.product_filter import UNCERTAIN_ALLERGEN_NOTE
+    products = PRODUCTS + [{"product_id": "P3", "name": "三號", "species": "cat", "life_stage": ["adult"],
+                            "needs": [], "allergens": [], "allergens_uncertain": True}]
+    r = good()
+    r["products"] = [{"product_id": "P3", "reason": "r", "caution": "少量開始"}]
+    out = og.finalize(r, products, PROFILE)
+    assert out["products"][0]["caution"] == f"少量開始 {UNCERTAIN_ALLERGEN_NOTE}"
+    assert og.finalize(out, products, PROFILE)["products"][0]["caution"].count(UNCERTAIN_ALLERGEN_NOTE) == 1
+    no_allergy = {**PROFILE, "owner_report": {"allergies": []}}
+    assert og.finalize(r, products, no_allergy)["products"][0]["caution"] == "少量開始"

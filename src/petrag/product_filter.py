@@ -115,7 +115,7 @@ def allergen_hits(product_allergens: list[str], pet_allergies: list[str]) -> lis
 
 
 def product_allergy_problems(product: "Product", pet_allergies: list[str],
-                             strict_uncertain: bool = True) -> list[str]:
+                             strict_uncertain: bool = False) -> list[str]:
     """商品對這隻寵物的過敏原問題；空清單代表可以推薦。"""
     if not [a for a in pet_allergies if a.strip()]:
         return []
@@ -123,6 +123,16 @@ def product_allergy_problems(product: "Product", pet_allergies: list[str],
     if strict_uncertain and product.get("allergens_uncertain"):
         problems.append("成分標示不夠明確，無法確認是否含過敏原")
     return problems
+
+
+UNCERTAIN_ALLERGEN_NOTE = "成分只標示「肉及相關產品」等，無法確認是否含有飼主填的過敏原，購買前請先向廠商或獸醫確認成分。"
+
+
+def uncertain_allergen_note(product: "Product", pet_allergies: list[str]) -> str | None:
+    """寵物有過敏原、商品成分又不明確時，回傳要放進 caution 的提醒。"""
+    if product.get("allergens_uncertain") and any(a.strip() for a in pet_allergies):
+        return UNCERTAIN_ALLERGEN_NOTE
+    return None
 
 
 def load_products(path: str | Path = DEFAULT_PRODUCTS) -> list[Product]:
@@ -136,8 +146,12 @@ def load_products(path: str | Path = DEFAULT_PRODUCTS) -> list[Product]:
 
 
 class ProductFilter:
-    def __init__(self, products: list[Product], strict_uncertain: bool = True):
-        """strict_uncertain：飼主有填過敏原時，成分不明確的商品也排除。"""
+    def __init__(self, products: list[Product], strict_uncertain: bool = False):
+        """strict_uncertain：飼主有填過敏原時，成分不明確的商品也排除。
+
+        預設不排除（Alan 2026-12-12 決定），改由 prompt 與 OutputGuard.finalize
+        在 caution 加上「請先確認成分」的提醒。
+        """
         self.products = products
         self.strict_uncertain = strict_uncertain
         self.by_id = {p["product_id"]: p for p in products}

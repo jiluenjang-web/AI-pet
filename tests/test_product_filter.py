@@ -64,11 +64,14 @@ def test_allergen_hits():
     assert allergen_hits(["魚"], [""]) == []
 
 
-def test_uncertain_products_excluded_only_when_pet_has_allergies():
+def test_uncertain_products_allowed_by_default_with_note():
+    from petrag.product_filter import uncertain_allergen_note
     p = {"allergens": [], "allergens_uncertain": True}
-    assert product_allergy_problems(p, []) == []
-    assert product_allergy_problems(p, ["雞肉"]) != []
-    assert product_allergy_problems(p, ["雞肉"], strict_uncertain=False) == []
+    assert product_allergy_problems(p, ["雞肉"]) == []                     # 預設不排除
+    assert product_allergy_problems(p, ["雞肉"], strict_uncertain=True) != []
+    assert uncertain_allergen_note(p, ["雞肉"])
+    assert uncertain_allergen_note(p, []) is None
+    assert uncertain_allergen_note({"allergens_uncertain": False}, ["雞肉"]) is None
 
 
 # ---------- 範例商品表 ----------
@@ -119,9 +122,13 @@ def test_real_products_match_build_script(real):
 
 def test_real_filter_senior_cat_with_chicken_allergy(real):
     got = ProductFilter(real).filter(profile("cat", 9, ["雞肉"]), needs=["腸胃敏感"])
+    assert got  # 成分不明確的濕糧可以進候選
     for p in got:
-        assert "家禽" not in p["allergens"] and not p.get("allergens_uncertain")
+        assert "家禽" not in p["allergens"]
         assert "senior" in p["life_stage"]
+    strict = ProductFilter(real, strict_uncertain=True).filter(
+        profile("cat", 9, ["雞肉"]), needs=["腸胃敏感"])
+    assert strict == []
 
 
 def test_real_filter_small_adult_dog(real):
