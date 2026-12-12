@@ -1,0 +1,127 @@
+"""OutputGuard：驗證 Generator 的 Result（流程圖 ⑦）。
+
+validate() 回傳錯誤清單（直接放進重試 prompt）；
+sanitize() 是重試後仍失敗的最後手段：拿掉有問題的商品與引用。
+重試迴圈在 pipeline，這裡只做檢查與清理。
+"""
+from __future__ import annotations
+
+import copy
+from typing import Any
+
+from petrag.contracts import RetrievedChunk
+from petrag.product_filter import Product, allergen_hits
+from petrag.profile import PetProfile
+
+DISCLAIMER = "本結果僅供參考，不取代獸醫診斷。如有疑慮或症狀持續，請帶寵物就醫。"
+MAX_PRODUCTS = 3
+CONFIDENCE = ("高", "中", "低")
+
+
+def _allergies(profile: PetProfile) -> list[str]:
+    return profile.get("owner_report", {}).get("allergies", [])
+
+
+def validate(result: Any, chunks: list[RetrievedChunk], products: list[Product],
+             profile: PetProfile) -> list[str]:
+    if not isinstance(result, dict):
+        return ["輸出必須是 JSON 物件"]
+    errors: list[str] = []
+
+    # 1. 欄位齊全
+    hs = result.get("health_status")
+    if not isinstance(hs, dict) or not isinstance(hs.get("summary"), str) \
+            or not isinstance(hs.get("patterns"), list):
+        errors.append("health_status 必須有 summary（字串）和 patterns（陣列）")
+        hs = {"patterns": []}
+    for key in ("diet_advice", "products", "warnings"):
+        if not isinstance(result.get(key), list):
+            errors.append(f"缺少 {key} 或 {key} 不是陣列")
+    if errors:
+        return errors
+
+    chunk_ids = {c["chunk_id"] for c in chunks}
+    candidates = {p["product_id"]: p for p in products}
+
+    # 2. 引用都要在這次的檢索結果裡，而且每個結論至少一個引用
+    def check_sources(item: Any, label: str) -> None:
+        srcs = item.get("sources") if isinstance(item, dict) else None
+        if not isinstance(srcs, list) or not srcs:
+            errors.append(f"{label} 沒有引用任何 chunk_id")
+            return
+        bad = [s for s in srcs if s not in chunk_ids]
+        if bad:
+            errors.append(f"{label} 引用了不在參考段落中的 chunk_id：{'、'.join(map(str, bad))}")
+
+    for i, p in enumerate(hs["patterns"], 1):
+        name = p.get("name", f"第 {i} 個") if isinstance(p, dict) else f"第 {i} 個"
+        check_sources(p, f"證型「{name}」")
+        if isinstance(p, dict) and p.get("confidence") not in CONFIDENCE:
+            errors.append(f"證型「{name}」的 confidence 只能是 高、中、低")
+    for i, a in enumerate(result["diet_advice"], 1):
+        check_sources(a, f"第 {i} 條飲食建議")
+
+    # 3. 商品在候選內、不重複、最多 3 個、不含過敏原
+    recs = result["products"]
+    if len(recs) > MAX_PRODUCTS:
+        errors.append(f"products 最多 {MAX_PRODUCTS} 個，現在 {len(recs)} 個")
+    seen = set()
+    for r in recs:
+        pid = r.get("product_id") if isinstance(r, dict) else None
+        if pid not in candidates:
+            errors.append(f"product_id {pid} 不在候選商品內")
+            continue
+        if pid in seen:
+            errors.append(f"product_id {pid} 重複推薦")
+        seen.add(pid)
+        hits = allergen_hits(candidates[pid].get("allergens", []), _allergies(profile))
+        if hits:
+            errors.append(f"product_id {pid} 含有飼主填的過敏原：{'、'.join(hits)}")
+    return errors
+
+
+def sanitize(result: Any, chunks: list[RetrievedChunk], products: list[Product],
+             profile: PetProfile) -> dict[str, Any]:
+    """只留下通過檢查的部分，回傳新的 dict（不改原本的 result）。"""
+    r = copy.deepcopy(result) if isinstance(result, dict) else {}
+    chunk_ids = {c["chunk_id"] for c in chunks}
+    candidates = {p["product_id"]: p for p in products}
+
+    def clean_sources(items: Any) -> list[dict]:
+        out = []
+        for it in items if isinstance(items, list) else []:
+            if not isinstance(it, dict):
+                continue
+            srcs = [s for s in it.get("sources") or [] if s in chunk_ids]
+            if srcs:
+                out.append({**it, "sources": srcs})
+        return out
+
+    hs = r.get("health_status") if isinstance(r.get("health_status"), dict) else {}
+    patterns = [p for p in clean_sources(hs.get("patterns"))
+                if p.get("confidence") in CONFIDENCE]
+    summary = hs.get("summary") if isinstance(hs.get("summary"), str) else ""
+    advice = clean_sources(r.get("diet_advice"))
+
+    recs, seen = [], set()
+    for it in r.get("products") if isinstance(r.get("products"), list) else []:
+        pid = it.get("product_id") if isinstance(it, dict) else None
+        if pid not in candidates or pid in seen:
+            continue
+        if allergen_hits(candidates[pid].get("allergens", []), _allergies(profile)):
+            continue
+        seen.add(pid)
+        recs.append(it)
+    warnings = [w for w in r.get("warnings") or [] if isinstance(w, str)] \
+        if isinstance(r.get("warnings"), list) else []
+    return {"health_status": {"summary": summary, "patterns": patterns},
+            "diet_advice": advice, "products": recs[:MAX_PRODUCTS], "warnings": warnings}
+
+
+def finalize(result: dict[str, Any], products: list[Product]) -> dict[str, Any]:
+    """加上免責聲明，並把推薦商品補上名稱，方便前端顯示。"""
+    names = {p["product_id"]: p["name"] for p in products}
+    out = dict(result)
+    out["products"] = [{**r, "name": names.get(r["product_id"], "")} for r in result["products"]]
+    out["disclaimer"] = DISCLAIMER
+    return out

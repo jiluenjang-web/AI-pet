@@ -1,0 +1,6 @@
+{"chunk_id": "A-tongue-003", "kb": "A", "source": "測試用段落（非真實書籍）", "section": "舌診 > 舌色", "lang": "zh-TW", "text": "淡白舌多見於氣血兩虛或脾虛，舌苔白膩表示體內有濕。", "topics": ["舌診"], "patterns": ["氣血兩虛", "脾虛濕盛"], "species": ["dog", "cat"]}
+{"chunk_id": "A-tongue-004", "kb": "A", "source": "測試用段落（非真實書籍）", "section": "舌診 > 舌色", "lang": "zh-TW", "text": "紅舌薄黃苔多屬熱證，皮膚搔癢泛紅常與血熱生風有關。", "topics": ["舌診"], "patterns": ["血熱生風"]}
+{"chunk_id": "A-zangfu-010", "kb": "A", "source": "測試用段落（非真實書籍）", "section": "臟腑 > 脾", "lang": "zh-TW", "text": "脾主運化，脾虛則食慾下降、便軟、怕冷。", "topics": ["臟腑"], "patterns": ["脾虛濕盛"]}
+{"chunk_id": "B-diet-021", "kb": "B", "source": "測試用段落（非真實書籍）", "section": "食療 > 脾虛濕盛", "lang": "zh-TW", "text": "脾虛濕盛宜溫和易消化的食物，少生冷與高油脂。", "topics": ["食療原則"], "patterns": ["脾虛濕盛"]}
+{"chunk_id": "B-diet-030", "kb": "B", "source": "Test passage (not a real book)", "section": "Diet > Blood heat", "lang": "en", "text": "For blood heat with itchy skin, cooling proteins such as fish and duck are preferred.", "topics": ["食療原則"], "patterns": ["血熱生風"]}
+{"chunk_id": "B-nutri-005", "kb": "B", "source": "測試用段落（非真實書籍）", "section": "營養需求 > 高齡", "lang": "zh-TW", "text": "高齡犬貓需要較高品質的蛋白質與適量熱量，避免肥胖。", "topics": ["營養需求"]}

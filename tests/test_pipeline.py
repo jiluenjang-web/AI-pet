@@ -1,0 +1,138 @@
+"""整條查詢流程的串接測試：假 LLM + retriever 替身 + 範例商品表。"""
+import copy
+import json
+import re
+
+import pytest
+
+from petrag.llm import LLMError
+from petrag.llm.fake import FakeLLM
+from petrag.pipeline import Pipeline
+from petrag.product_filter import load_products
+from petrag.prompts import PromptBuilder
+from stub_retriever import StubRetriever
+
+PATTERNS = ["脾虛濕盛", "氣血兩虛", "血熱生風"]
+PLAN = {"candidate_patterns": ["脾虛濕盛"],
+        "queries": [{"kb": "A", "q": "淡白舌 白膩苔 脾虛"},
+                    {"kb": "B", "q": "脾虛濕盛 食療"}],
+        "needs": ["腸胃敏感", "高齡"]}
+
+
+def ids_in_prompt(messages):
+    text = messages[0]["content"]
+    chunk_ids = re.findall(r"^\[([A-Z]-[\w-]+)\]", text, flags=re.M)
+    product_ids = re.findall(r'"product_id": "([^"]+)"', text)
+    return chunk_ids, product_ids
+
+
+def smart_llm(bad_first_result=False):
+    """依 system prompt 判斷是規劃還是生成，生成時只引用 prompt 裡真的有的 id。"""
+    state = {"gen_calls": 0}
+
+    def respond(system, messages):
+        if "查詢規劃" in system:
+            return copy.deepcopy(PLAN)
+        state["gen_calls"] += 1
+        chunk_ids, product_ids = ids_in_prompt(messages)
+        result = {
+            "health_status": {"summary": "整體偏向脾虛濕盛。", "patterns": [
+                {"name": "脾虛濕盛", "confidence": "中", "evidence": ["舌色淡白"],
+                 "sources": chunk_ids[:1]}]},
+            "diet_advice": [{"advice": "少生冷", "reason": "顧脾胃", "sources": chunk_ids[-1:]}],
+            "products": [{"product_id": product_ids[0], "reason": "腸胃敏感", "caution": ""}],
+            "warnings": [],
+        }
+        if bad_first_result and state["gen_calls"] == 1:
+            result["products"].append({"product_id": "SAMPLE-C-02", "reason": "x", "caution": ""})
+            result["diet_advice"][0]["sources"] = ["NOT-REAL-1"]
+        return result
+
+    return FakeLLM(respond)
+
+
+@pytest.fixture
+def builder():
+    return PromptBuilder(patterns=PATTERNS)
+
+
+def run(cat_profile, builder, llm, retriever=None):
+    pipe = Pipeline(llm, retriever or StubRetriever(), load_products(), builder=builder)
+    return pipe.run(cat_profile)
+
+
+def test_full_flow_ok(cat_profile, builder):
+    llm = smart_llm()
+    retriever = StubRetriever()
+    out = run(cat_profile, builder, llm, retriever)
+    assert out["status"] == "ok"
+    assert len(llm.calls) == 2                       # 每次查詢 LLM 呼叫 2 次
+    assert retriever.calls == [PLAN["queries"]]      # retriever 收到 plan 的 queries
+    assert out["disclaimer"]
+    assert out["products"][0]["name"].startswith("範例－")
+    # 推薦商品都在候選內、不含飼主的過敏原（雞肉）
+    assert {p["product_id"] for p in out["products"]} <= set(out["debug"]["candidate_ids"])
+    assert "SAMPLE-C-02" not in out["debug"]["candidate_ids"]
+    # 引用的段落都在這次檢索結果裡
+    got = {s["chunk_id"] for s in out["sources"]}
+    for item in out["health_status"]["patterns"] + out["diet_advice"]:
+        assert set(item["sources"]) <= got
+    assert out["debug"]["guard_retried"] is False
+    json.dumps(out, ensure_ascii=False)              # 可以直接丟給前端
+
+
+def test_guard_retry_fixes_result(cat_profile, builder):
+    llm = smart_llm(bad_first_result=True)
+    out = run(cat_profile, builder, llm)
+    assert out["status"] == "ok"
+    assert len(llm.calls) == 3
+    retry_msgs = llm.calls[2]["messages"]
+    assert [m["role"] for m in retry_msgs] == ["user", "assistant", "user"]
+    assert "SAMPLE-C-02" in retry_msgs[2]["content"]
+    assert out["debug"]["guard_retried"] is True and out["debug"]["guard_errors"] == []
+
+
+def test_guard_sanitizes_when_retry_also_fails(cat_profile, builder):
+    def respond(system, messages):
+        if "查詢規劃" in system:
+            return copy.deepcopy(PLAN)
+        chunk_ids, product_ids = ids_in_prompt(messages)
+        return {"health_status": {"summary": "s", "patterns": []},
+                "diet_advice": [{"advice": "a", "reason": "r", "sources": ["FAKE-9"]}],
+                "products": [{"product_id": "SAMPLE-C-02", "reason": "", "caution": ""},
+                             {"product_id": product_ids[0], "reason": "", "caution": ""}],
+                "warnings": []}
+    out = run(cat_profile, builder, FakeLLM(respond))
+    assert out["status"] == "ok"
+    assert [p["product_id"] for p in out["products"]] != [] and \
+        "SAMPLE-C-02" not in [p["product_id"] for p in out["products"]]
+    assert out["diet_advice"] == []
+    assert out["debug"]["guard_errors"]
+
+
+def test_red_flag_skips_llm(cat_profile, builder):
+    cat_profile["owner_report"]["notes"] = "今天開始呼吸困難"
+    llm = smart_llm()
+    out = run(cat_profile, builder, llm)
+    assert out["status"] == "referral" and out["products"] == []
+    assert llm.calls == []
+
+
+def test_retrieval_error_is_friendly(cat_profile, builder):
+    out = run(cat_profile, builder, smart_llm(), StubRetriever(fail=True))
+    assert out["status"] == "error" and "知識庫" in out["message"]
+
+
+def test_llm_error_is_friendly(cat_profile, builder):
+    out = run(cat_profile, builder, FakeLLM([LLMError("429 quota")]))
+    assert out["status"] == "error" and "AI 分析" in out["message"]
+
+
+def test_dog_sample_flows_too(builder):
+    from pathlib import Path
+    from petrag.sources import FileSource, load_profile
+    dog = load_profile(FileSource(Path(__file__).resolve().parents[1] / "data" / "pets"),
+                       "sample-dog-001")
+    out = Pipeline(smart_llm(), StubRetriever(), load_products(), builder=builder).run(dog)
+    assert out["status"] == "ok"
+    assert all(pid.startswith("SAMPLE-D") for pid in out["debug"]["candidate_ids"])

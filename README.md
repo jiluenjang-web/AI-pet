@@ -44,3 +44,12 @@ plan = llm.generate_json(p.system, p.messages, schema=p.schema)
 - `planner.py`：① 組 plan prompt → ② 呼叫 LLM → 檢查 QueryPlan（證型、needs 在清單內、queries 句數與字數），不合規就帶錯誤重試 1 次
 
 `fixtures/query_plans.json` 是交給甲測檢索用的 8 個 QueryPlan。
+
+## 整條查詢流程（`pipeline.py`）
+
+紅旗檢查（`red_flags.py`）→ Planner → Retriever（甲）→ ProductFilter → Generator → OutputGuard
+
+- `product_filter.py`：物種、年齡層、過敏原硬篩，再依 needs 排序。商品表在 `data/products/products.json`（**目前是假資料**，`SAMPLE-` 開頭）
+- `output_guard.py`：檢查欄位、商品在候選內、過敏原、引用的 chunk_id；不通過由 pipeline 帶錯誤重試 1 次，仍失敗就拿掉有問題的部分
+- 回傳的 `status`：`ok`、`referral`（紅旗，只提示就醫）、`error`（檢索或 LLM 失敗）
+- 串接測試在 `tests/test_pipeline.py`，用假 LLM 和 `tests/stub_retriever.py`（等甲的 FakeRetriever）

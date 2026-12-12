@@ -1,0 +1,83 @@
+"""Pipeline：整條線上查詢流程，唯一知道呼叫順序的地方。
+
+紅旗檢查 → ①② Planner → ③ Retriever（甲）→ ④ ProductFilter
+→ ⑤⑥ Generator → ⑦ OutputGuard（不通過帶錯誤重試 1 次，仍失敗就清理）
+
+回傳的 Result 多一個 status 欄位：
+- "ok"：正常結果
+- "referral"：紅旗命中，只提示就醫
+- "error"：檢索或 LLM 失敗，回友善訊息，不讓 app 當掉
+"""
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+from petrag import output_guard
+from petrag.contracts import RetrievalError, Retriever
+from petrag.generator import Generator
+from petrag.llm.base import LLMClient, LLMError
+from petrag.planner import Planner, PlanError
+from petrag.product_filter import Product, ProductFilter
+from petrag.profile import PetProfile
+from petrag.prompts import PromptBuilder
+from petrag.red_flags import red_flags, referral_result
+
+log = logging.getLogger(__name__)
+
+
+def error_result(message: str) -> dict[str, Any]:
+    return {"status": "error", "message": message,
+            "disclaimer": output_guard.DISCLAIMER}
+
+
+class Pipeline:
+    def __init__(self, llm: LLMClient, retriever: Retriever, products: list[Product],
+                 builder: PromptBuilder | None = None, top_n: int = 8,
+                 product_limit: int = 8, guard_retries: int = 1):
+        builder = builder or PromptBuilder()
+        self.planner = Planner(llm, builder)
+        self.generator = Generator(llm, builder)
+        self.retriever = retriever
+        self.product_filter = ProductFilter(products)
+        self.top_n = top_n
+        self.product_limit = product_limit
+        self.guard_retries = guard_retries
+
+    def run(self, profile: PetProfile) -> dict[str, Any]:
+        reasons = red_flags(profile)
+        if reasons:
+            return referral_result(reasons)
+        try:
+            plan = self.planner.plan(profile)                                      # ① ②
+            chunks = self.retriever.retrieve(plan["queries"], top_n=self.top_n)    # ③
+            products = self.product_filter.filter(profile, plan["needs"],
+                                                  limit=self.product_limit)        # ④
+            result = self.generator.generate(profile, chunks, products)            # ⑤ ⑥
+            errors = output_guard.validate(result, chunks, products, profile)      # ⑦
+            retried = False
+            for _ in range(self.guard_retries):
+                if not errors:
+                    break
+                log.info("Result 沒通過 OutputGuard，帶錯誤重試：%s", errors)
+                retried = True
+                result = self.generator.generate(profile, chunks, products,
+                                                 errors=errors, previous_output=result)
+                errors = output_guard.validate(result, chunks, products, profile)
+            if errors:
+                log.warning("重試後仍不通過，拿掉有問題的部分：%s", errors)
+                result = output_guard.sanitize(result, chunks, products, profile)
+        except RetrievalError as e:
+            log.exception("檢索失敗")
+            return error_result(f"知識庫查詢暫時失敗，請稍後再試。（{e}）")
+        except (LLMError, PlanError) as e:
+            log.exception("LLM 失敗")
+            return error_result(f"AI 分析暫時失敗，請稍後再試。（{e}）")
+
+        out = output_guard.finalize(result, products)
+        out["status"] = "ok"
+        out["sources"] = [{"chunk_id": c["chunk_id"], "source": c["source"],
+                           "section": c["section"]} for c in chunks]
+        out["debug"] = {"plan": plan, "candidate_ids": [p["product_id"] for p in products],
+                        "guard_retried": retried, "guard_errors": errors}
+        return out
