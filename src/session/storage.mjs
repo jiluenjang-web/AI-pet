@@ -6,10 +6,11 @@ import { assert } from '../validation.mjs';
 import { generalQuestion, identity } from '../questionnaire/templates.mjs';
 import { packageOf } from './aggregate.mjs';
 import { openDatabase } from './database.mjs';
+import { versionedPhotoResults } from './photos.mjs';
 
 // File/object key order is not a content change. Questionnaire answer order is not meaningful.
 function versionedContent(s) {
-  return { pet_id: s.pet_id, species: s.species, image_results: s.image_results,
+  return { pet_id: s.pet_id, species: s.species, image_results: s.image_results, photo_results: versionedPhotoResults(s),
     general_response: s.general_response,
     followup_answers: [...s.followup_answers].sort((a, b) => a.question_instance_id.localeCompare(b.question_instance_id)) };
 }

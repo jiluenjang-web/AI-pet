@@ -152,3 +152,12 @@ UI → Node GET /api/sessions/{session_id}/images/{image_id}/analysis-status，�
 照片辨識狀態已確認保存在 sessions.data_json，不進下游快照，單純操作狀態不增加 session_version。Node 重啟遺留操作回覆見 [中斷範例](examples/image-analysis-status-interrupted.json)，沿用 image-analysis-status-response，last_error.code=image_analysis_interrupted；原結果保留，使用者手動重試。尚未實作。
 
 照片模型呼叫上限已定為 60 秒（不含上傳），逾時不自動重送；結果採 processing_failed 與 vision_timeout，見 [逾時回覆](examples/image-reanalysis-response-timeout.json)。結果保存成功仍回 200；照片 error 記模型逾時、操作 last_error 維持 null。晚到結果不採用；尚未實作。
+
+### 第二階段已接入的照片契約
+
+- 保存原圖重試 POST 的回覆採 [image-reanalysis-response](schemas/image-reanalysis-response.schema.json)。
+- 單張操作狀態 GET 採 [image-analysis-status-response](schemas/image-analysis-status-response.schema.json)。
+- UI session wrapper 的 photos 每筆採 [session-photo-view](schemas/session-photo-view.schema.json)，範例：[執行中](examples/session-photo-view-running.json)、[完成](examples/session-photo-view-completed.json)。這些欄位不進 session-package。
+- 開始操作狀態保存失敗回 500，沿用 [request-error 範例](examples/image-analysis-state-save-failed.json)，不呼叫模型。結果保存失敗沿用既有 image_result_save_failed。
+
+上述已接入程式，取代前文相關「未實作」註記；HTTP／並行及初次雙眼結果的限制見 [照片辨識與恢復](../docs/PHOTO-ANALYSIS.md)。健康建議契約仍僅設計、尚未接入。

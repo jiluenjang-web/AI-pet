@@ -20,3 +20,11 @@ test('single-photo reanalysis rejects wrong image counts and invalid versions', 
   for (const session_version of [0, -1, 1.5, '5', null]) assert.throws(() => validate('image-reanalysis-response', {...value, session_version}));
   assert.throws(() => validate('image-reanalysis-response', {result:value.result}));
 });
+
+test('UI photo view keeps eye and tongue shapes separate and operation errors out of running state', async () => {
+  const running = await example('session-photo-view-running');
+  const completed = await example('session-photo-view-completed');
+  validate('session-photo-view', running); validate('session-photo-view', completed);
+  const noView = structuredClone(running); delete noView.view;
+  for (const value of [noView, {...running,body_part:'tongue'}, {...running,is_analyzing:'true'}, {...running,last_error:{code:'error',message:'error'}}]) assert.throws(() => validate('session-photo-view', value));
+});

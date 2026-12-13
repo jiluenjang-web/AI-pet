@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ai-pet.local/contracts/image-analysis-status-response.schema.json",
   "title": "image-analysis-status-response",
-  "description": "UI 查詢 Node 保存／管理的單張照片辨識操作狀態；不觸發 AI，false 不代表辨識成功。尚未實作。",
+  "description": "UI 查詢 Node 保存／管理的單張照片辨識操作狀態；不觸發 AI，false 不代表辨識成功。第二階段已實作。",
   "type": "object",
   "properties": {
     "session_id": {

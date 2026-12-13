@@ -1,6 +1,6 @@
 # 健康建議請求與資料存取設計
 
-更新：2026-12-12。第一階段已實作 SQLite 三表、session_version、原圖保存／讀取續期與清理；健康建議建立、固定快照交接、Python 通知、取消及 SSE 仍未加入程式。照片獨立重試 API／UI 亦待第二階段。現況以 [保存實作](STORAGE.md) 與本段為準。
+更新：2026-12-12。第一階段已實作 SQLite 三表、session_version、原圖保存／讀取續期與清理；健康建議建立、固定快照交接、Python 通知、取消及 SSE 仍未加入程式。照片獨立重試 API／UI 與操作恢復已於第二階段完成。現況以 [保存實作](STORAGE.md) 與本段為準。
 
 ## 已確認方向
 
@@ -652,7 +652,7 @@ UI → Node 的照片上傳流程沿用 request-error JSON；error.request_id �
 
 四種情況均不呼叫該張照片的 AI 辨識，不留下看似保存成功的照片紀錄，其他已成功照片保留。模糊、太暗仍進入照片品質判讀並由辨識結果提供重拍提示，不作為上述檔案格式錯誤。這是目標設計；第一階段已實作原圖保存與完整解碼，檔案／SQL 保存補償見 STORAGE。
 
-## 已保存照片的辨識重試（已確認，尚未實作）
+## 已保存照片的辨識重試（第二階段已實作）
 
 1. 原圖保存成功後若 AI 辨識失敗，保留原圖，該張結果記為 processing_failed；observations=null，error 保存該張失敗原因，其他成功照片不受影響。沿用 image-analysis-result 的既有失敗語意，不將 AI 故障混成檔案保存失敗。
 2. 採手動「重試照片辨識」，不自動重複呼叫 AI。重試讀取已保存且未到期的原圖，沿用同一 image_id；到期仍依既定規則要求重新上傳，成功讀取原圖的續期規則不變。
@@ -661,7 +661,7 @@ UI → Node 的照片上傳流程沿用 request-error JSON；error.request_id �
 
 本輪僅確認行為；不增加 SQLite 表或任務欄位，不修改現有結果 Schema，不宣稱已實作保存原圖重試。既有「照片辨識／保存進行中不開放送出健康建議分析」規則繼續適用。
 
-## 已保存照片重試 API（已確認，尚未實作）
+## 已保存照片重試 API（第二階段已實作）
 
 POST /api/sessions/{session_id}/images/{image_id}/analyze，由 UI 呼叫 Node，一次處理指定照片，眼睛與舌頭共用。body 留空；Node 從保存資料取得原圖、部位及左右眼標記，不要求重新上傳或填選。此入口仍須遵守原圖期限、同圖單次執行及原結果保留規則。
 
@@ -669,7 +669,7 @@ POST /api/sessions/{session_id}/images/{image_id}/analyze，由 UI 呼叫 Node�
 
 AI 失敗但該張 processing_failed 結果已保存時亦回 200，由單張 status／error 表達 AI 失敗；HTTP 200 不代表辨識成功。同圖正在辨識時回 409 image_analysis_in_progress，message 為「這張照片正在辨識，請稍候。」，沿用 request-error，不再次呼叫 AI。保存失敗及瀏覽器斷線行為見本文件「照片辨識保存失敗與斷線恢復」；執行中狀態契約及 Node 重啟恢復仍待確認。這個操作不建立 health_advice_request_id，也不啟動下游健康建議分析。
 
-## 照片辨識保存失敗與斷線恢復（已確認，尚未實作）
+## 照片辨識保存失敗與斷線恢復（第二階段已實作）
 
 1. AI 已完成但新結果保存失敗，回 HTTP 500，沿用 request-error，code=image_result_save_failed，message=「辨識結果保存失敗，請稍後再試。」；保留原結果，session_version 不增加。不把新結果冒充已保存成功，也不以原圖保存失敗的 image_save_failed 混用。
 2. 瀏覽器斷線不代表辨識已停止；Node 繼續完成本次辨識並保存。UI 顯示「連線中斷，尚未確認辨識結果」，不自動再次呼叫 AI。此規則不宣稱 Node 程序重啟後原運算可繼續，重啟恢復另待設計。
@@ -678,7 +678,7 @@ AI 失敗但該張 processing_failed 結果已保存時亦回 200，由單張 st
 
 這些是已確認行為，尚未實作；沿用既定照片結果改變且保存成功才增加版本，以及健康建議固定快照不被改動的規則。
 
-## 單張照片辨識狀態查詢（已確認，尚未實作）
+## 單張照片辨識狀態查詢（第二階段已實作）
 
 GET /api/sessions/{session_id}/images/{image_id}/analysis-status，由 UI 呼叫 Node，不觸發 AI。成功 JSON 為 session_id、image_id、is_analyzing、last_error，格式見 image-analysis-status-response Schema；UI 核對回覆照片與檢查 ID。
 
@@ -688,7 +688,7 @@ is_analyzing 為 boolean，涵蓋 AI 辨識與結果保存期間。last_error �
 
 狀態保存於 sessions.data_json，Node 重啟恢復見下方專節；查詢錯誤與首次讀取／並行更新的一致性仍待決定，不新增資料表。查詢失敗不能當成 is_analyzing=false。
 
-## 照片辨識操作狀態保存與重啟（已確認，尚未實作）
+## 照片辨識操作狀態保存與重啟（第二階段已實作）
 
 每張照片的 is_analyzing 與 last_error 保存在 sessions.data_json 的內部操作資料，不新增資料表，不加入照片觀察結果或下游 session-package／固定快照。內部範例使用 image_analysis_operations 陣列，以 image_id 配對；此為儲存示例，不增加對外結果欄位。
 
@@ -698,7 +698,7 @@ Node 啟動時將上次遺留的執行中照片操作轉為 is_analyzing=false�
 
 開始、執行中、操作保存錯誤與重啟中斷等操作狀態變更不增加 session_version；照片結果或問卷內容實際變更且保存成功才增加版本。這補充先前單張狀態查詢的保存位置與重啟行為，取代相關待定描述；照片狀態查詢錯誤及並行保存細節仍待定。
 
-## 照片 AI 呼叫逾時（已確認，尚未實作）
+## 照片 AI 呼叫逾時（第二階段已實作）
 
 每張照片的 AI 呼叫最多等待 60 秒，從 Node 發出模型請求起算，不含照片上傳時間；與健康建議交接的 HTTP 通知逾時分開。逾時結束本次等待，嘗試中止模型連線，不自動重送，由使用者手動重試；中止本機連線不保證遠端模型已停止運算。
 
@@ -709,3 +709,7 @@ Node 啟動時將上次遺留的執行中照片操作轉為 is_analyzing=false�
 ## 2026-12-12 第一階段實作範圍
 
 SQLite 三表、版本、原圖驗證保存、讀取續期與清理已實作；照片操作狀態重啟恢復已有儲存基礎。照片獨立重試／操作狀態路由、60 秒手動重試流程尚待第二階段；下游快照建立、通知、取消、狀態與 SSE 尚待第三階段。本文其餘「尚未實作」描述須依此範圍判讀，不把已建表等同整個交接已完成。
+
+## 2026-12-12 第二階段現況
+
+單張保存原圖重試、操作狀態查詢、60 秒模型逾時且不自動重送、照片期間並行填答及重新整理／重啟恢復已實作。新增 UI 專用 photos 投影，固定下游資料包格式不變。實際介面、保存邊界與初次雙眼進度以 [照片辨識與恢復](PHOTO-ANALYSIS.md) 為準；本文件先前關於照片 API 待實作的段落已由此現況取代。健康建議建立、Python 通知／取消／回報及 SSE 仍待第三階段。

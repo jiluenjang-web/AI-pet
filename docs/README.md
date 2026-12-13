@@ -8,7 +8,7 @@
 | --- | --- |
 | 先把 App 跑起來 | [快速開始](../README.md) → [設定與除錯](DEVELOPMENT.md) |
 | 知道我接在哪裡 | [架構與模組圖](ARCHITECTURE.md) → [資料契約](../contracts/README.md) |
-| 理解操作、重拍與追問 | [流程](WORKFLOW.md) |
+| 理解操作、重拍與追問 | [流程](WORKFLOW.md) → [照片辨識與恢復](PHOTO-ANALYSIS.md) |
 | 了解 SQLite 與原圖保存實作 | [保存實作](STORAGE.md) |
 | 規劃尚未接入的健康建議交接 | [交接設計](HEALTH-ADVICE-HANDOFF.md) |
 | 串接前後端 | [API](API.md) → 對應 Schema 與範例 |

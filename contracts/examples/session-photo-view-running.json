@@ -1,0 +1,9 @@
+{
+  "image_id": "img-01",
+  "body_part": "eye",
+  "view": "left",
+  "mode": "mock",
+  "result": null,
+  "is_analyzing": true,
+  "last_error": null
+}

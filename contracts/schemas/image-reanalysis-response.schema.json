@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ai-pet.local/contracts/image-reanalysis-response.schema.json",
   "title": "image-reanalysis-response",
-  "description": "已保存單張照片重試辨識且結果保存成功後 Node 回 UI，HTTP 200；包含 processing_failed 的已保存結果。尚未接入程式。 既有完整眼睛區塊要求左右眼各一筆，因此此處重用其單張 eyeImage／tongueImage 定義與識別欄位，而非引用完整雙眼區塊。",
+  "description": "已保存單張照片重試辨識且結果保存成功後 Node 回 UI，HTTP 200；包含 processing_failed 的已保存結果。第二階段已接入程式。 既有完整眼睛區塊要求左右眼各一筆，因此此處重用其單張 eyeImage／tongueImage 定義與識別欄位，而非引用完整雙眼區塊。",
   "type": "object",
   "properties": {
     "session_version": {

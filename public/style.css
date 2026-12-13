@@ -15,3 +15,5 @@ body.viewing-photo{overflow:hidden}
 #photo-viewer-status{font-size:13px;color:var(--muted);margin:12px 0}
 #photo-viewer-status.photo-error{color:#8b3829}
 @media(max-width:600px){.photo-viewer{padding:14px}.photo-viewer-header h2{font-size:16px}.photo-viewer-header button{padding:8px 12px}}
+
+.photo-error{color:#8b3829}

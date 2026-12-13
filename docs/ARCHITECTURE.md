@@ -50,12 +50,14 @@ SQLite data/ai-pet.sqlite")]
 | src/server.mjs | 路由、multipart、配對檢查與串接 |
 | src/vision/eye.mjs、tongue.mjs | 各部位特徵名稱與專用觀察指示 |
 | src/vision/features.mjs | 共用特徵註冊入口 |
-| src/vision/gemini.mjs | 產生內部模型輸出規格、提示詞、呼叫與重試 |
+| src/vision/gemini.mjs | 內部模型規格、提示詞與單次模型呼叫，不自動重送 |
+| src/vision/jobs.mjs | 原圖重試、持久操作狀態、60 秒逾時及結果合併 |
 | src/vision/analyze.mjs | 原始答案整理成公開契約，逐張處理失敗 |
 | src/vision/image-quality.mjs | 檔頭尺寸、問題代碼與重拍提示 |
 | src/questionnaire/templates.mjs | 目前的固定示範題及穩定 instance ID |
 | src/questionnaire/selection.mjs | 選題、去重、待問及失效回答處理 |
 | src/questionnaire/answers.mjs | 依原題與版本檢查回答 |
+| src/session/photos.mjs | 目前採用照片與逐張結果的 UI 投影，不修改下游契約 |
 | src/session/aggregate.mjs | 組合資料包與 UI 使用的 session 檢視 |
 | src/session/storage.mjs | 同 session 排隊、SQLite 保存、版本與恢復 |
 | src/session/database.mjs | SQLite 三表、索引及不可變快照／終態約束 |

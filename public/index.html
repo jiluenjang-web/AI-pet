@@ -12,8 +12,8 @@
 <section class="panel"><div class="heading"><span class="step">02</span><div><h2>照片觀察</h2><p class="muted">可先做眼睛或舌像；尚未提供的資料會留空，不會補猜。</p></div></div>
 <label class="mode">分析方式<select id="mode"><option value="mock">示範模式：固定範例，不判讀照片</option><option value="live">Gemini：傳送照片並分析</option></select></label><p id="mode-hint" class="callout"></p>
 <div class="vision-grid">
-<article class="module"><h3>眼睛</h3><p class="muted">上傳兩張並預覽，分別指定寵物自己的左眼與右眼。</p><div id="eye-slots" class="eye-grid"></div><button type="button" id="analyze-eye">分析左右眼</button></article>
-<article class="module"><h3>舌像</h3><p class="muted">上傳一張自然可見的舌部照片，不必拍到舌根。</p><div id="tongue-slot"></div><button type="button" id="analyze-tongue">分析舌像</button></article>
+<article class="module"><h3>眼睛</h3><p class="muted">上傳兩張並預覽，分別指定寵物自己的左眼與右眼。</p><div id="eye-slots" class="eye-grid"></div><button type="button" id="analyze-eye">辨識／更新眼睛照片</button></article>
+<article class="module"><h3>舌像</h3><p class="muted">上傳一張自然可見的舌部照片，不必拍到舌根。</p><div id="tongue-slot"></div><button type="button" id="analyze-tongue">辨識／更新舌像</button></article>
 </div><p class="muted small">JPG／PNG／WebP，每張最多 10 MB。短邊不足 200 像素時提示重拍。</p>
 <div id="results" aria-live="polite"></div></section>
 <section class="panel"><div class="heading"><span class="step">03</span><div><h2>補充回答</h2><p class="muted">目前只用固定示範題測試串接，不是正式問卷或健康評估。</p></div></div><div id="followup"></div><details id="answer-history"><summary>已答紀錄與修改</summary><div id="history"></div></details></section>
