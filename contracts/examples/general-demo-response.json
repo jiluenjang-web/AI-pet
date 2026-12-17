@@ -1,0 +1,41 @@
+{
+  "pet_id": "pet-demo",
+  "session_id": "session-demo",
+  "questionnaire_id": "general",
+  "questionnaire_version": "demo-general-0.1",
+  "answers": [
+    {
+      "question_id": "demo_pet_name",
+      "question_instance_id": "general-session-demo-demo_pet_name",
+      "answer_state": "answered",
+      "value": "Mochi"
+    },
+    {
+      "question_id": "demo_weight_kg",
+      "question_instance_id": "general-session-demo-demo_weight_kg",
+      "answer_state": "answered",
+      "value": 5.2
+    },
+    {
+      "question_id": "demo_living_environment",
+      "question_instance_id": "general-session-demo-demo_living_environment",
+      "answer_state": "answered",
+      "value": "indoor"
+    },
+    {
+      "question_id": "demo_daily_activities",
+      "question_instance_id": "general-session-demo-demo_daily_activities",
+      "answer_state": "answered",
+      "value": [
+        "walk",
+        "play"
+      ]
+    },
+    {
+      "question_id": "demo_last_weight_date",
+      "question_instance_id": "general-session-demo-demo_last_weight_date",
+      "answer_state": "answered",
+      "value": "2026-12-17"
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "pet_id": "pet-demo",
+  "session_id": "session-demo",
+  "questionnaire_id": "general",
+  "questionnaire_version": "demo-general-0.1",
+  "questions": [
+    {
+      "question_id": "demo_pet_name",
+      "text": "【流程示範】平常怎麼稱呼牠？",
+      "answer_type": "text",
+      "constraints": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+      },
+      "question_instance_id": "general-session-demo-demo_pet_name",
+      "related_image_ids": []
+    },
+    {
+      "question_id": "demo_weight_kg",
+      "text": "【流程示範】最近一次量到的體重",
+      "answer_type": "number",
+      "unit": "公斤",
+      "constraints": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 1000
+      },
+      "question_instance_id": "general-session-demo-demo_weight_kg",
+      "related_image_ids": []
+    },
+    {
+      "question_id": "demo_living_environment",
+      "text": "【流程示範】平常主要待在哪裡？",
+      "answer_type": "single_choice",
+      "options": [
+        {
+          "value": "indoor",
+          "label": "室內"
+        },
+        {
+          "value": "outdoor",
+          "label": "戶外"
+        },
+        {
+          "value": "both",
+          "label": "室內與戶外都有"
+        }
+      ],
+      "question_instance_id": "general-session-demo-demo_living_environment",
+      "related_image_ids": []
+    },
+    {
+      "question_id": "demo_daily_activities",
+      "text": "【流程示範】平常有哪些活動？（可複選）",
+      "answer_type": "multiple_choice",
+      "options": [
+        {
+          "value": "walk",
+          "label": "散步"
+        },
+        {
+          "value": "play",
+          "label": "玩耍"
+        },
+        {
+          "value": "rest",
+          "label": "休息"
+        },
+        {
+          "value": "none",
+          "label": "以上皆無"
+        }
+      ],
+      "question_instance_id": "general-session-demo-demo_daily_activities",
+      "related_image_ids": []
+    },
+    {
+      "question_id": "demo_last_weight_date",
+      "text": "【流程示範】最近一次量體重的日期",
+      "answer_type": "date",
+      "constraints": {
+        "type": "string",
+        "format": "date"
+      },
+      "question_instance_id": "general-session-demo-demo_last_weight_date",
+      "related_image_ids": []
+    }
+  ]
+}

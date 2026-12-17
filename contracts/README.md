@@ -183,3 +183,7 @@ image-analysis-result 的 meta.source 新增 groq，和 gemini 一樣要求非�
 新增 [image-test-result-request](schemas/image-test-result-request.schema.json)／[修改範例](examples/image-test-result-request.json)，及 [image-test-result-restore](schemas/image-test-result-restore.schema.json)／[還原範例](examples/image-test-result-restore.json)。前者接收 session_version、status、observations；舌像另須 visible_regions。伺服器仍按照片部位驗證完整結果與區域關聯。
 
 image-analysis-result 的 meta.source 新增 manual_test，model 必須為 null：[人工舌像範例](examples/manual-test-result.json)。這個來源會進入匯出與新快照，下游不能將其當成模型輸出。既有 mock／gemini／groq 格式相容。session-photo-view 新增選用 is_test_edited，僅 UI 使用；原結果備份不加入 session-package。見 [操作與保留規則](../docs/PHOTO-ANALYSIS.md)。
+
+### General 問卷 Demo
+
+沿用 question-set／questionnaire-response，無新增題型。UI general_questions 使用 [五題型 Demo](examples/general-demo-question-set.json)，POST answers 可送 [General 回答](examples/general-demo-response.json)，questionnaire_id=general、questionnaire_version=demo-general-0.1。物種由建立檢查確認且不可透過此入口改寫；新存的一般問卷回答與物種一起保留於原 general 回覆區塊。詳見 [問卷介面](../docs/QUESTIONNAIRE-INTERFACE.md)。

@@ -63,7 +63,7 @@ metadata 的 pet_id、session_id、species 必須與目前檢查相同，body_pa
 
 ## 回答
 
-使用 [questionnaire-response](../contracts/schemas/questionnaire-response.schema.json)。目前寫入入口只接受 followup 與伺服器的 demo-0.1 版本；general 的物種答案由建立檢查時產生，沒有任意編輯 general 的 API。
+使用 [questionnaire-response](../contracts/schemas/questionnaire-response.schema.json)。目前 answers 入口接受 followup／demo-0.1，以及 general／demo-general-0.1 的五題型 Demo。general 的物種答案仍由建立檢查產生，不允許在回答入口更改。
 
 依伺服器保存的原題驗證 instance ID、版本、型別、選項及限制，不編譯客戶端提供的 constraints。拒絕不存在、失效的題目，以及客戶端提交 not_asked。示範答案結構見 [回答範例](../contracts/examples/questionnaire-response.json)；該範例的 0.1 是契約示意版本，不能直接當成目前服務的 demo-0.1 題目實例提交。
 
@@ -301,3 +301,5 @@ POST /api/sessions/{session_id}/images/{image_id}/analyze 保留空 body 沿用�
 - POST /api/sessions/{session_id}/images/{image_id}/test-result/restore：採 [image-test-result-restore](../contracts/schemas/image-test-result-restore.schema.json)，帶 session_version，回 200 session 檢視。
 
 兩個入口要求已有照片結果，版本衝突、無可還原記錄或該部位辨識中回 409；格式或位置錯誤回 400。保存失敗不改原結果或版本。UI photos 新增選用 is_test_edited=true，結果來源為 manual_test；照片 observations 格式不變。詳見 [照片辨識](PHOTO-ANALYSIS.md)。
+
+UI session 檢視新增 general_questions，採 question-set，列出五道一般問卷 Demo 題；原題答案從 package.questionnaire_responses 的 general 區塊取得。general 與 followup 以 questionnaire_id、questionnaire_version 及各自伺服器原題驗證，不允許混用、偽造題目或修改已確認 species。兩類回答共用既有 POST answers 路徑。

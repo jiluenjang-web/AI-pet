@@ -111,6 +111,9 @@ export function createHealthAdviceUI({ api, notice, getSession, getPhotoBusy, re
       if (!block) items.push(`尚未提供可交接的${label}辨識結果。`);
       else for (const image of block.images) if (image.status!=='ok') items.push(`${part==='eye'?(image.view==='left'?'左眼':'右眼'):label}尚無可用觀察，會保留原失敗或重拍狀態。`);
     }
+    const generalAnswers=s.package.questionnaire_responses.find(x=>x.questionnaire_id==='general')?.answers??[];
+    const generalMissing=(s.general_questions?.questions??[]).filter(q=>!generalAnswers.some(a=>a.question_instance_id===q.question_instance_id)).length;
+    if(generalMissing)items.push(`一般問卷 Demo 還有 ${generalMissing} 題未保存回答；可確認後使用部分資料送出。`);
     if (s.pending.questions.length) items.push(`還有 ${s.pending.questions.length} 題補充問題未保存回答。`);
     if (document.querySelector('form[data-question-instance][data-dirty="true"]')) items.push('有尚未儲存的回答變更；本次只會送出已保存的內容。');
     return items;

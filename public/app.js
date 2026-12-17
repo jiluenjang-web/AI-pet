@@ -44,6 +44,7 @@ function updatePhotoControls() {
   for (const body of ['eye', 'tongue']) $('#analyze-' + body).disabled = photos.some(p => p.is_analyzing && p.body_part === body);
   $('#new-session').disabled = photos.some(p => p.is_analyzing) || adviceUI.active();
   adviceUI.sync();
+  $('#general-demo').hidden = !session || adviceUI.visible();
   if (config) { $('#mode option[value=live]').disabled = !config.live_available; $('#mode option[value=groq]').disabled = !config.groq_available; }
   document.querySelectorAll('[data-retry-image]').forEach(button => { button.disabled = photos.some(p => p.image_id === button.dataset.retryImage && p.is_analyzing); });
 }
@@ -358,15 +359,15 @@ function renderResults() {
     target.append(card);
   }
 }
-function renderQuestion(q, existing = null) {
+function renderQuestion(q, existing = null, questionnaireId = 'followup') {
   // The shared component knows only a question and an answer, not sessions or HTTP.
   const sessionId = session.session_id;
-  const questionnaireVersion = session.pending.questionnaire_version;
+  const questionnaireVersion = questionnaireId === 'general' ? session.general_questions.questionnaire_version : session.pending.questionnaire_version;
   return createQuestionForm({ question: q, answer: existing,
     onSavingChange: updatePhotoControls,
     onError: error => notice(error.message, true),
     async onSave({ answer_state, value }) {
-      const payload = { pet_id: session.pet_id, session_id: sessionId, questionnaire_id: 'followup', questionnaire_version: questionnaireVersion, answers: [{ question_id: q.question_id, question_instance_id: q.question_instance_id, answer_state, value }] };
+      const payload = { pet_id: session.pet_id, session_id: sessionId, questionnaire_id: questionnaireId, questionnaire_version: questionnaireVersion, answers: [{ question_id: q.question_id, question_instance_id: q.question_instance_id, answer_state, value }] };
       const next = await api(`/api/sessions/${sessionId}/answers`, asJson(payload));
       if (session?.session_id === sessionId) { applySession(next, q.question_instance_id); notice('回答已保存。'); }
     },
@@ -378,6 +379,16 @@ function render(discardDraftFor = null) {
   $('#session-label').textContent = `已確認：${session.species === 'dog' ? '狗' : '貓'}。本次資料會配對到同一個檢查 ID。`;
   $('#session-ids').textContent = `pet_id: ${session.pet_id}\nsession_id: ${session.session_id}`;
   localStorage.setItem('ai-pet-session', session.session_id); renderResults();
+  const general = $('#general-demo-questions'); general.replaceChildren();
+  const generalAnswers = session.package.questionnaire_responses.find(x=>x.questionnaire_id==='general')?.answers ?? [];
+  const generalQuestions = session.general_questions?.questions ?? [];
+  for (const question of generalQuestions) {
+    const answer = generalAnswers.find(a=>a.question_instance_id===question.question_instance_id);
+    if (answer) general.append(node('p', answer.answer_state==='unknown'?'已記錄：不確定':answer.answer_state==='skipped'?'已記錄：跳過':'回答已儲存，可修改。', 'muted'));
+    general.append(renderQuestion(question, answer, 'general'));
+  }
+  const generalCount = generalQuestions.filter(q=>generalAnswers.some(a=>a.question_instance_id===q.question_instance_id)).length;
+  $('#general-demo-progress').textContent = `已記錄 ${generalCount}／${generalQuestions.length} 題（包含不確定與跳過）；各題可個別儲存及修改。`;
   const followup = $('#followup'); followup.replaceChildren();
   if (!session.pending.questions.length) followup.append(node('p', '根據目前資料，暫時沒有待追加的問題；不代表資料完整或健康正常。', 'muted'));
   for (const q of session.pending.questions) followup.append(renderQuestion(q));
@@ -402,7 +413,8 @@ async function saveTestResult(photo,payload,restore) {
 }
 
 $('#general').addEventListener('submit', e => { e.preventDefault(); const button = $('#general button'); if (button.disabled) return; button.disabled = true; action(async () => { try { session = await api('/api/sessions', asJson({ pet_id: $('#pet-id').value.trim(), species: $('#species').value })); render(); notice('已建立本次檢查，可以選取照片。'); } finally { button.disabled = false; } }); });
-$('#new-session').addEventListener('click', () => { adviceUI.reset(); localStorage.removeItem('ai-pet-session'); clearTimeout(photoPollTimer); photoPollTimer = null; localPhotoJobs.clear(); session = null; $('#workflow').hidden = true; $('#session-summary').hidden = true; $('#general').hidden = false; for (const s of slots) { if (s.url) URL.revokeObjectURL(s.url); s.file = null; s.ready = false; s.id = null; s.savedImageId = null; s.url = null; s.input.value = ''; s.choose.textContent = '選擇照片'; s.selectionStatus.textContent = '尚未選擇照片'; s.preview.replaceChildren(node('span', '尚未選擇照片')); if (s.view) s.view.value = ''; } notice('請確認物種後建立另一次檢查。'); });
+$('#new-session').addEventListener('click', () => { adviceUI.reset(); localStorage.removeItem('ai-pet-session'); clearTimeout(photoPollTimer); photoPollTimer = null; localPhotoJobs.clear(); session = null; $('#workflow').hidden = true; $('#general-demo').hidden = true; $('#general-demo-questions').replaceChildren(); $('#session-summary').hidden = true; $('#general').hidden = false; for (const s of slots) { if (s.url) URL.revokeObjectURL(s.url); s.file = null; s.ready = false; s.id = null; s.savedImageId = null; s.url = null; s.input.value = ''; s.choose.textContent = '選擇照片'; s.selectionStatus.textContent = '尚未選擇照片'; s.preview.replaceChildren(node('span', '尚未選擇照片')); if (s.view) s.view.value = ''; } notice('請確認物種後建立另一次檢查。'); });
+$('#general-continue').addEventListener('click',()=>$('#workflow').scrollIntoView({behavior:'smooth',block:'start'}));
 $('#research-button').addEventListener('click', () => action(async () => { const data = await api('/api/research-index'); $('#research').textContent = data.content; $('#research').hidden = false; }));
 $('#pet-id').value = `pet-${crypto.randomUUID().slice(0, 8)}`;
 try { config = await api('/api/config'); $('#mode option[value=live]').disabled = !config.live_available; $('#mode option[value=groq]').disabled = !config.groq_available; modeHint(); const saved = localStorage.getItem('ai-pet-session'); if (saved) { try { session = await api(`/api/sessions/${encodeURIComponent(saved)}`); render(); notice(currentPhotos().some(p => p.is_analyzing) ? '已恢復本次檢查，照片仍在辨識中。' : '已恢復本次檢查。可檢視原圖、重試辨識或繼續填答。'); await adviceUI.restore(); } catch { localStorage.removeItem('ai-pet-session'); notice('先確認物種，即可開始示範流程。'); } } else notice('先確認物種，即可開始示範流程。'); } catch (e) { notice(e.message, true); }
