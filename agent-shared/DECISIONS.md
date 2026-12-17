@@ -1,6 +1,40 @@
 # Agent 共用決策
 
-更新：2026-12-12。此頁是當前工作方向；歷史原文另存，不能拿舊未完成狀態覆蓋現況。規格已由本次使用者確認，不代表其他隊友已完成協調。
+更新：2026-12-17。此頁是當前工作方向；歷史原文另存，不能拿舊未完成狀態覆蓋現況。規格已由本次使用者確認，不代表其他隊友已完成協調。
+
+## 2026-12-17：人工測試判讀
+
+使用者授權增加手動改判以測試流程。結果卡開啟測試編輯器，四種狀態、眼睛／舌像特徵與舌像位置皆可修改；套用後重算追問。原始模型結果保留，可還原；人工結果使用明確來源 manual_test（model=null），不偽裝供應商。新增來源會進入匯出與新健康建議快照，舊快照不改；下游需辨識測試來源。備份保存在 sessions.data_json.test_result_edits，UI 僅暴露選用 is_test_edited。版本與資料一起保存，仍在辨識時阻擋修改。正式問卷內容不變。
+
+## 2026-12-17：辨識失敗顯示原因
+
+使用者要求在辨識失敗時顯示 HTTP 狀態碼的常見原因。Gemini／Groq 皆將原因與處理建議寫入 error.message，保留既有 code；新錯誤涵蓋 401／403、404、429、503，舊保存資料不改寫。
+
+## 2026-12-17：保存原圖可從主按鈕重辨識
+
+使用者要求切換模型後仍能直接按辨識，不強制重新選檔。主辨識按鈕沒有新檔時，以該部位目前保存原圖及按下時的選定模式逐張重辨識；有新檔時沿用原更新流程。單張卡片重試邏輯保留。Groq 429 明確為限流／用量錯誤，不改成照片重拍；補充回答仍僅現行兩條示範規則，正式內容由同仁設計。
+
+## 2026-12-17：Groq 手動備援
+
+使用者確認新增 Groq，分析方式手動選 Gemini／Groq；不自動 fallback。Groq 使用 GROQ_API_KEY 與 GROQ_VISION_MODEL，預設 qwen/qwen3.8-27b，模型可設定；設定不代表權限與效果已驗證。兩家共用 model-contract.mjs，輸出來源新增 groq，模型名必填；下游其餘資料格式不變。
+
+保存原圖重試維持原端點，可帶 image-reanalysis-request 的 mode 指定供應商；舊空 body 相容並沿用原模式。前端只有使用者手動變更分析方式才傳 mode，重試按鈕顯示將使用的供應商，避免重新開頁的示範預設值把 live 照片悄悄改成 mock。未設定先拒絕，不覆寫原資料。取消、60 秒逾時與不自動重送沿用。
+
+## 2026-12-16：照片上傳時序修正
+
+修正前端對尚未登記的照片 ID 提早讀原圖／查狀態造成 image_not_found。上傳中用本機預覽；輪詢先讀 session 確認登記，再查照片狀態。已斷線且確認 session 未保存該 ID 時停止無限輪詢、提示重新送出；伺服器連線失敗仍保留等待。不改照片／問卷／下游契約，也不改使用者資料。
+
+## 2026-12-16：取消辨識與問卷分工
+
+使用者授權補照片取消，正式問卷設計交由另一位同仁；本輪整理共用介面與交接概念。已新增逐張 cancel API／按鈕，先持久保存失效才中止等待，不改舊結果、快照或版本；取消狀態沿用 image-analysis-status-response／last_error.image_analysis_cancelled，詳見照片辨識文件。
+
+共用五題型 UI 抽為 public/questionnaire.js；目前仍只接 followup，general 僅確認物種。正式 general 保存與可配置題庫匯入尚未接入，不以共用表單冒充已完成。給內容同仁的交付清單與接點見 [問卷介面](../docs/QUESTIONNAIRE-INTERFACE.md)。不自行發明正式題目或觸發規則。
+
+## 2026-12-13 第三階段現況
+
+Node／UI 已完成固定快照交易、同 ID 去重、HTTP 送達／重送、Python 回報、SSE、取消與重啟恢復。預設 Node 8766、下游 8767，HEALTH_ADVICE_BASE_URL 只允許同機 HTTP origin；Python 框架不綁定。新增 health-advice-delivery-response 僅供 UI 顯示送達、次數與錯誤，status 事件契約不變。完整現況與啟動見 [交接實作](../docs/HEALTH-ADVICE.md)。來源紀錄保存在 sessions.data_json，不增表、不影響版本或快照。
+
+提供 tools/mock-health-advice.py（獨立 SQLite、取消先到保護、回報重送）供整合測試；不是正式健康分析，completed 暫顯示報告尚未接入。正式題庫與健康報告仍暫緩。下方歷史的未實作／未定案時間註記以本段為準，不能據此移除已完成交接。
 
 ## 1. 已確認的責任與流程
 
@@ -15,11 +49,11 @@
 
 ## 第一階段已實作：SQLite 與原圖保留
 
-- 現行資料庫共三張表：sessions 保存目前檢查、health_advice_requests 保存請求／固定快照、images 管理每張上傳原圖的位置與期限。共存 data/ai-pet.sqlite；images 基本欄位已確認為 image_id、session_id、file_path、uploaded_at、expires_at；三表與約束、讀取續期與清理已實作；健康建議應用層交接未接入。
+- 現行資料庫共三張表：sessions 保存目前檢查、health_advice_requests 保存請求／固定快照、images 管理每張上傳原圖的位置與期限。共存 data/ai-pet.sqlite；images 基本欄位已確認為 image_id、session_id、file_path、uploaded_at、expires_at；三表與約束、讀取續期與清理已實作；健康建議應用層交接已於第三階段接入。
 
 - 現行原圖政策：首次保存後 30 天，每次成功讀取未到期原圖重設 expires_at 為該次讀取時間後 30 天，uploaded_at 不變；取代下方「查看不延長」的舊決策。已到期仍拒絕讀取。重拍新 image_id 不覆寫舊檔；刪檔失敗保留路徑並記錯誤，下輪清理再試。原圖到期不刪結果／快照，研究參考照片不適用。已於第一階段實作，詳見 docs/STORAGE.md。
 
-## 已確認但未實作：健康建議交接
+## 第三階段已實作：健康建議交接
 
 - 現行 request 欄位：request_status（pending／delivered／failed）記錄 Node → Python 開始分析 request 的送達狀態；request_attempts 記錄已嘗試發送次數，含第一次。取代舊 notification_status／notification_attempts。任務 status 及其他欄位名稱不變；下方舊名稱只作歷史追溯。 最近發送時間與錯誤現名為 last_request_at、last_request_error，取代 last_notification_at、last_notification_error；下方舊紀錄保留追溯。
 
@@ -29,7 +63,7 @@
 
 - 入口為 Node 服務，下游為獨立 Python 服務；同機透過 127.0.0.1 的 HTTP／JSON 溝通，各自啟動與重啟。已定的交接契約、逾時及重試規則沿用；實際埠號與 Python 框架未定；已定路徑見交接設計。
 
-單機採用 SQLite；UI 先產生請求 ID，完成並送出後 Node 保存固定快照與請求，再通知下游，讓對方透過 API 讀取。新送出用新 ID，通知重試沿用原 ID。通知收件不代表健康建議已完成。資料表、傳輸、讀取入口與遷移尚未定案，詳細區分見 [交接設計](../docs/HEALTH-ADVICE-HANDOFF.md)。第一階段已切換 SQLite，不匯入舊 session JSON；固定快照建立與下游交接 API 仍未接入。
+單機採用 SQLite；UI 先產生請求 ID，完成並送出後 Node 保存固定快照與請求，再通知下游，讓對方透過 API 讀取。新送出用新 ID，通知重試沿用原 ID。通知收件不代表健康建議已完成。資料表、傳輸、讀取入口與遷移尚未定案，詳細區分見 [交接設計](../docs/HEALTH-ADVICE-HANDOFF.md)。第一階段已切換 SQLite，不匯入舊 session JSON；固定快照建立與下游交接 API 已於第三階段接入。
 
 ## 2. 目前可跑的暫行實作
 

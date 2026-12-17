@@ -1,6 +1,6 @@
 # 待決與後續工作
 
-更新：2026-12-10。狀態：未完成／暫行選擇清單；不虛構負責人、期限或下游入口。
+更新：2026-12-13。狀態：未完成／暫行選擇清單；不虛構負責人、期限或下游入口。
 
 ## 目前已能操作
 
@@ -8,13 +8,11 @@ general 確認物種、左右眼與舌像上傳、逐張結果及重試、固定
 
 ## 使用者明確暫緩
 
-正式 general 問卷內容、完整追問題庫與觸發表。之後恢復設計時再確認基本資料／本次狀況的題目與必填；不因五種題型已支援，就把示範題當已驗證問卷。
+正式 general 問卷內容、完整追問題庫與觸發表由另一位同仁設計；入口共用表單與交接方式見 [問卷介面](QUESTIONNAIRE-INTERFACE.md)。之後恢復設計時再確認基本資料／本次狀況的題目與必填；不因五種題型已支援，就把示範題當已驗證問卷。
 
-## 下游仍在設計
+## 健康建議交接已接入，正式分析仍待串接
 
-已確認入口 Node 與下游 Python 採兩個獨立服務，同機透過 HTTP／JSON 溝通；埠號、API 路徑、認證與 Python 框架仍待定，尚未實作。
-
-目前交付 [session-package](../contracts/schemas/session-package.schema.json)，尚無對方接收 API、認證或收件確認。已選定完成送出後通知 health_advice_request_id，由下游透過 API 讀固定快照；尚未實作。詳細設計與待決見 [健康建議交接](HEALTH-ADVICE-HANDOFF.md)。
+第三階段已完成 Node 建立／固定快照、Python 通知與讀取、送達重試、取消、狀態回報、SSE 與 UI 恢復。提供獨立 Python 流程測試工具；正式健康建議分析、報告格式／API 與報告畫面仍未接入。預設 Node 8766、Python 8767，可設定同機網址；框架由下游自選。見 [交接實作](HEALTH-ADVICE.md)。
 
 ## 現有暫行做法，尚非正式產品定案
 
@@ -40,12 +38,14 @@ general 確認物種、左右眼與舌像上傳、逐張結果及重試、固定
 
 目前文件已分題整理；契約變更要同步範例與驗證，不把新規格只寫在聊天或程式註解。使用者的 Desktop Excalidraw 圖與 repo 架構圖需對照維護，不能互相覆蓋。
 
-目前建立契約已合併為 UI 產生的 health_advice_request_id，source.use_previous_snapshot 區分目前 session 與原快照；一般送出核對 session_version。Schema 已同步，版本初始／更新與儲存約束已於第一階段完成，健康建議交接執行程式仍待完成。
+目前建立契約已合併為 UI 產生的 health_advice_request_id，source.use_previous_snapshot 區分目前 session 與原快照；一般送出核對 session_version。Schema 已同步，版本初始／更新與儲存約束已於第一階段完成，健康建議交接執行程式已於第三階段完成。
 
 原圖現行政策：上傳保存成功後 30 天，每次成功讀取未到期原圖重設 expires_at 為讀取後 30 天，uploaded_at 不變；結果與快照保留。重拍新 ID、不覆寫舊圖；刪檔失敗保留路徑、記錯誤，下輪再試。讀取與清理協調、SQL 約束與保存已於第一階段實作，見 [保存實作](STORAGE.md)。
 
-資料庫已確認新增第三張 images 表，每張上傳原圖一筆，管理檔案位置與期限；與 sessions、health_advice_requests 共存 data/ai-pet.sqlite。images 五個基本欄位已定：image_id、session_id、file_path、uploaded_at、expires_at；識別已定 session_id + image_id，同組不同內容不得覆寫；SQL 約束、三表與原圖清理已於第一階段實作；完整下游交接尚未接入。
+資料庫已確認新增第三張 images 表，每張上傳原圖一筆，管理檔案位置與期限；與 sessions、health_advice_requests 共存 data/ai-pet.sqlite。images 五個基本欄位已定：image_id、session_id、file_path、uploaded_at、expires_at；識別已定 session_id + image_id，同組不同內容不得覆寫；SQL 約束、三表與原圖清理已於第一階段實作；HTTP 交接已接入，正式健康報告仍未接入。
 
 ## 2026-12-12 實作階段
 
-第一階段已完成：SQLite 三表、session_version、原圖驗證保存、HTTP 讀圖續期、啟動／每小時清理與舊 session JSON 移除。第二階段已完成：保存原圖重試 API／UI、照片狀態查詢、60 秒逾時與手動重試、辨識期間並行編輯。第三階段待完成：健康建議快照建立、Python 通知／取消／回報及 SSE；測試替身不取代下游健康建議實作。例行 SQL／函式拆分等技術細節由 Agent 處理，只有流程、分工或契約變更才再提決策。
+第一階段已完成：SQLite 三表、session_version、原圖驗證保存、HTTP 讀圖續期、啟動／每小時清理與舊 session JSON 移除。第二階段已完成：保存原圖重試 API／UI、照片狀態查詢、60 秒逾時與手動重試、辨識期間並行編輯。第三階段已完成：健康建議快照建立、Python 通知／取消／回報及 SSE；測試替身不取代下游健康建議實作。例行 SQL／函式拆分等技術細節由 Agent 處理，只有流程、分工或契約變更才再提決策。
+
+2026-12-16：逐張照片取消已接入；一般問卷與條件追問可重用 public/questionnaire.js。正式 general 問卷保存與可配置題庫需待同仁交付內容後接入，目前尚未完成。

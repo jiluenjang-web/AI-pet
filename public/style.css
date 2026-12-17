@@ -17,3 +17,7 @@ body.viewing-photo{overflow:hidden}
 @media(max-width:600px){.photo-viewer{padding:14px}.photo-viewer-header h2{font-size:16px}.photo-viewer-header button{padding:8px 12px}}
 
 .photo-error{color:#8b3829}
+
+.health-view{text-align:center;min-height:320px;padding:48px 24px}.health-view .callout{text-align:left;max-width:650px;margin:20px auto}.health-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:22px}.health-spinner{width:44px;height:44px;border:4px solid #dce9de;border-top-color:var(--green);border-radius:50%;animation:health-spin 1s linear infinite;margin:0 auto 24px}.missing-dialog{max-width:min(600px,calc(100vw - 32px));border:1px solid var(--line);border-radius:14px;padding:26px;color:#203c38}.missing-dialog::backdrop{background:#102a25aa}.missing-dialog li{margin:10px 0}@keyframes health-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.health-spinner{animation:none}}
+
+.test-result-editor{width:min(860px,calc(100vw - 32px));max-height:85vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:24px;color:inherit}.test-result-editor::backdrop{background:#0008}.test-result-editor fieldset{border:1px solid var(--line);border-radius:8px;margin:14px 0;padding:12px}.test-result-editor fieldset>label,.test-feature-regions label{display:inline-flex;align-items:center;gap:5px;margin-right:12px}.test-feature-row{border-bottom:1px solid var(--line);padding:8px 0}.test-feature-regions{font-size:13px}.test-result-editor h2{margin-bottom:12px}

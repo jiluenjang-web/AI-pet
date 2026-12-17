@@ -14,9 +14,9 @@ function reserve(s, input) {
   return op;
 }
 function failedResult(job, code, message, now) {
-  return { image_id: job.image_id, ...(job.body_part === 'eye' ? { view: job.view } : {}), meta: { request_id: randomUUID(), analyzed_at: now().toISOString(), source: job.mode === 'live' ? 'gemini' : 'mock', model: job.mode === 'live' ? job.model : null }, status: 'processing_failed', image_quality: null, observations: null, retake_instructions: [], error: { code, message } };
+  return { image_id: job.image_id, ...(job.body_part === 'eye' ? { view: job.view } : {}), meta: { request_id: randomUUID(), analyzed_at: now().toISOString(), source: job.mode === 'groq' ? 'groq' : job.mode === 'live' ? 'gemini' : 'mock', model: job.mode !== 'mock' ? job.model : null }, status: 'processing_failed', image_quality: null, observations: null, retake_instructions: [], error: { code, message } };
 }
-function adopt(s, body) {
+export function adopt(s, body) {
   const inputs = photoInputs(s).filter(x => x.body_part === body);
   const results = inputs.map(x => resultFor(s, x.image_id));
   if (results.some(x => !x) || !inputs.length) return;
@@ -25,9 +25,16 @@ function adopt(s, body) {
   refreshQuestions(s);
 }
 
-export function createPhotoJobs({ store, originals, analyze, apiKey, model, now = () => new Date(), timeoutMs = 60000, logger = console }) {
-  const running = new Set();
-  function configured(mode) { if (mode === 'live') assert(apiKey && model, '請先設定 GEMINI_API_KEY 與 GEMINI_VISION_MODEL，或使用示範模式。', 'vision_not_configured', 503); }
+export function createPhotoJobs({ store, originals, analyze, apiKey, model, groqApiKey, groqModel, now = () => new Date(), timeoutMs = 60000, logger = console }) {
+  const running = new Set(), controls = new Map();
+  const cancelled = () => new InputError('照片辨識已取消，原圖與既有結果已保留。', 'image_analysis_cancelled', 409);
+  function settings(mode) { return mode === 'groq' ? { apiKey: groqApiKey, model: groqModel } : { apiKey, model }; }
+  function configured(mode) {
+    assert(['mock', 'live', 'groq'].includes(mode), '分析模式不合法。');
+    if (mode === 'mock') return;
+    const selected = settings(mode);
+    assert(selected.apiKey && selected.model, mode === 'groq' ? '請先設定 GROQ_API_KEY 與 GROQ_VISION_MODEL。' : '請先設定 GEMINI_API_KEY 與 GEMINI_VISION_MODEL，或使用示範模式。', 'vision_not_configured', 503);
+  }
   function owns(s, job) {
     return s.image_analysis_operations?.some(x => x.image_id === job.image_id && x.token === job.token && x.is_analyzing) && photoInputs(s).some(x => x.image_id === job.image_id && sameSlot(x, job));
   }
@@ -39,11 +46,13 @@ export function createPhotoJobs({ store, originals, analyze, apiKey, model, now 
       });
     } catch (saveError) { logger.error?.(`照片操作錯誤無法保存 ${job.image_id}: ${saveError.code || 'storage_error'}`); }
   }
-  async function execute(job) {
+  async function execute(job, control) {
     let original;
     try { original = await originals.read(job.session_id, job.image_id); }
     catch (error) { await recordOperationError(job, error); throw error; }
-    const controller = new AbortController();
+    const controller = control.controller;
+    const current = await store.run(job.session_id);
+    if (!owns(current, job)) throw cancelled();
     let timer;
     const descriptor = { image_id: job.image_id, ...(job.body_part === 'eye' ? { view: job.view } : {}) };
     let result;
@@ -54,10 +63,12 @@ export function createPhotoJobs({ store, originals, analyze, apiKey, model, now 
           resolve(failedResult(job, 'vision_timeout', '照片辨識逾時，請重試。', now));
         }, timeoutMs);
       });
-      const analysis = Promise.resolve().then(() => analyze(new File([original.buffer], job.image_id, { type: original.mime }), { body: job.body_part, descriptor, species: job.species, mode: job.mode, scenario: job.scenario, apiKey, model, signal: controller.signal, timeoutMs })).catch(error => failedResult(job, error.code || 'vision_failed', error.code ? error.message : '暫時無法分析，請重試。', now));
-      result = await Promise.race([timeout, analysis]);
+      const analysis = Promise.resolve().then(() => analyze(new File([original.buffer], job.image_id, { type: original.mime }), { body: job.body_part, descriptor, species: job.species, mode: job.mode, scenario: job.scenario, apiKey: settings(job.mode).apiKey, model: job.model, signal: controller.signal, timeoutMs })).catch(error => failedResult(job, error.code || 'vision_failed', error.code ? error.message : '暫時無法分析，請重試。', now));
+      result = await Promise.race([timeout, analysis, control.cancelled]);
+      if (result === null) throw cancelled();
       validate('image-reanalysis-response', { session_version: 1, result: { pet_id: job.pet_id, session_id: job.session_id, body_part: job.body_part, images: [result] } });
-    } catch {
+    } catch (error) {
+      if (error.code === 'image_analysis_cancelled') throw error;
       result = failedResult(job, 'vision_bad_output', '模型輸出格式不正確，請重試。', now);
     } finally { clearTimeout(timer); }
     // A timed-out analysis promise has no side effects here; a late value is never committed.
@@ -67,11 +78,16 @@ export function createPhotoJobs({ store, originals, analyze, apiKey, model, now 
         s.photo_results = [...(s.photo_results ?? []).filter(x => x.image_id !== job.image_id), { image_id: job.image_id, result }];
         const op = s.image_analysis_operations.find(x => x.image_id === job.image_id);
         op.is_analyzing = false; op.last_error = null;
+        s.test_result_edits = (s.test_result_edits ?? []).filter(x => x.image_id !== job.image_id);
         adopt(s, job.body_part);
       });
       return validate('image-reanalysis-response', { session_version: saved.session_version, result: { pet_id: saved.pet_id, session_id: saved.session_id, body_part: job.body_part, images: [result] } });
     } catch (error) {
-      if (error.code === 'image_analysis_superseded') throw error;
+      if (error.code === 'image_analysis_superseded') {
+        const state = await store.run(job.session_id);
+        if (state.image_analysis_operations?.some(x => x.image_id === job.image_id && x.token === job.token && x.last_error?.code === 'image_analysis_cancelled')) throw cancelled();
+        throw error;
+      }
       const failure = operationError('image_result_save_failed', '辨識結果保存失敗，請稍後再試。');
       await recordOperationError(job, failure);
       logger.error?.(`照片結果保存失敗 ${job.image_id}: ${error.code || 'storage_error'}`);
@@ -79,8 +95,13 @@ export function createPhotoJobs({ store, originals, analyze, apiKey, model, now 
     }
   }
   function track(job) {
-    const task = execute(job); running.add(task);
-    task.then(() => running.delete(task), () => running.delete(task));
+    let stop;
+    const control = { controller: new AbortController(), cancelled: new Promise(resolve => { stop = () => resolve(null); }) };
+    control.stop = () => { stop(); control.controller.abort(); };
+    controls.set(job.token, control);
+    const task = execute(job, control); running.add(task);
+    const cleanup = () => { running.delete(task); controls.delete(job.token); };
+    task.then(cleanup, cleanup);
     return task;
   }
   return {
@@ -102,7 +123,7 @@ export function createPhotoJobs({ store, originals, analyze, apiKey, model, now 
             const original = photos.get(input.image_id);
             assert(!Object.hasOwn(s.image_hashes ?? {}, input.image_id) || s.image_hashes[input.image_id] === original.digest, '照片內容已改變，請使用新的 image_id。', 'image_id_conflict', 409);
             const op = reserve(s, input);
-            jobs.push({ ...op, pet_id: s.pet_id, session_id: s.session_id, species: s.species, scenario: scenarios.get(input.image_id), model });
+            jobs.push({ ...op, pet_id: s.pet_id, session_id: s.session_id, species: s.species, scenario: scenarios.get(input.image_id), model: settings(mode).model });
           }
           for (const input of incoming) {
             const original = photos.get(input.image_id);
@@ -117,25 +138,46 @@ export function createPhotoJobs({ store, originals, analyze, apiKey, model, now 
         throw operationError('image_analysis_state_save_failed', '無法保存辨識狀態，請稍後再試。');
       }
       const outcomes = await Promise.allSettled(jobs.map(track));
-      const failed = outcomes.find(x => x.status === 'rejected');
+      const failed = outcomes.find(x => x.status === 'rejected' && x.reason.code !== 'image_analysis_cancelled');
       if (failed) throw failed.reason;
       return store.run(sessionId);
     },
-    async retry(sessionId, imageId) {
+    async retry(sessionId, imageId, mode = null) {
       let job;
       try {
         await store.run(sessionId, s => {
           const input = photoInputs(s).find(x => x.image_id === imageId);
           assert(input, '找不到目前採用的照片，請重新載入。', 'image_not_found', 404);
-          configured(input.mode);
-          const op = reserve(s, input);
-          job = { ...op, pet_id: s.pet_id, session_id: sessionId, species: s.species, scenario: 'success', model };
+          const selectedMode = mode ?? input.mode;
+          configured(selectedMode);
+          const op = reserve(s, { ...input, mode: selectedMode });
+          s.image_inputs = photoInputs(s).map(x => x.image_id === imageId ? { ...x, mode: selectedMode } : x);
+          job = { ...op, pet_id: s.pet_id, session_id: sessionId, species: s.species, scenario: 'success', model: settings(op.mode).model };
         });
       } catch (error) {
         if (error instanceof InputError) throw error;
         throw operationError('image_analysis_state_save_failed', '無法保存辨識狀態，請稍後再試。');
       }
       return track(job);
+    },
+    async cancel(sessionId, imageId) {
+      let token;
+      try {
+        await store.run(sessionId, s => {
+          assert(photoInputs(s).some(x => x.image_id === imageId), '找不到目前採用的照片，請重新載入。', 'image_not_found', 404);
+          const op = s.image_analysis_operations?.find(x => x.image_id === imageId);
+          if (!op?.is_analyzing) return;
+          token = op.token;
+          op.is_analyzing = false;
+          op.last_error = { code: 'image_analysis_cancelled', message: '照片辨識已取消，原圖與既有結果已保留。' };
+        });
+      } catch (error) {
+        if (error instanceof InputError) throw error;
+        throw operationError('image_analysis_cancel_save_failed', '無法保存取消狀態，請重試取消辨識。');
+      }
+      // Only abort after durable invalidation; failed saves must not claim cancellation.
+      if (token) controls.get(token)?.stop();
+      return this.status(sessionId, imageId);
     },
     async status(sessionId, imageId) {
       const s = await store.run(sessionId);

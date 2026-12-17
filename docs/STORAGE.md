@@ -1,6 +1,6 @@
 # SQLite 與原圖保存
 
-更新：2026-12-12。第一階段已實作；照片獨立重試／狀態 API 已於第二階段接入，健康建議交接仍待第三階段。
+更新：2026-12-13。第一階段已實作；照片獨立重試／狀態 API 已於第二階段接入，健康建議交接仍待第三階段。
 
 ## 執行環境與位置
 
@@ -45,3 +45,7 @@ GET /api/sessions/{session_id}/images/{image_id} 提供原圖，成功為圖片 
 ## 驗證
 
 storage.test、images.test 與 persistence-api.test 涵蓋重啟持久化、版本／SQL 保存失敗、固定快照、同 ID 換圖、圖片解碼、原圖 HTTP、續期、到期、清理競態與刪檔重試。這些測試不代表模型辨識準確率，也沒有呼叫真實 Gemini。
+
+## 第三階段：請求與來源同交易保存
+
+health_advice_requests 的固定快照／請求列與 sessions.data_json.health_advice_requests 的 id/source 紀錄由同步 BEGIN IMMEDIATE 交易一起保存；失敗全部回滾，成功才發 HTTP。來源紀錄支援重啟後同 ID／同內容去重，不屬於版本內容、不進下游 package。三張表與既有十個請求欄位不變。Python 透過 Node API 讀固定快照，不直接查 Node SQL；測試 Python 使用自己的 data/mock-health-advice.sqlite。見 [交接實作](HEALTH-ADVICE.md)。

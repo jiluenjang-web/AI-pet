@@ -21,8 +21,8 @@ async function fixture(t, options={}) {
   const path=`${base}/api/sessions/${s.session_id}`;
   return {directory,server,base,db,s,path,get:async()=>await(await fetch(path)).json(),status:async id=>await(await fetch(`${path}/images/${id}/analysis-status`)).json(),retry:id=>fetch(`${path}/images/${id}/analyze`,{method:'POST'})};
 }
-async function upload(f,body='eye',entries=[{id:'left',view:'left'},{id:'right',view:'right'}]) {
-  const form=new FormData();form.set('mode','mock');form.set('metadata',JSON.stringify({pet_id:f.s.pet_id,session_id:f.s.session_id,species:f.s.species,body_part:body,images:entries.map(x=>({image_id:x.id,...(body==='eye'?{view:x.view}:{})}))}));
+async function upload(f,body='eye',entries=[{id:'left',view:'left'},{id:'right',view:'right'}],mode='mock') {
+  const form=new FormData();form.set('mode',mode);form.set('metadata',JSON.stringify({pet_id:f.s.pet_id,session_id:f.s.session_id,species:f.s.species,body_part:body,images:entries.map(x=>({image_id:x.id,...(body==='eye'?{view:x.view}:{})}))}));
   for(const x of entries){form.set(`image:${x.id}`,new File([png()],'photo.png',{type:'image/png'}));form.set(`scenario:${x.id}`,x.scenario||'success');}
   return fetch(f.path+'/images',{method:'POST',body:form});
 }
@@ -123,4 +123,77 @@ test('upload validation rejects unknown descriptor fields before saving or calli
   let calls=0;const f=await fixture(t,{analyze:async(...args)=>{calls++;return analyzeImage(...args);}});
   const form=new FormData();form.set('mode','mock');form.set('metadata',JSON.stringify({pet_id:f.s.pet_id,session_id:f.s.session_id,species:f.s.species,body_part:'tongue',images:[{image_id:'invalid',unexpected:'value'}]}));form.set('image:invalid',new File([png()],'photo.png',{type:'image/png'}));
   const response=await fetch(f.path+'/images',{method:'POST',body:form});assert.equal(response.status,400);assert.equal(calls,0);assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM images').get().n,0);assert.equal((await f.get()).session_version,1);
+});
+
+
+test('cancel preserves previous result, version and answers, aborts waiting and discards a late model value', async t => {
+  const waiting=gate(); let slow=false, signal;
+  const f=await fixture(t,{analyze:async(photo,options)=>{if(slow){signal=options.signal;await waiting.promise;}return analyzeImage(photo,options);}});
+  t.after(()=>waiting.release()); await upload(f,'tongue',[{id:'tongue'}]);
+  const before=await f.get(); slow=true; const pending=f.retry('tongue');
+  await until(()=>signal);
+  const response=await fetch(f.path+'/images/tongue/cancel',{method:'POST'});assert.equal(response.status,200);
+  const status=await response.json();validate('image-analysis-status-response',status);
+  assert.equal(status.is_analyzing,false);assert.equal(status.last_error.code,'image_analysis_cancelled');assert.equal(signal.aborted,true);
+  assert.equal((await pending).status,409);
+  const after=await f.get();assert.deepEqual(after.package,before.package);assert.equal(after.session_version,before.session_version);
+  assert.equal((await fetch(f.path+'/images/tongue/cancel',{method:'POST'})).status,200);
+  slow=false;assert.equal((await f.retry('tongue')).status,200);const retried=await f.get();
+  waiting.release();await new Promise(r=>setTimeout(r,20));assert.deepEqual((await f.get()).package,retried.package);
+});
+
+test('cancel one initial eye keeps the other result; cancelled original survives restart and can be retried',async t=>{
+  const waiting=gate();let slow=true,started=false;
+  const f=await fixture(t,{analyze:async(photo,options)=>{if(slow&&options.descriptor.image_id==='right'){started=true;await waiting.promise;}return analyzeImage(photo,options);}});t.after(()=>waiting.release());
+  const pending=upload(f);await until(()=>started);
+  await until(async()=> (await f.get()).photos.find(p=>p.image_id==='left')?.result);
+  const before=await f.get();assert.equal((await fetch(f.path+'/images/right/cancel',{method:'POST'})).status,200);
+  assert.equal((await pending).status,200);const after=await f.get();assert.deepEqual(after.photos.find(p=>p.image_id==='left').result,before.photos.find(p=>p.image_id==='left').result);
+  assert.equal(after.photos.find(p=>p.image_id==='right').result,null);assert.deepEqual(after.package.image_results,[]);
+  assert.equal((await fetch(f.path+'/images/right')).status,200);
+  const reader=createAppServer({dataDir:f.directory,logger:{error(){}}});await reader.ready;await new Promise(r=>reader.listen(0,'127.0.0.1',r));
+  const saved=await(await fetch(`http://127.0.0.1:${reader.address().port}/api/sessions/${f.s.session_id}`)).json();
+  assert.equal(saved.photos.find(p=>p.image_id==='right').last_error.code,'image_analysis_cancelled');
+  await new Promise(r=>reader.close(r));await reader.storageClosed;
+  slow=false;assert.equal((await f.retry('right')).status,200);validate('image-analysis-result',(await f.get()).package.image_results[0]);waiting.release();
+});
+
+test('cancel failure does not abort or claim cancellation; finished and unknown photos are handled explicitly',async t=>{
+  const waiting=gate();let slow=false,signal;
+  const f=await fixture(t,{analyze:async(photo,options)=>{if(slow){signal=options.signal;await waiting.promise;}return analyzeImage(photo,options);}});t.after(()=>waiting.release());
+  await upload(f,'tongue',[{id:'tongue'}]);
+  const completed=await(await fetch(f.path+'/images/tongue/cancel',{method:'POST'})).json();assert.equal(completed.last_error,null);
+  assert.equal((await fetch(f.path+'/images/missing/cancel',{method:'POST'})).status,404);
+  assert.equal((await fetch(f.path+'/images/tongue/cancel',post({}))).status,400);
+  slow=true;const pending=f.retry('tongue');await until(()=>signal);
+  f.db.exec("CREATE TRIGGER reject_cancel BEFORE UPDATE OF data_json ON sessions WHEN json_extract(NEW.data_json,'$.image_analysis_operations[0].last_error.code')='image_analysis_cancelled' BEGIN SELECT RAISE(ABORT,'test cancel save failure'); END;");
+  const rejected=await fetch(f.path+'/images/tongue/cancel',{method:'POST'});assert.equal(rejected.status,500);assert.equal((await rejected.json()).error.code,'image_analysis_cancel_save_failed');
+  assert.equal(signal.aborted,false);assert.equal((await f.status('tongue')).is_analyzing,true);
+  f.db.exec('DROP TRIGGER reject_cancel');waiting.release();assert.equal((await pending).status,200);
+});
+
+
+test('manual Groq selection uses only Groq credentials, persists source and reuses originals when switching providers',async t=>{
+ const calls=[];
+ const f=await fixture(t,{apiKey:'gemini-test',model:'gemini-model',groqApiKey:'groq-test',groqModel:'groq-model',analyze:async(p,o)=>{
+  calls.push({mode:o.mode,key:o.apiKey,model:o.model});
+  if(o.mode==='mock')return analyzeImage(p,o);
+  const demo=await analyzeImage(p,{...o,mode:'mock'});
+  const observations=Object.fromEntries(Object.entries(demo.observations).map(([k,v])=>[k,{detail:'clear',finding:typeof v==='string'?v:v.finding,...(o.body==='tongue'?{regions:v.regions}:{})}]));
+  return analyzeImage(p,{...o,analyzer:async()=>({subject:'dog',target_visible:true,issues:[],retake_required:false,visible_regions:o.body==='tongue'?['tip','body']:[],observations})});
+ }});
+ const config=await(await fetch(f.base+'/api/config')).json();assert.equal(config.groq_available,true);assert.equal(config.live_available,true);assert.equal(JSON.stringify(config).includes('groq-test'),false);
+ await upload(f);const before=await f.get();
+ const response=await fetch(f.path+'/images/right/analyze',post({mode:'groq'}));assert.equal(response.status,200);const data=await response.json();assert.equal(data.result.images[0].meta.source,'groq');assert.deepEqual(calls.at(-1),{mode:'groq',key:'groq-test',model:'groq-model'});
+ const after=await f.get();assert.equal(after.photos.find(p=>p.image_id==='right').mode,'groq');assert.deepEqual(after.package.image_results[0].images[0],before.package.image_results[0].images[0]);
+ assert.equal((await f.retry('right')).status,200);assert.equal(calls.at(-1).mode,'groq');
+ assert.equal((await upload(f,'tongue',[{id:'groq-tongue'}],'groq')).status,200);assert.equal(calls.at(-1).mode,'groq');
+ assert.equal((await fetch(f.path+'/images/right/analyze',post({mode:'live'}))).status,200);assert.deepEqual(calls.at(-1),{mode:'live',key:'gemini-test',model:'gemini-model'});
+ assert.equal((await fetch(f.path+'/images/right/analyze',post({mode:'other'}))).status,400);
+});
+
+test('unconfigured Groq is disabled and rejected before upload or retry without changing saved mode',async t=>{
+ const f=await fixture(t,{groqApiKey:'',groqModel:'groq-model'});assert.equal((await(await fetch(f.base+'/api/config')).json()).groq_available,false);
+ assert.equal((await upload(f,'tongue',[{id:'groq'}],'groq')).status,503);assert.equal((await f.get()).photos.length,0);
+ await upload(f,'tongue',[{id:'tongue'}]);const before=await f.get();assert.equal((await fetch(f.path+'/images/tongue/analyze',post({mode:'groq'}))).status,503);assert.deepEqual((await f.get()).photos,before.photos);
 });

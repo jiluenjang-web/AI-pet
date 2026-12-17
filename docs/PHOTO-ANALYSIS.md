@@ -46,3 +46,39 @@ Node 啟動將持久狀態中的遺留執行中操作改為 false／image_analys
 ## 驗證
 
 photo-jobs.test 覆蓋單側重試、並行問卷與另一眼、重複／替換阻擋、初次雙眼進度、逾時及晚到丟棄、保存失敗、原圖到期、客戶端斷線與 Node 重啟。模型 transport 測試確認單次呼叫、錯誤不自動重送及 abort 訊號；不代表真實辨識準確率。
+
+## 2026-12-16：逐張取消辨識
+
+每張正在辨識的結果卡片顯示「取消辨識」；上傳／登記前暫不可按，伺服器確認任務後開放。POST /api/sessions/{session_id}/images/{image_id}/cancel，空 body，回 HTTP 200 與既有 image-analysis-status-response。取消成功 is_analyzing=false、last_error.code=image_analysis_cancelled，見 [範例](../contracts/examples/image-analysis-status-cancelled.json)。這是操作結果，不是照片 processing_failed 或疾病觀察。
+
+Node 先保存操作失效再中止等待／呼叫的 AbortSignal；原圖與舊辨識結果／問卷保留，不增加 session_version，不改健康建議快照。左／右眼各自取消，另一側繼續。初次取消且尚無結果者保留空結果，可用原圖重試；完整眼睛 package 仍要求兩側有結果才形成。已完成／已取消重複按回當前狀態，不撤銷已保存結果。
+
+取消保存失敗回 500 image_analysis_cancel_save_failed，不能顯示取消成功，原工作繼續。未知目前照片回 404 image_not_found，非空 body 回 400。原本等待中的單張 analyze POST 若被取消會回 409 image_analysis_cancelled；初次上傳仍回目前 session，保留另一側進度。晚到模型結果不保存，外部供應商是否已執行或計費無法由 AbortSignal 保證撤回。這和下游健康建議中斷 API 各自獨立。
+
+## 上傳與輪詢的先後（2026-12-16 修正）
+
+本機產生的 image_id 不表示伺服器已接收照片。新照片上傳中，結果卡片使用本機預覽，不以未登記 ID 讀原圖。每輪先讀目前 session 確認照片已登記，再查該張 analysis-status；上傳仍在等待時只繼續確認 session。斷線後確認 session 沒有該照片時，停止重查不存在的 ID 並提示重新送出照片；session 連線失敗則保留等待，不當成未保存。避免提早查圖／狀態造成 image_not_found 與誤顯示連線中斷。
+
+選檔介面使用「選擇照片／更換照片」按鈕與獨立狀態文字；上傳完成後清除瀏覽器原生 file input 的暫存選取，但仍顯示「照片已保存」與原圖預覽。失敗保留尚未上傳檔案。入口 HTML 的 app.js 加版本識別，避免嵌入瀏覽器保留舊模組；更新後須重新載入頁面。錯誤日誌加入 HTTP 方法與路徑（不含 query），便於確認 image_not_found 是原圖或狀態查詢。
+
+## Groq 手動備援
+
+下拉選單新增 Groq；使用者手動變更後，重試按鈕顯示選定供應商，並以 JSON mode 交給原重試入口。未手動變更時沿用該張原供應商。切換後的 mode 保存於 UI 內部紀錄，結果 meta.source／model 表示實際來源，恢復後仍可沿用。原圖與辨識結果的保存、60 秒截止、單張取消及晚到丟棄規則一致；不自動在 Gemini、Groq 或 mock 間切換。
+
+## 切換模型後使用上方辨識按鈕（2026-12-17）
+
+上方「辨識／更新」有新選擇檔案時分析新照片；沒有新檔但已有保存原圖時，使用目前下拉選單的模式逐張重新辨識該部位照片，不限於原結果失敗或需重拍。開始時固定選定模式，期間改選單不改已送出那一組工作。任一眼取消不阻止另一眼繼續；原圖到期或遺失仍需重新選圖。無新圖且完全沒有保存照片時才提示先選照片。此操作不自動切換其他供應商或無限重送。
+
+Groq 429 以 vision_quota／processing_failed 記錄，提示用量或速率限制，不代表照片不合格；有有效 Retry-After 秒數則提示最少等待時間。截圖中的 not_pet／no_eye_visible 屬模型正常回覆的照片觀察判斷，與 429 分開。提示詞補充「特寫看不到完整動物時不能僅以此判 other，物種線索不足填 unclear」，仍需實照驗證。
+
+## 辨識失敗的 HTTP 原因提示
+
+Gemini 與 Groq 共用 http-error.mjs，將供應商、HTTP 狀態碼、常見原因及處理建議寫入照片 error.message，結果卡會直接顯示；401／403 提示金鑰或權限，404 提示模型名稱或資源，429 提示頻率／token／配額，503 提示服務暫時無法接單。429 若有有效 Retry-After 秒數一併顯示。沿用既有 error.code，不新增欄位、不自動重試；新訊息只影響之後產生的失敗結果，舊保存訊息不回溯改寫。
+
+## 測試：手動修改判讀
+
+每張已有結果且未在辨識中的照片卡片提供「測試：手動修改判讀」。可切換 ok／retake_required／unable_to_assess／processing_failed、修改眼睛八項或舌像十九項，以及舌像可見範圍與特徵位置。ok 至少一項可判讀；舌像 observed 必須提供位置，且明確位置要在可見範圍內。其他狀態不保存 observations；重拍預設模擬 blur，品質 overall 依狀態自動產生。
+
+套用後立即保存結果並重算示範追問，結果 meta.source=manual_test、model=null，畫面標示人工測試；匯出及之後建立的資料快照亦保留這個來源，不冒充 Gemini／Groq。原圖不改。原模型結果在 sessions.data_json.test_result_edits 內保留，編輯器可「還原模型結果」；重複修改不覆寫原備份，重新啟動仍能還原。正常重新辨識成功保存新結果後，退出該張的人工測試覆寫。
+
+單張修改保留另一眼，結果／版本一起保存，既有健康建議快照保持固定；一般照片仍可套用現在的原圖期限。題目觸發消失時，原關聯回答依既有規則移到 archive，還原後若再出題不會偷偷填回舊答案。人工編輯要求 session_version，版本過期回 409；該部位仍在辨識亦回 409，避免蓋掉執行中結果。

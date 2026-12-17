@@ -53,26 +53,32 @@ export function createSessionStore(directory, { now = () => new Date() } = {}) {
       db.prepare('INSERT INTO sessions VALUES (?, 1, ?, ?, ?, ?, ?)').run(s.session_id, pet_id, species, JSON.stringify(s), timestamp, timestamp);
       return { ...s, session_version: 1 };
     },
-    async run(id, action = null) {
+    async run(id, action = null, { atomic = false } = {}) {
       const previous = queues.get(id) ?? Promise.resolve();
       const task = previous.catch(() => {}).then(async () => {
-        const row = load(id);
-        const s = { ...JSON.parse(row.data_json), session_version: row.session_version };
-        if (action) {
-          const before = versionedContent(structuredClone(s));
-          await action(s);
-          packageOf(s);
-          const changed = !isDeepStrictEqual(before, versionedContent(s));
-          // Version is owned by this store, not by callers mutating the state object.
-          s.session_version = row.session_version + (changed ? 1 : 0);
-          const { session_version, ...state } = s;
-          const serialized = JSON.stringify(state);
-          if (serialized !== row.data_json || changed) {
-            const result = update.run(session_version, s.pet_id, s.species, serialized, now().toISOString(), id, row.data_json);
-            assert(result.changes === 1, '資料已更新，請重新載入。', 'session_version_conflict', 409);
+        if (atomic) db.exec('BEGIN IMMEDIATE');
+        try {
+          const row = load(id);
+          const s = { ...JSON.parse(row.data_json), session_version: row.session_version };
+          if (action) {
+            const before = versionedContent(structuredClone(s));
+            const actionResult = action(s);
+            if (atomic) assert(!actionResult?.then, '原子資料操作不能等待外部服務。');
+            else await actionResult;
+            packageOf(s);
+            const changed = !isDeepStrictEqual(before, versionedContent(s));
+            // Version is owned by this store, not by callers mutating the state object.
+            s.session_version = row.session_version + (changed ? 1 : 0);
+            const { session_version, ...state } = s;
+            const serialized = JSON.stringify(state);
+            if (serialized !== row.data_json || changed) {
+              const result = update.run(session_version, s.pet_id, s.species, serialized, now().toISOString(), id, row.data_json);
+              assert(result.changes === 1, '資料已更新，請重新載入。', 'session_version_conflict', 409);
+            }
           }
-        }
-        return s;
+          if (atomic) db.exec('COMMIT');
+          return s;
+        } catch (error) { if (atomic) db.exec('ROLLBACK'); throw error; }
       });
       queues.set(id, task);
       try { return await task; } finally { if (queues.get(id) === task) queues.delete(id); }

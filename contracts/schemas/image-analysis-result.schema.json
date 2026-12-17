@@ -671,6 +671,8 @@
         "source": {
           "enum": [
             "gemini",
+            "groq",
+            "manual_test",
             "mock"
           ]
         },
@@ -693,7 +695,7 @@
           "if": {
             "properties": {
               "source": {
-                "const": "mock"
+                "enum": ["mock", "manual_test"]
               }
             }
           },
@@ -709,7 +711,7 @@
           "if": {
             "properties": {
               "source": {
-                "const": "gemini"
+                "enum": ["gemini", "groq"]
               }
             }
           },

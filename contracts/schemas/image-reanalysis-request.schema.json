@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-pet.local/contracts/image-reanalysis-request.schema.json",
+  "title": "image-reanalysis-request",
+  "description": "可省略 body 沿用原分析方式；帶 mode 時手動改用指定供應商，沿用保存原圖。",
+  "type": "object",
+  "properties": {
+    "mode": {
+      "enum": [
+        "mock",
+        "live",
+        "groq"
+      ]
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "additionalProperties": false
+}

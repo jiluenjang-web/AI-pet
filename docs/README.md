@@ -1,6 +1,6 @@
 # 文件導航
 
-更新：2026-12-10。狀態：目前文件入口。各文件只維護自己的主題，避免重複規格。
+更新：2026-12-13。狀態：目前文件入口。各文件只維護自己的主題，避免重複規格。
 
 ## 我想做什麼？
 
@@ -10,8 +10,9 @@
 | 知道我接在哪裡 | [架構與模組圖](ARCHITECTURE.md) → [資料契約](../contracts/README.md) |
 | 理解操作、重拍與追問 | [流程](WORKFLOW.md) → [照片辨識與恢復](PHOTO-ANALYSIS.md) |
 | 了解 SQLite 與原圖保存實作 | [保存實作](STORAGE.md) |
-| 規劃尚未接入的健康建議交接 | [交接設計](HEALTH-ADVICE-HANDOFF.md) |
+| 啟動或串接健康建議服務 | [交接實作](HEALTH-ADVICE.md) → [設計決策](HEALTH-ADVICE-HANDOFF.md) |
 | 串接前後端 | [API](API.md) → 對應 Schema 與範例 |
+| 設計題目或串接問卷 UI | [問卷介面與題庫交接](QUESTIONNAIRE-INTERFACE.md) |
 | 修改影像觀察 | [特徵定義](FEATURES.md) → [測試](TESTING.md) |
 | 看目前缺什麼 | [後續工作](ROADMAP.md) |
 | 查參考資料與授權 | [研究資料管理](../research/README.md) |

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ai-pet.local/contracts/health-advice-create-request.schema.json",
   "title": "health-advice-create-request",
-  "description": "UI 先產生 health_advice_request_id，兼任送出去重；Node 驗證來源與版本後保存快照。來源存在性、權限、資料版本、去重及新舊 ID 不同須另驗證。尚未實作。 Node 另須驗證來源資料至少一張照片 status=ok；此 Schema 不直接包含影像結果，無法獨立檢查送出門檻。",
+  "description": "UI 先產生 health_advice_request_id，兼任送出去重；Node 驗證來源與版本後保存快照。來源存在性、權限、資料版本、去重及新舊 ID 不同須另驗證。已於第三階段接入。 Node 另須驗證來源資料至少一張照片 status=ok；此 Schema 不直接包含影像結果，無法獨立檢查送出門檻。",
   "type": "object",
   "properties": {
     "health_advice_request_id": {

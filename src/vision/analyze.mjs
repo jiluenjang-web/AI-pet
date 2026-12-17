@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { fields } from './features.mjs';
 import { readImageInfo, MIN_SHORT_SIDE, tips } from './image-quality.mjs';
-import { callGemini, checked, VisionError } from './gemini.mjs';
+import { callGemini } from './gemini.mjs';
+import { callGroq } from './groq.mjs';
+import { checked, VisionError } from './model-contract.mjs';
 function mock(body, scenario) {
   const observations = Object.fromEntries(Object.keys(fields(body)).map(k => [k, { detail: 'clear', finding: 'not_observed', ...(body === 'tongue' ? { regions: [] } : {}) }]));
   const raw = { subject: 'dog', target_visible: true, issues: [], retake_required: false, visible_regions: body === 'tongue' ? ['tip', 'body'] : [], observations };
@@ -12,18 +14,18 @@ function mock(body, scenario) {
   return raw;
 }
 export async function analyzeImage(photo, options) {
-  const { body, descriptor, mode = 'mock', scenario = 'success', apiKey, model, analyzer = callGemini } = options;
-  const result = { image_id: descriptor.image_id, ...(body === 'eye' ? { view: descriptor.view } : {}), meta: { request_id: randomUUID(), analyzed_at: new Date().toISOString(), source: mode === 'live' ? 'gemini' : 'mock', model: mode === 'live' ? model || null : null }, status: 'processing_failed', image_quality: null, observations: null, retake_instructions: [], error: null };
+  const { body, descriptor, mode = 'mock', scenario = 'success', apiKey, model, analyzer = mode === 'groq' ? callGroq : callGemini } = options;
+  const result = { image_id: descriptor.image_id, ...(body === 'eye' ? { view: descriptor.view } : {}), meta: { request_id: randomUUID(), analyzed_at: new Date().toISOString(), source: mode === 'groq' ? 'groq' : mode === 'live' ? 'gemini' : 'mock', model: mode !== 'mock' ? model || null : null }, status: 'processing_failed', image_quality: null, observations: null, retake_instructions: [], error: null };
   try {
     const bytes = new Uint8Array(await photo.arrayBuffer()); const info = readImageInfo(bytes);
     if (!info || info.type !== photo.type) throw new VisionError('invalid_image', '檔案內容不是支援的圖片格式。');
     const low = !info.width || !info.height || Math.min(info.width, info.height) < MIN_SHORT_SIDE;
     if (low) { result.status = 'retake_required'; result.image_quality = { overall: 'poor', issues: ['low_resolution'], ...(body === 'tongue' ? { visible_regions: [] } : {}) }; result.retake_instructions = [tips.low_resolution]; return result; }
-    if (mode === 'live' && (!apiKey || !model)) throw new VisionError('vision_not_configured', '尚未設定 Gemini 金鑰及模型名稱；可先選擇示範模式。');
+    if (mode !== 'mock' && (!apiKey || !model)) throw new VisionError('vision_not_configured', `尚未設定 ${mode === 'groq' ? 'Groq' : 'Gemini'} 金鑰及模型名稱。`);
     if (mode === 'mock' && scenario === 'failure') throw new VisionError('vision_timeout', '示範：這張照片分析逾時，可只重試這張。');
-    const raw = mode === 'live' ? await analyzer(photo, { ...options, view: descriptor.view }) : mock(body, scenario);
+    const raw = mode !== 'mock' ? await analyzer(photo, { ...options, view: descriptor.view }) : mock(body, scenario);
     checked(raw, body);
-    if (mode === 'live' && ['dog', 'cat'].includes(raw.subject) && raw.subject !== options.species) throw new VisionError('species_mismatch', '模型判讀物種與已確認資料不同，請確認照片與物種後重新分析。');
+    if (mode !== 'mock' && ['dog', 'cat'].includes(raw.subject) && raw.subject !== options.species) throw new VisionError('species_mismatch', '模型判讀物種與已確認資料不同，請確認照片與物種後重新分析。');
     const bad = [...new Set([...raw.issues, ...(raw.subject === 'other' ? ['not_pet'] : []), ...(!raw.target_visible ? [`no_${body}_visible`] : [])])];
     const retake = raw.retake_required || raw.subject === 'other' || !raw.target_visible;
     if (retake && bad.length === 0) throw new VisionError('vision_bad_output', '模型要求重拍卻未提供品質原因。');

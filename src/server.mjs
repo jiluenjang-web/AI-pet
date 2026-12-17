@@ -9,21 +9,26 @@ import { fields } from './vision/features.mjs';
 import { createSessionStore, removeLegacySessions } from './session/storage.mjs';
 import { createImageStore, validatePhoto } from './session/images.mjs';
 import { publicSession, packageOf } from './session/aggregate.mjs';
+import { defaultGroqModel } from './vision/groq.mjs';
 import { createPhotoJobs } from './vision/jobs.mjs';
 import { acceptAnswers } from './questionnaire/answers.mjs';
+import { editTestResult } from './session/test-results.mjs';
+import { createAdviceService } from './health-advice/service.mjs';
 const maxBody = 31 * 1024 * 1024;
 function json(res, status, data) { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(data)); }
 async function bytes(req, limit) { let size = 0; const chunks = []; for await (const c of req) { size += c.length; if (size > limit) throw new InputError('請求資料太大。', 'request_too_large', 413); chunks.push(c); } return Buffer.concat(chunks); }
 async function readJson(req) { assert(/^application\/json\b/i.test(req.headers['content-type'] ?? ''), '請傳送 JSON。', 'invalid_request', 415); try { return JSON.parse((await bytes(req, 256 * 1024)).toString('utf8')); } catch (e) { if (e instanceof InputError) throw e; throw new InputError('JSON 格式不正確。'); } }
-const staticFiles = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'] };
-export function createAppServer({ dataDir = fileURLToPath(new URL('../data', import.meta.url)), apiKey = process.env.GEMINI_API_KEY?.trim(), model = process.env.GEMINI_VISION_MODEL?.trim(), analyze = analyzeImage, logger = console, now = () => new Date(), cleanupIntervalMs = 60 * 60 * 1000, analysisTimeoutMs = 60000 } = {}) {
+const staticFiles = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/test-results.js': ['test-results.js', 'text/javascript'], '/questionnaire.js': ['questionnaire.js', 'text/javascript'], '/health-advice.js': ['health-advice.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'] };
+export function createAppServer({ dataDir = fileURLToPath(new URL('../data', import.meta.url)), apiKey = process.env.GEMINI_API_KEY?.trim(), model = process.env.GEMINI_VISION_MODEL?.trim(), groqApiKey = process.env.GROQ_API_KEY?.trim(), groqModel = process.env.GROQ_VISION_MODEL?.trim() || defaultGroqModel, analyze = analyzeImage, logger = console, now = () => new Date(), cleanupIntervalMs = 60 * 60 * 1000, analysisTimeoutMs = 60000, healthAdviceBaseUrl = process.env.HEALTH_ADVICE_BASE_URL?.trim() || 'http://127.0.0.1:8767', healthAdviceLabel = process.env.HEALTH_ADVICE_LABEL?.trim() || '健康建議服務', healthAdviceOptions = {} } = {}) {
   const store = createSessionStore(dataDir, { now });
   const originals = createImageStore({ db: store.db, directory: dataDir, repoRoot: fileURLToPath(new URL('../', import.meta.url)), now, logger });
-  const jobs = createPhotoJobs({ store, originals, analyze, apiKey, model, now, timeoutMs: analysisTimeoutMs, logger });
+  const jobs = createPhotoJobs({ store, originals, analyze, apiKey, model, groqApiKey, groqModel, now, timeoutMs: analysisTimeoutMs, logger });
+  const advice = createAdviceService({ store, baseUrl: healthAdviceBaseUrl, now, logger, ...healthAdviceOptions });
   const ready = (async () => {
     await removeLegacySessions(resolve(dataDir, 'sessions'));
     await store.recoverInterrupted();
     await originals.cleanup();
+    advice.recover();
   })();
   // Attach a handler immediately so startup failure cannot become an unhandled rejection.
   ready.catch(error => logger.error?.(`儲存初始化失敗: ${error.code || error.message}`));
@@ -39,15 +44,56 @@ export function createAppServer({ dataDir = fileURLToPath(new URL('../data', imp
         const origin = req.headers.origin;
         assert(!origin || origin === `http://${req.headers.host}`, '請從本機 App 送出資料。', 'invalid_origin', 403);
       }
-      if (req.method === 'GET' && path === '/api/config') return json(res, 200, { live_available: Boolean(apiKey && model), labels: { eye: fields('eye'), tongue: fields('tongue') }, questionnaire_mode: 'demo' });
+      if (req.method === 'GET' && path === '/api/config') return json(res, 200, { live_available: Boolean(apiKey && model), groq_available: Boolean(groqApiKey && groqModel), labels: { eye: fields('eye'), tongue: fields('tongue') }, questionnaire_mode: 'demo', health_advice_label: healthAdviceLabel });
       if (req.method === 'POST' && path === '/api/sessions') { const payload = await readJson(req); assert(payload && typeof payload === 'object' && !Array.isArray(payload), '請提供物種與寵物資料。'); return json(res, 201, publicSession(await store.create(payload))); }
-      const analysisRoute = path.match(/^\/api\/sessions\/([a-f0-9-]{36})\/images\/([\w-]{1,80})\/(analyze|analysis-status)$/i);
+      if (path === '/api/health-advice-requests') {
+        if (req.method !== 'POST') throw new InputError('這個入口不支援此操作。', 'method_not_allowed', 405);
+        const result = await advice.create(await readJson(req));
+        return json(res, result.created ? 201 : 200, result.data);
+      }
+      const adviceRoute = path.match(/^\/api\/health-advice-requests\/([^/]+)(?:\/(status|cancel|events|delivery|dispatch))?$/);
+      if (adviceRoute) {
+        let id; try { id = decodeURIComponent(adviceRoute[1]); } catch { throw new InputError('請求 ID 編碼不正確。'); }
+        const operation = adviceRoute[2];
+        if (req.method === 'GET' && !operation) return json(res, 200, advice.snapshot(id));
+        if (req.method === 'GET' && operation === 'status') return json(res, 200, advice.status(id));
+        if (req.method === 'GET' && operation === 'delivery') return json(res, 200, advice.delivery(id));
+        if (req.method === 'GET' && operation === 'events') return advice.events(id, req, res);
+        if (req.method === 'POST' && operation === 'status') {
+          assert(['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress), '狀態回報僅接受本機服務。', 'invalid_origin', 403);
+          return json(res, 200, advice.notify(id, await readJson(req)));
+        }
+        if (req.method === 'POST' && ['cancel', 'dispatch'].includes(operation)) {
+          assert((await bytes(req, 1024)).length === 0, '此操作不需要 body。');
+          if (operation === 'dispatch') return json(res, 200, advice.dispatch(id));
+          const result = await advice.cancel(id);
+          return json(res, result.status === 'cancelling' ? 202 : 200, result);
+        }
+        throw new InputError('這個入口不支援此操作。', 'method_not_allowed', 405);
+      }
+      const testRoute = path.match(/^\/api\/sessions\/([a-f0-9-]{36})\/images\/([\w-]{1,80})\/test-result(?:\/(restore))?$/i);
+      if (req.method === 'POST' && testRoute) {
+        const payload = await readJson(req);
+        const s = await store.run(testRoute[1], s => editTestResult(s, testRoute[2], payload, { restore: Boolean(testRoute[3]), now }));
+        return json(res, 200, publicSession(s));
+      }
+      const analysisRoute = path.match(/^\/api\/sessions\/([a-f0-9-]{36})\/images\/([\w-]{1,80})\/(analyze|analysis-status|cancel)$/i);
       if (analysisRoute) {
         const [, id, imageId, operation] = analysisRoute;
         if (req.method === 'GET' && operation === 'analysis-status') return json(res, 200, await jobs.status(id, imageId));
+        if (req.method === 'POST' && operation === 'cancel') {
+          assert((await bytes(req, 1024)).length === 0, '取消辨識請求不需要 body。');
+          return json(res, 200, await jobs.cancel(id, imageId));
+        }
         if (req.method === 'POST' && operation === 'analyze') {
-          assert((await bytes(req, 1024)).length === 0, '重試辨識請求不需要 body。');
-          return json(res, 200, await jobs.retry(id, imageId));
+          const body = await bytes(req, 1024);
+          let payload = {};
+          if (body.length) {
+            assert(/^application\/json\b/i.test(req.headers['content-type'] ?? ''), '請傳送 JSON。', 'invalid_request', 415);
+            try { payload = JSON.parse(body.toString('utf8')); } catch { throw new InputError('JSON 格式不正確。'); }
+            validate('image-reanalysis-request', payload);
+          }
+          return json(res, 200, await jobs.retry(id, imageId, payload.mode));
         }
         throw new InputError('這個入口不支援此操作。', 'method_not_allowed', 405);
       }
@@ -69,7 +115,8 @@ export function createAppServer({ dataDir = fileURLToPath(new URL('../data', imp
           let form; try { form = await new Response(await bytes(req, maxBody), { headers: { 'Content-Type': type } }).formData(); } catch (e) { if (e instanceof InputError) throw e; throw new InputError('照片表單無法解析。'); }
           assert(form.getAll('metadata').length === 1, '需要一份 metadata。');
           let metadata; try { metadata = JSON.parse(form.get('metadata')); } catch { throw new InputError('metadata 必須是 JSON。'); }
-          const mode = form.get('mode') || 'mock'; assert(['mock', 'live'].includes(mode), '分析模式不合法。');
+          const mode = form.get('mode') || 'mock'; assert(['mock', 'live', 'groq'].includes(mode), '分析模式不合法。');
+          if (mode === 'groq') assert(groqApiKey && groqModel, '請先設定 GROQ_API_KEY 與 GROQ_VISION_MODEL。', 'vision_not_configured', 503);
           if (mode === 'live') assert(apiKey && model, '請先設定 GEMINI_API_KEY 與 GEMINI_VISION_MODEL，或使用示範模式。', 'vision_not_configured', 503);
           assert(metadata && Array.isArray(metadata.images) && metadata.images.length > 0 && metadata.images.length <= 2, '請提供照片清單。');
           assert(['eye', 'tongue'].includes(metadata.body_part), '分析部位不合法。');
@@ -100,15 +147,18 @@ export function createAppServer({ dataDir = fileURLToPath(new URL('../data', imp
       throw new InputError('找不到入口。', 'not_found', 404);
     } catch (e) {
       if (req.aborted || res.destroyed) return;
-      logger.error?.(`[${requestId}] ${e.code || 'server_error'}: ${e.message}`);
+      const errorPath = new URL(req.url, 'http://localhost').pathname;
+      logger.error?.(`[${requestId}] ${req.method} ${errorPath} ${e.code || 'server_error'}: ${e.message}`);
       if (!res.headersSent) json(res, e.status || 500, { error: { code: e.code || 'server_error', message: e.status ? e.message : '暫時無法處理，請重試。', request_id: requestId } });
       else res.end();
     }
   });
   server.ready = ready;
+  const closeServer = server.close.bind(server);
+  server.close = (...args) => { advice.stop(); return closeServer(...args); };
   server.on('close', () => {
     clearInterval(cleanupTimer);
-    server.storageClosed = (async () => { await ready.catch(() => {}); await jobs.drain(); await originals.drain(); await store.close(); })();
+    server.storageClosed = (async () => { await ready.catch(() => {}); await advice.drain(); await jobs.drain(); await originals.drain(); await store.close(); })();
     server.storageClosed.catch(error => logger.error?.(`儲存關閉失敗: ${error.code || error.message}`));
   });
   return server;

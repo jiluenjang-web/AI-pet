@@ -24,7 +24,8 @@
     "mode": {
       "enum": [
         "mock",
-        "live"
+        "live",
+        "groq"
       ]
     },
     "result": {},
@@ -33,6 +34,10 @@
     },
     "last_error": {
       "$ref": "https://ai-pet.local/contracts/image-analysis-status-response.schema.json#/properties/last_error"
+    },
+    "is_test_edited": {
+      "type": "boolean",
+      "description": "人工測試覆寫是否正在使用；原始模型結果保留於伺服器，可還原。"
     }
   },
   "required": [

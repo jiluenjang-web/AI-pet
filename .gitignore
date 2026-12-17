@@ -18,3 +18,6 @@ data/
 
 # Collection scripts stay local under the existing research policy.
 /research/vision/tools/*
+
+# Python handoff test helper cache
+__pycache__/

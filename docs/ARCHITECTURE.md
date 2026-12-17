@@ -1,6 +1,29 @@
 # 模組架構
 
-更新：2026-12-10。狀態：目前實作與已確認責任邊界。虛線代表尚未串接的下游，不代表已有傳送服務。
+## 第三階段交接模組（已接入）
+
+```mermaid
+flowchart LR
+    UI["public/health-advice.js"] -->|"POST health-advice-create-request"| Node["src/health-advice/service.mjs"]
+    Node -->|"201/200 health-advice-create-response"| UI
+    Node -->|"同交易：請求、快照與來源"| DB[("SQLite 三表")]
+    Node -->|"POST health-advice-notification"| Python["獨立 Python 下游
+附 tools/mock-health-advice.py 測試工具"]
+    Python -->|"202 health-advice-notification-ack"| Node
+    Python -->|"GET ID：health-advice-request-data"| Node
+    Python -->|"POST health-advice-status-notification"| Node
+    Node -->|"200 health-advice-status-ack"| Python
+    Node -->|"SSE status：health-advice-status-response
+delivery：health-advice-delivery-response"| UI
+    UI -->|"POST cancel：空 body"| Node
+    Node -->|"POST cancel：空 body"| Python
+    Python -->|"health-advice-cancellation-response"| Node
+```
+
+Node 以既有 server.mjs 暴露 API；SQLite 與服務端處理集中在 health-advice/service.mjs。完整端點、回覆碼與取消語意見 [交接實作](HEALTH-ADVICE.md)。Python 測試工具不產生健康報告，正式下游尚未接入。
+
+
+更新：2026-12-13。狀態：目前實作與已確認責任邊界。總覽中的虛線保留正式健康推論未接入的邊界；第三階段 HTTP 交接已接入，見上圖。
 https://excalidraw.com/#room=a7a60da56e7ef8e462ce,GvdIXK8K2gL1yhRBoU6sYw
 
 ## 職責與交接
@@ -13,7 +36,7 @@ flowchart TB
     Vision["影像：src/vision/
 眼睛八項／舌像十九項
 逐張品質與外觀"]
-    Provider["Gemini 或固定示範來源"]
+    Provider["Gemini／Groq 或固定示範來源"]
     Select["選題：questionnaire/selection
 目前只有明確標示的示範規則"]
     Answer["回答：questionnaire/answers
@@ -77,3 +100,5 @@ Gemini 原始答案包含每項 detail 與 finding，由 gemini.mjs 的 modelSch
 Desktop 的 flow.md 是使用者的 Excalidraw 圖，不放決策筆記，也不改成 Mermaid。本文 Mermaid 是 repository 的版本化架構說明；之後改邊界時須對照兩者，不互相覆蓋。
 
 2026-12-12 第一階段已切換 SQLite，原圖以檔案保存並由 images 表管理；完整資料位置與一致性見 [保存實作](STORAGE.md)。下游健康建議 API 尚未接入。
+
+Groq 供應商位於 src/vision/groq.mjs；兩家共用 src/vision/model-contract.mjs 的提示詞、輸出規格與整理檢查。UI mode=live 代表 Gemini、groq 代表 Groq；實際切換由使用者決定，沒有自動 fallback。
