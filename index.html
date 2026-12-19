@@ -13,11 +13,11 @@
     <header>
       <p class="brand">AI for Pets</p>
       <h1>拍照與寵物基本資料</h1>
-      <p>在光線充足的地方對焦眼睛。讓至少一隻狗或貓的眼睛清楚入鏡，避免反光與濾鏡。</p>
+      <p class="lede">在光線充足的地方對焦眼睛。讓至少一隻狗或貓的眼睛清楚入鏡，避免反光與濾鏡。</p>
     </header>
     <div class="panels">
       <section class="panel" aria-labelledby="photo-title">
-        <h2 id="photo-title">選取照片</h2>
+        <h2 id="photo-title"><span class="step">1</span>選取照片</h2>
         <div class="preview">
           <p id="placeholder">照片預覽會顯示在這裡</p>
           <img id="photo" alt="選取的寵物眼睛照片" hidden>
@@ -29,8 +29,8 @@
         <p id="photo-status" class="status" role="status"></p>
       </section>
       <section class="panel" aria-labelledby="quality-title">
-        <h2 id="quality-title">照片清晰度</h2>
-        <p>按下按鈕後，照片會送到 Google Gemini，僅確認能否清楚辨識犬貓的眼睛。</p>
+        <h2 id="quality-title"><span class="step">2</span>照片清晰度</h2>
+        <p class="note">按下按鈕後，照片會送到 Google Gemini，僅確認能否清楚辨識犬貓的眼睛。</p>
         <form id="quality">
           <button id="run" type="submit" disabled>檢查照片清晰度</button>
         </form>
@@ -40,20 +40,30 @@
       </section>
     </div>
     <section class="panel intake">
-      <h2>拍照時填寫 · 犬貓一般問卷</h2>
+      <h2><span class="eyebrow">拍照時填寫</span>犬貓一般問卷</h2>
       <p>請為同一隻寵物填寫。平常指一向的習慣，近期請回想過去 7 天，和牠平常相比。請勿填入聯絡資料。</p>
       <p>物種和年齡為必答，年齡可選不確定。其他題可留白。按儲存後，問卷與照片檔名會存入本機 SQLite。照片本身不存入資料庫，問卷不會傳給 Gemini。</p>
-      <label for="records">本機已儲存的問卷</label>
-      <select id="records"></select>
-      <button type="button" id="load" class="secondary">載入紀錄</button>
-      <p id="storage" role="status"></p>
+      <div class="records">
+        <label for="records">本機已儲存的問卷</label>
+        <div class="row">
+          <select id="records"></select>
+          <button type="button" id="load" class="secondary">載入紀錄</button>
+        </div>
+        <p id="storage" role="status"></p>
+      </div>
       <form id="intake" autocomplete="off">
         <div id="groups"></div>
-        <p id="progress" role="status"></p>
-        <p id="save-status" role="status"></p>
-        <button type="submit" id="save">儲存至本機</button>
-        <button type="submit" id="download" class="secondary">下載本次問卷（JSON）</button>
-        <button type="button" id="restart" class="secondary">換一隻寵物</button>
+        <div class="actions">
+          <div class="action-status">
+            <p id="progress" role="status"></p>
+            <p id="save-status" role="status"></p>
+          </div>
+          <div class="action-buttons">
+            <button type="submit" id="save">儲存至本機</button>
+            <button type="submit" id="download" class="secondary">下載本次問卷（JSON）</button>
+            <button type="button" id="restart" class="secondary">換一隻寵物</button>
+          </div>
+        </div>
       </form>
     </section>
   </main>

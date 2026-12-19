@@ -59,6 +59,7 @@ function select(options) {
 }
 function field(q,root) {
   const box = make("fieldset");
+  box.className = "q q-"+q.type;
   const multi = q.type === "multiple_choice";
   box.append(make("legend", q.label + (multi ? "（可複選）" : "")));
   root.append(box);
