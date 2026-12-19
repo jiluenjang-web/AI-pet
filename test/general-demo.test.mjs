@@ -21,12 +21,12 @@ function payload(s,index,value,answer_state='answered'){
 }
 const general=s=>s.package.questionnaire_responses.find(x=>x.questionnaire_id==='general');
 
-test('general demo serves five question types and persists, restores and edits answers in the general package',async t=>{
- const f=await fixture(t),s=f.session;validate('question-set',s.general_questions);assert.equal(s.general_questions.questions.length,5);assert.equal(new Set(s.general_questions.questions.map(q=>q.answer_type)).size,5);
+test('general questionnaire serves the v0.1 fixed question set and persists, restores and edits answers in the general package',async t=>{
+ const f=await fixture(t),s=f.session;validate('question-set',s.general_questions);assert.equal(s.general_questions.questions.length,11);assert.equal(new Set(s.general_questions.questions.map(q=>q.answer_type)).size,5);
  const combined=payload(s,0,'Mochi');combined.answers=[...['Mochi',5.2,'indoor',['walk','play'],'2026-12-17'].map((value,i)=>payload(s,i,value).answers[0])];
  assert.equal((await f.save(combined)).status,200);let saved=await f.get();assert.equal(general(saved).answers.length,6);assert.equal(saved.session_version,s.session_version+1);assert.equal(general(saved).answers[0].value,'dog');validate('session-package',saved.package);
  await f.restart();const restored=await f.get();assert.deepEqual(general(restored),general(saved));assert.deepEqual(restored.general_questions,s.general_questions);
- assert.equal((await f.save(payload(restored,0,'Mochi updated'))).status,200);saved=await f.get();assert.equal(general(saved).answers.length,6);assert.equal(general(saved).answers.find(a=>a.question_id==='demo_pet_name').value,'Mochi updated');
+ assert.equal((await f.save(payload(restored,0,'Mochi updated'))).status,200);saved=await f.get();assert.equal(general(saved).answers.length,6);assert.equal(general(saved).answers.find(a=>a.question_id==='pet_name').value,'Mochi updated');
 });
 
 test('general demo rejects forged species, wrong version/options/date/number and never changes confirmed species',async t=>{

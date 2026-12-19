@@ -9,7 +9,7 @@
 <form id="general"><div class="row"><label>寵物 ID<input id="pet-id" name="pet_id" required maxlength="128" pattern="[\w.:-]+" autocomplete="off"></label><label>物種<select id="species" name="species" required><option value="">請選擇</option><option value="dog">狗</option><option value="cat">貓</option></select></label></div><button type="submit">開始本次檢查</button></form>
 <div id="session-summary" hidden><p id="session-label"></p><button id="new-session" type="button" class="secondary">建立另一次檢查</button><details><summary>檢查識別資料</summary><pre id="session-ids"></pre></details></div></section>
 <section id="general-demo" class="panel" hidden aria-labelledby="general-demo-title">
-<div class="heading"><span class="step">01</span><div><h2 id="general-demo-title">一般問卷（Demo）</h2><p class="muted">以下五題只示範填答流程，不是正式問卷，也不參與健康推論。可先填寫或跳過，稍後再修改。</p></div></div>
+<div class="heading"><span class="step">01</span><div><h2 id="general-demo-title">一般問卷（v0.1）</h2><p class="muted">固定題庫，用來補充寵物背景與這次狀況。可填寫、不確定或跳過，之後仍可修改；內容不等同獸醫診斷。</p></div></div>
 <p id="general-demo-progress" class="muted" role="status"></p><div id="general-demo-questions"></div>
 <button id="general-continue" type="button" class="secondary">前往照片辨識</button>
 </section>
@@ -21,7 +21,7 @@
 <article class="module"><h3>舌像</h3><p class="muted">上傳一張自然可見的舌部照片，不必拍到舌根。</p><div id="tongue-slot"></div><button type="button" id="analyze-tongue">辨識／更新舌像</button></article>
 </div><p class="muted small">JPG／PNG／WebP，每張最多 10 MB。短邊不足 200 像素時提示重拍。</p>
 <div id="results" aria-live="polite"></div></section>
-<section class="panel"><div class="heading"><span class="step">03</span><div><h2>補充回答</h2><p class="muted">目前只用固定示範題測試串接，不是正式問卷或健康評估。</p></div></div><div id="followup"></div><details id="answer-history"><summary>已答紀錄與修改</summary><div id="history"></div></details></section>
+<section class="panel"><div class="heading"><span class="step">03</span><div><h2>補充回答</h2><p class="muted">依已完成的眼睛／舌頭照片觀察，從固定題庫產生相關追問；不會由 AI 臨時編題。</p></div></div><div id="followup"></div><details id="answer-history"><summary>已答紀錄與修改</summary><div id="history"></div></details></section>
 <section class="panel"><div class="heading"><span class="step">04</span><div><h2>本次資料彙整</h2><p class="muted">影像觀察與飼主回答分開保存，配對成同一次檢查。</p></div></div><p id="package-status"></p><button id="health-submit" type="button">完成並送出健康建議分析</button><p id="health-submit-hint" class="muted small"></p><a id="download" class="button secondary" href="#">下載本次資料 JSON</a><details><summary>查看資料內容</summary><pre id="package-json"></pre></details><p class="muted small">資料保存在這台電腦。後續多模態整合、辨證、風險與照護報告尚未串接。</p></section>
 </div>
 <section id="health-advice-view" class="panel health-view" hidden aria-live="polite">

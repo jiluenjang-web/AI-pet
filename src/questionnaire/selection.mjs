@@ -1,13 +1,10 @@
 import { validate } from '../validation.mjs';
-import { identity, baselineQuestion } from './templates.mjs';
+import { identity, questionsForFinding } from './templates.mjs';
 export function refreshQuestions(s) {
   const active = [];
   for (const block of s.image_results) for (const image of block.images) {
     if (image.status !== 'ok') continue;
-    const feature = block.body_part === 'eye' ? 'redness' : 'dark_pigmentation';
-    const finding = block.body_part === 'eye' ? image.observations[feature] : image.observations[feature].finding;
-    if (finding !== 'observed') continue;
-    active.push(baselineQuestion(s, block.body_part, image, feature));
+    active.push(...questionsForFinding(s, block.body_part, image));
   }
   s.questions = active;
   const valid = new Set(active.map(q => q.question_instance_id));

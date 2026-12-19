@@ -1,15 +1,13 @@
 # 問卷介面與題庫設計交接
 
-更新：2026-12-16。正式題目、選項、必填政策與觸發規則由問卷設計同仁提供；本頁說明目前可使用的介面及待串接邊界。現有題目仍明確標示流程示範。
+更新：2026-12-17。問卷 v0.1 已接入；本頁說明目前固定題庫、選題規則及介面邊界。題目是產品初稿，仍需專業審閱，不等同獸醫診斷。
 
 ## 使用者看到的流程
 
 ```mermaid
 flowchart TD
-    G["一般問卷：先了解寵物背景
-目前確認狗／貓並提供五題型 Demo"] --> V["眼睛／舌像照片辨識"]
-    V --> S["條件追問：依照片觀察及已答內容選題
-目前僅兩條示範規則"]
+    G["一般問卷 v0.1：物種與寵物背景"] --> V["眼睛／舌像照片辨識"]
+    V --> S["條件追問：依照片觀察與部位選固定題"]
     S --> F["共用問卷表單
 選擇／填寫 → 儲存回答、不確定或跳過"]
     F --> A["伺服器依原題、版本與允許值驗證"]
@@ -17,13 +15,13 @@ flowchart TD
     P --> H["送出時與影像結果一起存固定快照"]
 ```
 
-一般問卷不必依照片選題；條件追問由選題模組決定出哪些題，UI 只呈現與收答。眼睛與舌像使用相同題型元件，related_image_ids 區分題目關聯的照片；一般背景題可以是空陣列。
+一般問卷不依照片選題；條件追問由選題模組決定，UI 只呈現與收答。眼睛與舌像使用相同題型元件，related_image_ids 區分題目關聯的照片；一般背景題為空陣列。
 
 ## 已可直接重用
 
 [public/questionnaire.js](../public/questionnaire.js) 的 createQuestionForm 接收 question、answer、onSave、onSavingChange、onError，回傳 DOM form。單選、複選、文字、數字、日期五種題型共用同一元件；具備儲存中防重複、不確定／跳過、欄位錯誤、已答修改及未保存草稿標記。元件不自行選題、不連 API、不編寫題目。
 
-[public/app.js](../public/app.js) 負責將 onSave 接到回答 API、刷新 session 及保留尚未保存草稿。general Demo 已接入相同表單與 answers 入口；確認物種後顯示五題型示範題，各題可個別儲存、修改、不確定或跳過，重新載入恢復。本輪為 Demo 版本 demo-general-0.1，正式題庫匯入與正式內容仍待同仁提供。
+[public/app.js](../public/app.js) 負責將 onSave 接到回答 API、刷新 session 及保留尚未保存草稿。general v0.1 與 followup v0.1 共用相同表單與 answers 入口；各題可個別儲存、修改、不確定或跳過，重新載入恢復。
 
 目前 API 與格式：
 
@@ -31,7 +29,7 @@ flowchart TD
 | --- | --- |
 | Node → UI：session.pending | [question-set](../contracts/schemas/question-set.schema.json)，待問題目 |
 | Node → UI：session.answered | 原題 question 與 answer 配對，供修改 |
-| UI → Node：POST /api/sessions/{id}/answers | [questionnaire-response](../contracts/schemas/questionnaire-response.schema.json)，接受 followup／demo-0.1 或 general／demo-general-0.1 |
+| UI → Node：POST /api/sessions/{id}/answers | [questionnaire-response](../contracts/schemas/questionnaire-response.schema.json)，接受 followup／followup-v0.1 或 general／general-v0.1 |
 | 保存 → 下游 | [session-package](../contracts/schemas/session-package.schema.json) 中 questionnaire_responses；影像與回答各自保存 |
 
 完整資料範例：[五題型題目](../contracts/examples/question-set.json)、[回答](../contracts/examples/questionnaire-response.json)。範例版本是格式示意，實際回傳題目的 questionnaire_version 才是填答版本，不能任意混用。
@@ -58,10 +56,10 @@ question_id 是題目的穩定代號；question_instance_id 是「這次檢查�
 
 接正式題庫時驗收：一般問卷能先填、照片後只問符合條件的題、已答不重問、改答案可保存、換圖舊追問不混入目前包、未知／跳過不當否定，以及健康建議快照保存的是送出當時資料。
 
-## General Demo 已接入（2026-12-17）
+## Questionnaire v0.1 已接入（2026-12-17）
 
-確認物種後顯示一般問卷 Demo，包含稱呼（文字）、體重（數字）、居住環境（單選）、活動（複選）及量體重日期（日期）。這五題僅演示介面；數字／文字限制是流程測試輸入限制，不是健康標準。可不填直接前往照片辨識，送健康建議時未填題列入缺漏確認。
+確認物種後顯示一般問卷，包含稱呼、體重、生活環境、活動、量體重日期、年齡階段、本次狀況開始時間、食慾精神、排便排尿、用藥／保健品、外傷／刺激接觸。所有題目可不確定或跳過；內容只作資料收集，不推導疾病或健康結論。
 
-UI session wrapper 新增 general_questions，符合既有 question-set，含所有可修改的示範題。回答保存在既有 package.questionnaire_responses 的 general 區塊，不混入 followup。建立檢查保存的 species 不可從一般問卷覆寫；若要換物種需建立另一次檢查。舊 session 未填 demo 時不自動改資料版本，第一次保存 general demo 才將 general 回覆版本設為 demo-general-0.1。內容改變照既有規則增加 session_version。
+UI session wrapper 新增 general_questions，符合既有 question-set。回答保存在既有 package.questionnaire_responses 的 general 區塊，不混入 followup。建立檢查保存的 species 不可從一般問卷覆寫；若要換物種需建立另一次檢查。內容改變照既有規則增加 session_version。
 
-題目定義在 templates.mjs 的 generalDemoQuestions；目前沒有因這些答案新增條件追問或交給影像模型推論。未來同仁交付正式題庫後仍需正式版本及規則設計，不能直接把 Demo 稱為正式內容。
+題目定義在 templates.mjs 的 generalQuestions；眼睛與舌頭追問由 questionsForFinding 依 observed 特徵選出。v0.1 不把一般回答送給影像模型，也不把影像觀察改寫成飼主回答。

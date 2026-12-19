@@ -44,7 +44,7 @@ export function createAppServer({ dataDir = fileURLToPath(new URL('../data', imp
         const origin = req.headers.origin;
         assert(!origin || origin === `http://${req.headers.host}`, '請從本機 App 送出資料。', 'invalid_origin', 403);
       }
-      if (req.method === 'GET' && path === '/api/config') return json(res, 200, { live_available: Boolean(apiKey && model), groq_available: Boolean(groqApiKey && groqModel), labels: { eye: fields('eye'), tongue: fields('tongue') }, questionnaire_mode: 'demo', health_advice_label: healthAdviceLabel });
+      if (req.method === 'GET' && path === '/api/config') return json(res, 200, { live_available: Boolean(apiKey && model), groq_available: Boolean(groqApiKey && groqModel), labels: { eye: fields('eye'), tongue: fields('tongue') }, questionnaire_mode: 'v0.1', health_advice_label: healthAdviceLabel });
       if (req.method === 'POST' && path === '/api/sessions') { const payload = await readJson(req); assert(payload && typeof payload === 'object' && !Array.isArray(payload), '請提供物種與寵物資料。'); return json(res, 201, publicSession(await store.create(payload))); }
       if (path === '/api/health-advice-requests') {
         if (req.method !== 'POST') throw new InputError('這個入口不支援此操作。', 'method_not_allowed', 405);

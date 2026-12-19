@@ -1,5 +1,5 @@
 import { ajv, validate, assert } from '../validation.mjs';
-import { version, generalDemoVersion, generalDemoQuestions } from './templates.mjs';
+import { version, generalVersion, generalQuestions } from './templates.mjs';
 export function validateAnswer(question, answer) {
   assert(answer.question_id === question.question_id && answer.question_instance_id === question.question_instance_id, '題目識別碼不符。');
   assert(answer.answer_state !== 'not_asked', '未問狀態由系統記錄。');
@@ -26,8 +26,8 @@ export function acceptAnswers(s, payload) {
   validate('questionnaire-response', payload);
   assert(payload.pet_id === s.pet_id && payload.session_id === s.session_id, '回答不屬於這次檢查。');
   const general = payload.questionnaire_id === 'general';
-  assert(payload.questionnaire_version === (general ? generalDemoVersion : version), '問卷版本不符。');
-  const questions = general ? generalDemoQuestions(s) : s.questions;
+  assert(payload.questionnaire_version === (general ? generalVersion : version), '問卷版本不符。');
+  const questions = general ? generalQuestions(s) : s.questions;
   const seen = new Set();
   for (const answer of payload.answers) {
     assert(!seen.has(answer.question_instance_id), '同題回答重複。'); seen.add(answer.question_instance_id);
@@ -41,7 +41,7 @@ export function acceptAnswers(s, payload) {
       const index = answers.findIndex(a=>a.question_instance_id===answer.question_instance_id);
       if(index>=0) answers[index]=structuredClone(answer); else answers.push(structuredClone(answer));
     }
-    s.general_response = {...s.general_response,questionnaire_version:generalDemoVersion,answers};
+    s.general_response = {...s.general_response,questionnaire_version:generalVersion,answers};
     return;
   }
   for (const answer of payload.answers) {
