@@ -10,6 +10,7 @@
   --border: #d6e0d7;
   --field-border: #b5c5bb;
   --danger: #9a3a26;
+  --accent: #c2662d;
   --radius: 1rem;
   --shadow: 0 1px 2px rgb(31 45 41 / .05), 0 8px 24px -12px rgb(31 45 41 / .12);
 }
@@ -111,7 +112,18 @@ button:disabled, button:disabled:hover { color: #6b7c73; background: #eef2ed; bo
   padding: .1rem .55rem; color: var(--green); background: var(--green-soft);
   border-radius: 999px; font-size: .8rem; font-weight: 700;
 }
-.intake > p { max-width: 46em; color: var(--muted); font-size: .93rem; }
+.guide {
+  margin-top: 1rem; padding: 1rem 1.15rem;
+  background: #f4f8fb; border: 1px solid #d5e1ea; border-radius: .85rem;
+  color: #3f5361; font-size: .93rem;
+}
+.guide p { max-width: 50em; text-wrap: balance; }
+.legend-key { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; margin: .4rem 0 0; padding: 0; list-style: none; font-size: .85rem; }
+.legend-key li { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
+.legend-key i { width: .3rem; height: 1rem; border-radius: 2px; }
+.k-req { background: var(--accent); }
+.k-done { background: var(--green); }
+.k-unsure { background: #b9a46a; }
 
 .records {
   margin: 1.25rem 0 .5rem; padding: 1rem 1.1rem;
@@ -126,7 +138,8 @@ button:disabled, button:disabled:hover { color: #6b7c73; background: #eef2ed; bo
 #groups { margin-top: 1rem; }
 .intake details { border-top: 1px solid var(--border); }
 .intake summary {
-  display: flex; align-items: center; gap: .5rem;
+  display: flex; align-items: center; gap: .6rem;
+  font-size: 1.05rem;
   padding: 1.05rem .25rem; list-style: none;
   color: var(--green); font-weight: 700; cursor: pointer;
 }
@@ -138,17 +151,47 @@ button:disabled, button:disabled:hover { color: #6b7c73; background: #eef2ed; bo
 }
 .intake details[open] > summary::before { transform: rotate(45deg); }
 .intake summary:hover { color: var(--green-strong); }
+.intake summary .count {
+  margin-left: auto; padding: .1rem .65rem;
+  color: var(--muted); background: #eef2ee; border-radius: 999px;
+  font-size: .82rem; font-weight: 650; font-variant-numeric: tabular-nums;
+}
+.intake details.complete summary .count { color: #fff; background: var(--green); }
+.intake details.complete summary .count::before { content: "✓ "; }
 
 .intake .fields {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  gap: 1.1rem 1.5rem; padding: .25rem .25rem 1.5rem;
+  gap: .85rem; padding: .25rem 0 1.5rem;
+  align-items: start;
 }
-.intake fieldset { display: flex; flex-direction: column; gap: .5rem; margin: 0; min-width: 0; border: none; padding: 0; }
-.intake legend { width: 100%; margin-bottom: .1rem; padding: 0; font-weight: 600; line-height: 1.5; }
+/* 每一題是一張卡片：左側色條表示狀態 */
+.intake fieldset {
+  position: relative; display: flex; flex-direction: column; gap: .55rem;
+  margin: 0; min-width: 0; padding: .95rem 1rem 1rem 1.15rem;
+  background: #fafcfa; border: 1px solid var(--border); border-radius: .75rem;
+  transition: border-color .15s, background-color .15s;
+}
+.intake fieldset::before {
+  content: ""; position: absolute; left: -1px; top: .75rem; bottom: .75rem;
+  width: 4px; border-radius: 0 3px 3px 0; background: transparent;
+}
+.intake fieldset:focus-within { border-color: var(--field-border); background: #fff; }
+.intake fieldset.required::before { background: var(--accent); }
+.intake fieldset[data-state=answered] { background: #fff; }
+.intake fieldset[data-state=answered]::before { background: var(--green); }
+.intake fieldset[data-state=unknown], .intake fieldset[data-state=skipped] { background: #f6f5f0; }
+.intake fieldset[data-state=unknown]::before, .intake fieldset[data-state=skipped]::before { background: #b9a46a; }
+.intake fieldset[data-state=unknown] legend, .intake fieldset[data-state=skipped] legend { color: var(--muted); }
+
+/* 「填答方式」是次要控制，縮小並靠左 */
+.state-row { display: flex; align-items: center; gap: .5rem; margin-top: .1rem; font-size: .85rem; color: var(--muted); }
+.state-row span { white-space: nowrap; }
+.intake .state-row select { width: auto; padding: .25rem 1.9rem .25rem .6rem; font-size: .85rem; color: var(--muted); background-color: transparent; border-color: var(--border); }
+.intake legend { float: left; width: 100%; margin-bottom: .1rem; padding: 0; font-weight: 600; line-height: 1.5; }
 
 /* 選項：整個選項一起換行，不會把「母乳或代乳」拆成兩行 */
 .intake .q-multiple_choice { flex-flow: row wrap; gap: .45rem; }
-.intake .q-multiple_choice > select { flex-basis: 100%; }
+.intake .q-multiple_choice > .state-row { flex-basis: 100%; margin-top: .25rem; }
 .intake .q-multiple_choice label {
   display: inline-flex; align-items: center; gap: .35rem; margin: 0;
   padding: .3rem .7rem; border: 1px solid var(--border); border-radius: 999px;
@@ -161,7 +204,7 @@ button:disabled, button:disabled:hover { color: #6b7c73; background: #eef2ed; bo
 
 /* 年齡：歲 / 個月 / 來源 排成一列，單位文字不再逐字斷行 */
 .intake .q-age { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
-.intake .q-age > legend, .intake .q-age > small, .intake .q-age > select { grid-column: 1 / -1; }
+.intake .q-age > legend, .intake .q-age > small, .intake .q-age > .state-row { grid-column: 1 / -1; }
 .intake .q-age label { display: flex; align-items: center; gap: .35rem; margin: 0; font-weight: 400; color: var(--muted); }
 .intake .q-age label input, .intake .q-age label select { flex: 1; min-width: 0; }
 /* 第三格「年齡來源」以 aria-label 提供給讀屏，畫面上只留下拉選單，避免擠成直排 */

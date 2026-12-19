@@ -107,7 +107,13 @@ function field(q,root) {
     inputs.push(el);
     box.append(el);
   }
-  box.append(state);
+  if (inputs.length) {
+    const row = make("div");
+    row.className = "state-row";
+    row.append(make("span","填答方式"),state);
+    box.append(row);
+  } else box.append(state);
+  if (required) box.classList.add("required");
   const draft = saved?.draft?.[q.id];
   if (draft) {
     state.value = draft.state;
@@ -124,6 +130,7 @@ function field(q,root) {
     else if (inputs.length) value = q.type === "text" ? values[0].trim() : Number(values[0]);
     const filled = multi ? value.length > 0 : Boolean(value) && inputs.every(el=>el.validity.valid);
     const status = special ? state.value : filled ? "answered" : "unanswered";
+    box.dataset.state = status;
     return {draft:{state:state.value,values},answer:{question_id:q.id,question_instance_id:"general-"+session+"-"+q.id,
       answer_state:status,value:status === "answered" ? value : null}};
   }
@@ -151,7 +158,10 @@ function update() {
       if (answer.answer_state !== "unanswered") answers.push(answer);
     }
     total += readers.length;
-    summary.textContent = title + "　" + (answers.length-start) + " / " + readers.length;
+    const done = answers.length-start;
+    summary.replaceChildren(make("span",title),make("span",done+" / "+readers.length));
+    summary.lastChild.className = "count";
+    summary.parentElement.classList.toggle("complete",done===readers.length);
   }
   progress.textContent = "已記錄 "+answers.length+"／"+total+" 題（含不確定與跳過）";
   try { sessionStorage.setItem(key,JSON.stringify({id:session,revision,photoName,draft})); }

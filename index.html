@@ -41,8 +41,15 @@
     </div>
     <section class="panel intake">
       <h2><span class="eyebrow">拍照時填寫</span>犬貓一般問卷</h2>
-      <p>請為同一隻寵物填寫。平常指一向的習慣，近期請回想過去 7 天，和牠平常相比。請勿填入聯絡資料。</p>
-      <p>物種和年齡為必答，年齡可選不確定。其他題可留白。按儲存後，問卷與照片檔名會存入本機 SQLite。照片本身不存入資料庫，問卷不會傳給 Gemini。</p>
+      <div class="guide">
+        <p>請為同一隻寵物填寫。平常指一向的習慣，近期請回想過去 7 天，和牠平常相比。請勿填入聯絡資料。</p>
+        <p>物種和年齡為必答，年齡可選不確定。其他題可留白。按儲存後，問卷與照片檔名會存入本機 SQLite。照片本身不存入資料庫，問卷不會傳給 Gemini。</p>
+        <ul class="legend-key" aria-hidden="true">
+          <li><i class="k-req"></i>必答</li>
+          <li><i class="k-done"></i>已填寫</li>
+          <li><i class="k-unsure"></i>不確定或跳過</li>
+        </ul>
+      </div>
       <div class="records">
         <label for="records">本機已儲存的問卷</label>
         <div class="row">
