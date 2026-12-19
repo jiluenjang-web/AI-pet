@@ -1,6 +1,11 @@
-node_modules/
 .env
 .env.*
 !.env.example
+data/
+*.sqlite*
+*.db*
+*.tar.gz
+node_modules/
 .DS_Store
 *.log
+pet-general-*.json
