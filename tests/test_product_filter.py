@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from petrag.product_filter import (ProductFilter, allergen_groups, allergen_hits,
+from petrag.product_filter import (ProductFilter, allergen_groups, allergen_hits, min_age_years,
                                    dog_size, life_stage, load_products,
                                    product_allergy_problems)
 
@@ -164,3 +164,20 @@ def test_real_filter_small_adult_dog(real):
 def test_real_filter_large_dog_senior_at_6(real):
     got = ProductFilter(real).filter(profile("dog", 6, weight=30), needs=[])
     assert got and all("senior" in p["life_stage"] for p in got)
+
+
+def test_min_age_years():
+    def age(name):
+        return min_age_years({"name": name})
+    assert age("AIRLIFT 老貓11+歲主食罐") == 11
+    assert age("FHNW 15歲老貓主食濕糧A30+15W") == 15
+    assert age("MXA+8 大型老犬8+ 歲以上專用乾糧") == 8
+    assert age("DMW 皮膚保健犬主食濕糧") is None
+
+
+def test_real_filter_respects_age_on_label(real):
+    ages = {a: {min_age_years(p) for p in ProductFilter(real).filter(
+        profile("cat", a), needs=["高齡"], limit=99)} for a in (7, 11, 15)}
+    assert ages[7] and ages[7] <= {None, 7}
+    assert 11 in ages[11] and 15 not in ages[11]
+    assert 15 in ages[15]

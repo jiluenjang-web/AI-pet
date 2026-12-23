@@ -50,7 +50,7 @@ plan = llm.generate_json(p.system, p.messages, schema=p.schema)
 紅旗檢查（`red_flags.py`）→ Planner → Retriever（甲）→ ProductFilter → Generator → OutputGuard
 
 - `red_flags.py`：看問卷代碼（PetProfile 的選填欄位 `intake`，例如 `{"stool": ["blood"]}`）和飼主描述的關鍵字，任一命中就只提示就醫。範例：`data/pets/sample-cat-referral.json`
-- `product_filter.py`：物種、年齡層、犬隻體型、過敏原硬篩，再依 needs 排序
+- `product_filter.py`：物種、年齡層、商品名稱標示的歲數（例如 11+ 歲）、犬隻體型、過敏原硬篩，再依 needs 排序
 - 商品表 `data/products/products.json`：法國皇家台灣官網 71 個零售商品（貓 38、狗 33，2026-12-12 抓取），由 `scripts/build_products.py` 從 `royalcanin_tw.tsv` 產生。needs、年齡層、過敏原是規則標的，**`allergens_verified: false`，還沒人工核對**。成分有未標明來源的項目（例如「肉及相關產品」「動物脂肪」「穀物」）的商品（`allergens_uncertain`）不排除，但飼主有過敏原時 caution 一定會加上確認提醒
 - 測試用的假商品表在 `tests/data/products_sample.json`
 - `output_guard.py`：檢查欄位、商品在候選內、過敏原、引用的 chunk_id；不通過由 pipeline 帶錯誤重試 1 次，仍失敗就拿掉有問題的部分
@@ -64,3 +64,16 @@ streamlit run viewer/app.py
 ```
 
 沒有 `GEMINI_API_KEY` 時會用離線示範模式，詳見 [viewer/README.md](viewer/README.md)。
+
+## 評估建議品質（`scripts/eval_llm.py`）
+
+```bash
+cp config.example.yaml config.yaml     # 第一次才需要；金鑰放 .env 的 GEMINI_API_KEY
+python scripts/eval_llm.py             # data/pets 全部各跑 1 輪
+python scripts/eval_llm.py --offline   # 不打 API，只確認流程
+```
+
+- 每隻寵物一輪 2–4 次 LLM 呼叫，`--max-calls`（預設 10）是上限，避免用完免費額度
+- 輸出在 `eval_runs/<時間>/`（不進 git）：`report.md` 給人看，`runs.json` 有完整 prompt 與原始輸出
+- 自動檢查只挑出要看一眼的地方，建議好不好仍由人判斷
+- 甲的知識庫還沒交之前用的是測試段落，只能評估「有沒有照段落寫、語氣、格式、就醫提醒」，不能評估中獸醫內容對不對
