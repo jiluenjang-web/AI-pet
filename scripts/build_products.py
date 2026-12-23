@@ -2,7 +2,8 @@
 
 TSV 來源：法國皇家台灣官網零售商品頁（2026-12-12 抓取），排除奶粉、品種專用糧、
 官網沒有列成分的商品。needs 與 life_stage 是依商品名稱和簡介用規則標的，
-allergens 是依成分表用關鍵字對應到過敏原分類，**都還沒人工核對**。
+還沒人工核對。allergens 是依官網完整成分對應到過敏原分類，2026-12-23 由 Alan 確認；
+新增或修改商品時，TSV 的 allergens_verified 請先填 0，核對過再改成 1。
 
 用法：python scripts/build_products.py
 """
@@ -45,7 +46,7 @@ def build() -> list[dict]:
                 "main_ingredients": split(row["main_ingredients"]),
                 "allergens": split(row["allergens"]),
                 "allergens_uncertain": row["allergens_uncertain"] == "1",
-                "allergens_verified": False,
+                "allergens_verified": row["allergens_verified"] == "1",
                 "summary": row["summary"].strip(),
                 "url": BASE.format("cats" if species == "cat" else "dogs", row["slug"]),
             })

@@ -116,7 +116,7 @@ def test_real_products_shape(real):
         assert p["life_stage"] and set(p["life_stage"]) <= {"kitten", "puppy", "adult", "senior"}
         assert set(p["needs"]) <= needs, p["name"]
         assert p["url"].startswith("https://www.royalcanin.com/tw/")
-        assert p["allergens_verified"] is False  # 還沒人工核對
+        assert p["allergens_verified"] is True  # 2026-12-23 Alan 確認
 
 
 def test_real_products_match_build_script(real):

@@ -144,7 +144,7 @@ if result:
                         st.link_button("官網商品頁", p["url"])
         else:
             st.caption("沒有符合條件的商品。")
-        st.caption("商品資料整理自法國皇家台灣官網，過敏原為程式依成分表判斷，尚未人工核對。")
+        st.caption("商品資料整理自法國皇家台灣官網，過敏原依官網成分表整理，已人工核對；購買前仍請確認包裝標示。")
 
         if result.get("warnings"):
             st.subheader("注意事項")
