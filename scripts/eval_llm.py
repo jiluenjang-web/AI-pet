@@ -156,7 +156,8 @@ def report_md(runs: list[dict[str, Any]], info: dict[str, str]) -> str:
 
 
 def evaluate(llm: RecordingLLM, retriever: Any, patterns: list[str], pet_ids: list[str],
-             source: Any, rounds: int = 1, top_n: int = 8) -> list[dict[str, Any]]:
+             source: Any, rounds: int = 1, top_n: int = 8,
+             on_run: Any = None) -> list[dict[str, Any]]:
     pipe = Pipeline(llm, retriever, load_products(),
                     builder=PromptBuilder(patterns=patterns), top_n=top_n)
     runs = []
@@ -171,6 +172,8 @@ def evaluate(llm: RecordingLLM, retriever: Any, patterns: list[str], pet_ids: li
             runs.append({"pet_id": pet_id, "round": n, "profile": profile, "result": result,
                          "notes": check_result(result, profile, patterns),
                          "calls": llm.calls[before:]})
+            if on_run:
+                on_run(runs)
     return runs
 
 
@@ -179,11 +182,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--pets", nargs="*", help="預設跑 data/pets 全部")
     ap.add_argument("--runs", type=int, default=1, help="每隻寵物跑幾輪")
     ap.add_argument("--max-calls", type=int, default=10, help="LLM 呼叫上限")
+    ap.add_argument("--model", help="暫時換模型，例如設定的模型忙碌時；預設讀 config")
     ap.add_argument("--offline", action="store_true", help="用離線示範 LLM，不打 API")
     ap.add_argument("--out", type=Path, default=ROOT / "eval_runs")
     args = ap.parse_args(argv)
 
     cfg = backend.load_demo_config()
+    if args.model:
+        cfg["llm"] = {**cfg.get("llm", {}), "model": args.model}
     try:
         inner, llm_note = backend.make_llm(cfg, args.offline)
     except LLMError as e:
@@ -193,17 +199,20 @@ def main(argv: list[str] | None = None) -> int:
     retriever, ret_note = backend.make_retriever(cfg)
     patterns, pat_note = backend.demo_patterns()
     source = FileSource(ROOT / "data" / "pets")
-    runs = evaluate(llm, retriever, patterns, args.pets or source.list_ids(), source,
-                    rounds=args.runs, top_n=cfg.get("retrieval", {}).get("top_n", 8))
-
     now = datetime.now()
-    out = args.out / now.strftime("%Y%m%d-%H%M%S")
-    out.mkdir(parents=True, exist_ok=True)
-    info = {"時間": now.strftime("%Y-%m-%d %H:%M"), "LLM": llm_note, "檢索": ret_note,
-            "證型清單": pat_note, "LLM 呼叫總數": str(len(llm.calls))}
-    (out / "report.md").write_text(report_md(runs, info), encoding="utf-8")
-    (out / "runs.json").write_text(json.dumps({"info": info, "runs": runs}, ensure_ascii=False,
-                                              indent=2), encoding="utf-8")
+    out = args.out / now.strftime("%Y%m%d-%H%M%S-%f")
+    out.mkdir(parents=True)
+
+    def save(runs: list[dict[str, Any]]) -> None:
+        """每跑完一隻就存檔，中途斷掉也不會白花額度。"""
+        info = {"時間": now.strftime("%Y-%m-%d %H:%M"), "LLM": llm_note, "檢索": ret_note,
+                "證型清單": pat_note, "LLM 呼叫總數": str(len(llm.calls))}
+        (out / "report.md").write_text(report_md(runs, info), encoding="utf-8")
+        (out / "runs.json").write_text(json.dumps({"info": info, "runs": runs},
+                                                  ensure_ascii=False, indent=2), encoding="utf-8")
+
+    runs = evaluate(llm, retriever, patterns, args.pets or source.list_ids(), source,
+                    rounds=args.runs, top_n=cfg.get("retrieval", {}).get("top_n", 8), on_run=save)
     for r in runs:
         print(f"{r['pet_id']} 第 {r['round']} 輪：{r['result']['status']}，"
               f"{len(r['calls'])} 次呼叫，{len(r['notes'])} 個要看的地方")

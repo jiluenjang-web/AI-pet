@@ -15,11 +15,14 @@ _ROLE = {"user": "user", "assistant": "model"}
 class GeminiClient:
     def __init__(self, model: str, api_key: str | None = None,
                  client: Any = None, json_retries: int = 2,
-                 temperature: float | None = None):
+                 temperature: float | None = None,
+                 timeout: float = 60, api_attempts: int = 3):
         """
         model：讀 config.llm.model，不寫死。
         client：測試時可以塞假的 client；不給就用 GEMINI_API_KEY 建立。
         json_retries：generate_json 解析失敗時，額外再試幾次。
+        timeout、api_attempts：單次呼叫逾時秒數；429、5xx（例如模型忙碌的 503）由 SDK
+        退避重試，總共最多試 api_attempts 次。SDK 預設沒有逾時，demo 會卡住好幾分鐘。
         """
         if not model or model == "TBD":
             raise LLMError("請在 config.yaml 設定 llm.model")
@@ -31,7 +34,11 @@ class GeminiClient:
             if not key:
                 raise LLMError("找不到 GEMINI_API_KEY，請放在 .env")
             from google import genai
-            client = genai.Client(api_key=key)
+            from google.genai import types
+            client = genai.Client(api_key=key, http_options=types.HttpOptions(
+                timeout=int(timeout * 1000),
+                retry_options=types.HttpRetryOptions(attempts=api_attempts, initial_delay=2,
+                                                     max_delay=15)))
         self._client = client
 
     # ---- 格式轉換 ----

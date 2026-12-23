@@ -110,6 +110,14 @@ def test_make_llm(monkeypatch):
         make_llm({"provider": "nope"})
 
 
+def test_make_llm_sets_timeout_and_retries(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    llm = make_llm({"model": "m", "timeout": 30, "api_attempts": 2})
+    opts = llm._client._api_client._http_options
+    assert opts.timeout == 30_000
+    assert opts.retry_options.attempts == 2
+
+
 def test_fake_llm_records_calls():
     llm = FakeLLM([{"a": 1}, '{"b": 2}'])
     assert llm.generate_json("S", MSGS, {}) == {"a": 1}
