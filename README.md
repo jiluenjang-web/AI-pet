@@ -73,7 +73,7 @@ python scripts/eval_llm.py             # data/pets 全部各跑 1 輪
 python scripts/eval_llm.py --offline   # 不打 API，只確認流程
 ```
 
-- 每隻寵物一輪 2–4 次 LLM 呼叫，`--max-calls`（預設 10）是上限，避免用完免費額度（2026-12-23 實測：免費版每個模型一天 20 次，重試也會算）
+- 每隻寵物一輪 2–4 次 LLM 呼叫，`--max-calls`（預設 10）是上限，避免用完免費額度（2026-12-23 實測：免費版每個模型一天 20 次，失敗的重試看起來也會算）
 - 設定的模型忙碌（503）時可用 `--model` 換一個；`--all-chunks` 不檢索、給全部測試段落，用來單獨看生成的品質
 - 輸出在 `eval_runs/<時間>/`（不進 git）：`report.md` 給人看，`runs.json` 有完整 prompt 與原始輸出
 - 自動檢查只挑出要看一眼的地方，建議好不好仍由人判斷
