@@ -16,7 +16,7 @@ python -m pytest
 | 模板 | 用在 | 放進 prompt 的資料 |
 | --- | --- | --- |
 | `templates/plan.md` | ① 規劃（LLM 第 1 次呼叫前） | PetProfile、證型清單 `vocab/patterns.txt`、需求標籤 `vocab/needs.txt` |
-| `templates/generate.md` | ⑤ 生成（LLM 第 2 次呼叫前） | PetProfile、檢索段落（附 `chunk_id`）、候選商品（只放名稱、needs、主要成分、熱量、summary） |
+| `templates/generate.md` | ⑤ 生成（LLM 第 2 次呼叫前） | PetProfile、檢索段落（附 `chunk_id`）、證型清單、候選商品（只放名稱、needs、主要成分、熱量、summary） |
 | `templates/retry.md` | OutputGuard 不通過時 | 錯誤訊息，接在原模板後面重組 |
 
 ```python

@@ -152,8 +152,10 @@ class PromptBuilder:
             }
         if template == "generate":
             chunks = need("chunks")
+            patterns = context.get("patterns") or self.patterns
             return {
                 "profile": format_profile(need("profile")),
+                "patterns": format_list(patterns) or "（清單還沒提供，name 照參考段落的證型名稱）",
                 "chunks": format_chunks(chunks),
                 "products": format_products(
                     need("products"),

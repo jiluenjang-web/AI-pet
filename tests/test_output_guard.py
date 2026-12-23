@@ -75,3 +75,14 @@ def test_finalize_adds_uncertain_note_once():
     assert og.finalize(out, products, PROFILE)["products"][0]["caution"].count(UNCERTAIN_ALLERGEN_NOTE) == 1
     no_allergy = {**PROFILE, "owner_report": {"allergies": []}}
     assert og.finalize(r, products, no_allergy)["products"][0]["caution"] == "少量開始"
+
+
+def test_pattern_names_must_be_in_list():
+    r = good()
+    r["health_status"]["patterns"].append(
+        {"name": "熱證與脾虛濕盛", "confidence": "低", "evidence": [], "sources": ["A-1"]})
+    assert og.validate(r, CHUNKS, PRODUCTS, PROFILE) == []  # 沒給清單就不檢查
+    errs = og.validate(r, CHUNKS, PRODUCTS, PROFILE, ["脾虛濕盛"])
+    assert len(errs) == 1 and "熱證與脾虛濕盛" in errs[0]
+    clean = og.sanitize(r, CHUNKS, PRODUCTS, PROFILE, ["脾虛濕盛"])
+    assert [p["name"] for p in clean["health_status"]["patterns"]] == ["脾虛濕盛"]

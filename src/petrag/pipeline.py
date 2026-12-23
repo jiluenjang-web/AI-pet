@@ -39,6 +39,7 @@ class Pipeline:
         self.planner = Planner(llm, builder)
         self.generator = Generator(llm, builder)
         self.retriever = retriever
+        self.patterns = builder.patterns
         self.product_filter = ProductFilter(products)
         self.top_n = top_n
         self.product_limit = product_limit
@@ -54,7 +55,8 @@ class Pipeline:
             products = self.product_filter.filter(profile, plan["needs"],
                                                   limit=self.product_limit)        # ④
             result = self.generator.generate(profile, chunks, products)            # ⑤ ⑥
-            errors = output_guard.validate(result, chunks, products, profile)      # ⑦
+            errors = output_guard.validate(result, chunks, products, profile,
+                                           self.patterns)                          # ⑦
             retried = False
             for _ in range(self.guard_retries):
                 if not errors:
@@ -63,10 +65,11 @@ class Pipeline:
                 retried = True
                 result = self.generator.generate(profile, chunks, products,
                                                  errors=errors, previous_output=result)
-                errors = output_guard.validate(result, chunks, products, profile)
+                errors = output_guard.validate(result, chunks, products, profile,
+                                               self.patterns)
             if errors:
                 log.warning("重試後仍不通過，拿掉有問題的部分：%s", errors)
-                result = output_guard.sanitize(result, chunks, products, profile)
+                result = output_guard.sanitize(result, chunks, products, profile, self.patterns)
         except RetrievalError as e:
             log.exception("檢索失敗")
             return error_result(f"知識庫查詢暫時失敗，請稍後再試。（{e}）")

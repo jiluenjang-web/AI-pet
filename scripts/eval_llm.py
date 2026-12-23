@@ -155,6 +155,16 @@ def report_md(runs: list[dict[str, Any]], info: dict[str, str]) -> str:
     return "\n".join(head) + "\n\n" + "\n\n".join(_run_md(r) for r in runs) + "\n"
 
 
+class AllChunks:
+    """不檢索，直接給全部段落：把檢索好壞和 LLM 寫得好不好分開看。只適合段落很少的時候。"""
+
+    def __init__(self, chunks: list[dict[str, Any]]):
+        self.chunks = [{**c, "score": 1.0} for c in chunks]
+
+    def retrieve(self, queries, top_n: int = 8):
+        return self.chunks
+
+
 def evaluate(llm: RecordingLLM, retriever: Any, patterns: list[str], pet_ids: list[str],
              source: Any, rounds: int = 1, top_n: int = 8,
              on_run: Any = None) -> list[dict[str, Any]]:
@@ -183,6 +193,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--runs", type=int, default=1, help="每隻寵物跑幾輪")
     ap.add_argument("--max-calls", type=int, default=10, help="LLM 呼叫上限")
     ap.add_argument("--model", help="暫時換模型，例如設定的模型忙碌時；預設讀 config")
+    ap.add_argument("--all-chunks", action="store_true", help="不檢索，把測試段落全部給 LLM")
     ap.add_argument("--offline", action="store_true", help="用離線示範 LLM，不打 API")
     ap.add_argument("--out", type=Path, default=ROOT / "eval_runs")
     args = ap.parse_args(argv)
@@ -197,6 +208,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     llm = RecordingLLM(inner, max_calls=args.max_calls)
     retriever, ret_note = backend.make_retriever(cfg)
+    if args.all_chunks:
+        retriever, ret_note = AllChunks(retriever.chunks), f"不檢索，給全部段落；{ret_note}"
     patterns, pat_note = backend.demo_patterns()
     source = FileSource(ROOT / "data" / "pets")
     now = datetime.now()

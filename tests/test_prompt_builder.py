@@ -141,3 +141,14 @@ def test_real_templates_have_markers():
     for name in ("plan", "generate"):
         system, user = _split_template((TEMPLATES_DIR / f"{name}.md").read_text("utf-8"), name)
         assert system and user
+
+
+def test_generate_prompt_lists_allowed_patterns(builder, cat_profile, chunks, products):
+    user = builder.build("generate", profile=cat_profile, chunks=chunks,
+                         products=products).messages[0]["content"]
+    assert "【證型清單】\n- 脾虛濕盛\n- 氣血兩虛" in user
+    b = PromptBuilder(patterns=[], needs=["腸胃敏感"])
+    from petrag import vocab
+    if not vocab.load_list("patterns"):
+        assert "清單還沒提供" in b.build("generate", profile=cat_profile, chunks=chunks,
+                                      products=products).messages[0]["content"]

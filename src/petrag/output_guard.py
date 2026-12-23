@@ -24,7 +24,8 @@ def _allergies(profile: PetProfile) -> list[str]:
 
 
 def validate(result: Any, chunks: list[RetrievedChunk], products: list[Product],
-             profile: PetProfile) -> list[str]:
+             profile: PetProfile, patterns: list[str] | None = None) -> list[str]:
+    """patterns：證型清單；給了就檢查證型名稱是否在清單內。"""
     if not isinstance(result, dict):
         return ["輸出必須是 JSON 物件"]
     errors: list[str] = []
@@ -59,6 +60,8 @@ def validate(result: Any, chunks: list[RetrievedChunk], products: list[Product],
         check_sources(p, f"證型「{name}」")
         if isinstance(p, dict) and p.get("confidence") not in CONFIDENCE:
             errors.append(f"證型「{name}」的 confidence 只能是 高、中、低")
+        if patterns and name not in patterns:
+            errors.append(f"證型「{name}」不在證型清單中，每一項只能照抄清單裡的一個證型")
     for i, a in enumerate(result["diet_advice"], 1):
         check_sources(a, f"第 {i} 條飲食建議")
 
@@ -82,7 +85,7 @@ def validate(result: Any, chunks: list[RetrievedChunk], products: list[Product],
 
 
 def sanitize(result: Any, chunks: list[RetrievedChunk], products: list[Product],
-             profile: PetProfile) -> dict[str, Any]:
+             profile: PetProfile, patterns: list[str] | None = None) -> dict[str, Any]:
     """只留下通過檢查的部分，回傳新的 dict（不改原本的 result）。"""
     r = copy.deepcopy(result) if isinstance(result, dict) else {}
     chunk_ids = {c["chunk_id"] for c in chunks}
@@ -100,7 +103,8 @@ def sanitize(result: Any, chunks: list[RetrievedChunk], products: list[Product],
 
     hs = r.get("health_status") if isinstance(r.get("health_status"), dict) else {}
     patterns = [p for p in clean_sources(hs.get("patterns"))
-                if p.get("confidence") in CONFIDENCE]
+                if p.get("confidence") in CONFIDENCE
+                and (not patterns or p.get("name") in patterns)]
     summary = hs.get("summary") if isinstance(hs.get("summary"), str) else ""
     advice = clean_sources(r.get("diet_advice"))
 
