@@ -135,6 +135,9 @@ def test_real_products_allergen_review(real):
     # 成分是玉米粉，不是米
     for pid in ("RC-C-2561", "RC-C-2565", "RC-C-8075", "RC-C-2543", "RC-C-2548", "RC-D-3001"):
         assert "米" not in by_id[pid]["allergens"] and "玉米" in by_id[pid]["allergens"]
+    # 水解動物蛋白沒標來源，Alan 決定從嚴標成家禽（2026-12-23）
+    for pid in ("RC-D-2442", "RC-D-2441"):
+        assert "家禽" in by_id[pid]["allergens"]
     # 每個商品都含某種穀物，穀物過敏時不該推薦任何一個
     assert all(allergen_hits(p["allergens"], ["穀物"]) for p in real)
     # 動物脂肪和水解蛋白都有標明來源的只有這 5 個，其他都要加註
