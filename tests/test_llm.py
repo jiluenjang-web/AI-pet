@@ -86,6 +86,15 @@ def test_gemini_wraps_api_errors_and_empty_text():
         GeminiClient(model="m", client=FakeGenaiClient([None])).generate("S", MSGS)
 
 
+@pytest.mark.parametrize("code, expected", [(429, "用量上限"), (503, "忙碌")])
+def test_gemini_api_errors_are_short(code, expected):
+    err = RuntimeError("{'error': {'message': 'long raw json'}}")
+    err.code = code
+    with pytest.raises(LLMError, match=expected) as e:
+        GeminiClient(model="m", client=FakeGenaiClient([err])).generate("S", MSGS)
+    assert "raw json" not in str(e.value) and e.value.__cause__ is err
+
+
 def test_gemini_requires_model_and_key(monkeypatch):
     with pytest.raises(LLMError, match="llm.model"):
         GeminiClient(model="TBD", client=object())

@@ -12,6 +12,16 @@ log = logging.getLogger(__name__)
 _ROLE = {"user": "user", "assistant": "model"}
 
 
+def _reason(e: Exception) -> str:
+    """給使用者看的簡短原因；完整錯誤在 log 的 traceback（raise ... from e）。"""
+    code = getattr(e, "code", None)
+    if code == 429:
+        return "已達用量上限（429），免費額度每天會重置"
+    if code in (500, 502, 503, 504):
+        return f"模型目前忙碌（{code}），請稍後再試"
+    return str(e)
+
+
 class GeminiClient:
     def __init__(self, model: str, api_key: str | None = None,
                  client: Any = None, json_retries: int = 2,
@@ -70,7 +80,7 @@ class GeminiClient:
             resp = self._client.models.generate_content(
                 model=self.model, contents=contents, config=cfg)
         except Exception as e:  # SDK 的 APIError、網路錯誤等
-            raise LLMError(f"Gemini 呼叫失敗：{e}") from e
+            raise LLMError(f"Gemini 呼叫失敗：{_reason(e)}") from e
         text = getattr(resp, "text", None)
         if not text:
             raise LLMError("Gemini 沒有回傳文字（可能被安全過濾擋下）")
