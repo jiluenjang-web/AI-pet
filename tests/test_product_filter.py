@@ -64,6 +64,15 @@ def test_allergen_hits():
     assert allergen_hits(["魚"], [""]) == []
 
 
+def test_unspecified_grain():
+    """濕糧成分只寫「穀物」：飼主填穀物就是命中，填小麥則無法確認（靠 caution 提醒）。"""
+    for term in ("穀物", "穀類"):
+        assert allergen_hits(["穀物"], [term]) == ["穀物"]
+        assert allergen_hits(["小麥"], [term]) == ["小麥"]
+    assert allergen_hits(["穀物"], ["小麥"]) == []
+    assert allergen_hits(["雞"], ["雞肉"]) == ["雞"]   # 標食材的商品照樣比得到
+
+
 def test_uncertain_products_allowed_by_default_with_note():
     from petrag.product_filter import uncertain_allergen_note
     p = {"allergens": [], "allergens_uncertain": True}
@@ -118,6 +127,19 @@ def test_real_products_match_build_script(real):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     assert mod.build() == real
+
+
+def test_real_products_allergen_review(real):
+    """2026-12-23 用官網完整成分重新核對後的結果。"""
+    by_id = {p["product_id"]: p for p in real}
+    # 成分是玉米粉，不是米
+    for pid in ("RC-C-2561", "RC-C-2565", "RC-C-8075", "RC-C-2543", "RC-C-2548", "RC-D-3001"):
+        assert "米" not in by_id[pid]["allergens"] and "玉米" in by_id[pid]["allergens"]
+    # 每個商品都含某種穀物，穀物過敏時不該推薦任何一個
+    assert all(allergen_hits(p["allergens"], ["穀物"]) for p in real)
+    # 動物脂肪和水解蛋白都有標明來源的只有這 5 個，其他都要加註
+    assert {p["product_id"] for p in real if not p["allergens_uncertain"]} == {
+        "RC-D-3001", "RC-D-1005", "RC-D-1003", "RC-D-1004", "RC-D-3002"}
 
 
 def test_real_filter_senior_cat_with_chicken_allergy(real):

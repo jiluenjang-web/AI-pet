@@ -25,7 +25,7 @@ class Product(TypedDict):
     life_stage: list[str]          # kitten | puppy | adult | senior
     needs: list[str]
     allergens: list[str]           # 過敏原分類，見 ALLERGEN_GROUPS
-    allergens_uncertain: NotRequired[bool]   # 成分只寫「肉及相關產品」等，無法確認
+    allergens_uncertain: NotRequired[bool]   # 成分有「肉及相關產品」「動物脂肪」等未標明來源的項目
     allergens_verified: NotRequired[bool]    # 是否已人工核對
     size: NotRequired[str | None]  # 犬用：迷你 | 小型 | 中型 | 大型
     form: NotRequired[str]
@@ -43,13 +43,14 @@ ALLERGEN_GROUPS: dict[str, tuple[str, ...]] = {
     "牛": ("牛肉", "牛"),
     "豬": ("豬",),
     "羊": ("羊",),
-    "小麥": ("小麥", "麥", "麩質", "穀物"),
+    "小麥": ("小麥", "麥", "麩質", "穀物", "穀類"),
     "大豆": ("大豆", "黃豆", "豆"),
     "乳製品": ("乳製品", "牛奶", "奶", "乳"),
     "蛋": ("蛋",),
     "玉米": ("玉米",),
     "甲殼類": ("甲殼", "蝦", "蟹", "海鮮"),
     "米": ("米",),
+    "穀物": ("穀物", "穀類"),  # 濕糧成分只寫「穀物」，沒寫是哪一種
 }
 
 
@@ -107,8 +108,10 @@ def allergen_hits(product_allergens: list[str], pet_allergies: list[str]) -> lis
     hits = []
     for pa in product_allergens:
         pa_ = pa.strip()
-        # 商品標的可能是分類名稱（家禽），也可能是食材（雞），兩種都對應到分類再比
-        if pa_ and (pa_ in groups or allergen_groups(pa_) & groups
+        # 商品標的可能是分類名稱（家禽），也可能是食材（雞）。食材要先對應到分類再比；
+        # 分類名稱直接比，否則只標「穀物」的濕糧會被當成確定含小麥
+        pa_groups = {pa_} if pa_ in ALLERGEN_GROUPS else allergen_groups(pa_)
+        if pa_ and (pa_groups & groups
                     or any(pa_ in b or b in pa_ for b in unknown)):
             hits.append(pa)
     return hits
@@ -125,7 +128,7 @@ def product_allergy_problems(product: "Product", pet_allergies: list[str],
     return problems
 
 
-UNCERTAIN_ALLERGEN_NOTE = "成分只標示「肉及相關產品」等，無法確認是否含有飼主填的過敏原，購買前請先向廠商或獸醫確認成分。"
+UNCERTAIN_ALLERGEN_NOTE = "成分有未標明來源的項目（例如「肉及相關產品」「動物脂肪」「穀物」），無法確認是否含有飼主填的過敏原，購買前請先向廠商或獸醫確認成分。"
 
 
 def uncertain_allergen_note(product: "Product", pet_allergies: list[str]) -> str | None:

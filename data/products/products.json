@@ -19,7 +19,8 @@
    "礦物質"
   ],
   "allergens": [
-   "乳製品"
+   "乳製品",
+   "穀物"
   ],
   "allergens_uncertain": true,
   "allergens_verified": false,
@@ -79,7 +80,9 @@
    "蔬菜纖維",
    "植物蛋白萃取"
   ],
-  "allergens": [],
+  "allergens": [
+   "穀物"
+  ],
   "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "S33W 腸胃保健貓主食濕糧，專為胃腸敏感的成貓設計，多種維生素與膳食纖維配方，維持軟硬適中的理想糞便品質、腸道菌叢平衡",
@@ -106,7 +109,9 @@
    "礦物質",
    "油脂"
   ],
-  "allergens": [],
+  "allergens": [
+   "穀物"
+  ],
   "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "IN+7W 室內熟齡貓主食濕糧，專為7歲以上室內及絕育貓設計，不規則塊狀飼料提升適口性，有效支持泌尿、消化及腎臟健康，幫",
@@ -133,7 +138,9 @@
    "礦物質",
    "油脂"
   ],
-  "allergens": [],
+  "allergens": [
+   "穀物"
+  ],
   "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "室內貓主食濕糧，為活動量低的室內成貓/絕育貓量身打造營養配方，協助維持泌尿道與消化系統健康，採用不規則塊狀提升適口性。能",
@@ -166,7 +173,7 @@
    "玉米",
    "米"
   ],
-  "allergens_uncertain": false,
+  "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "法國皇家專為幼貓成長階段設計，包含維他命C、維他命E及DHA，助於骨骼、消化系統與免疫力的健康發展。法國皇家以科學研究寵",
   "url": "https://www.royalcanin.com/tw/cats/products/retail-products/kitten-2522"
@@ -196,7 +203,7 @@
    "玉米",
    "米"
   ],
-  "allergens_uncertain": false,
+  "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "離乳貓、母貓專用乾飼料，支持貓咪健康成長、免疫力發展及大腦發育。添加獨特營養成分維生素E、維生素C及DHA，適合母貓與幼",
   "url": "https://www.royalcanin.com/tw/cats/products/retail-products/mother-&-babycat-2544"
@@ -219,7 +226,8 @@
    "蔬菜纖維"
   ],
   "allergens": [
-   "乳製品"
+   "乳製品",
+   "穀物"
   ],
   "allergens_uncertain": true,
   "allergens_verified": false,
@@ -277,7 +285,9 @@
    "植物性衍生物",
    "油脂"
   ],
-  "allergens": [],
+  "allergens": [
+   "穀物"
+  ],
   "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "專為老貓設計高適口性肉塊與肉汁，老貓健康7大銀養 HealthyAge7™ Complex精準營養配方，從7個方面支",
@@ -307,8 +317,7 @@
    "魚",
    "小麥",
    "大豆",
-   "玉米",
-   "米"
+   "玉米"
   ],
   "allergens_uncertain": true,
   "allergens_verified": false,
@@ -340,8 +349,7 @@
    "魚",
    "小麥",
    "大豆",
-   "玉米",
-   "米"
+   "玉米"
   ],
   "allergens_uncertain": true,
   "allergens_verified": false,
@@ -367,7 +375,9 @@
    "礦物質",
    "蔬菜"
   ],
-  "allergens": [],
+  "allergens": [
+   "穀物"
+  ],
   "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "",
@@ -392,7 +402,9 @@
    "蔬菜類相關產品",
    "礦物質"
   ],
-  "allergens": [],
+  "allergens": [
+   "穀物"
+  ],
   "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "",
@@ -417,7 +429,9 @@
    "蔬菜",
    "礦物質"
   ],
-  "allergens": [],
+  "allergens": [
+   "穀物"
+  ],
   "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "專為老貓設計高適口性綿密蓬鬆口感，老貓健康7大銀養 HealthyAge7™ Complex精準營養配方，從7個方面支",
@@ -442,7 +456,9 @@
    "礦物質",
    "蔬菜"
   ],
-  "allergens": [],
+  "allergens": [
+   "穀物"
+  ],
   "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "",
@@ -472,8 +488,7 @@
    "魚",
    "小麥",
    "大豆",
-   "玉米",
-   "米"
+   "玉米"
   ],
   "allergens_uncertain": true,
   "allergens_verified": false,
@@ -502,7 +517,8 @@
   "allergens": [
    "家禽",
    "魚",
-   "豬"
+   "豬",
+   "穀物"
   ],
   "allergens_uncertain": true,
   "allergens_verified": false,
@@ -528,7 +544,9 @@
    "蔬菜類相關產品",
    "礦物質"
   ],
-  "allergens": [],
+  "allergens": [
+   "穀物"
+  ],
   "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "",
@@ -554,7 +572,8 @@
    "油脂"
   ],
   "allergens": [
-   "魚"
+   "魚",
+   "穀物"
   ],
   "allergens_uncertain": true,
   "allergens_verified": false,
@@ -588,7 +607,7 @@
    "玉米",
    "米"
   ],
-  "allergens_uncertain": false,
+  "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "IH34 有效化毛成貓專用乾糧，專為有毛球問題的成貓設計，精準均衡的營養配方，隨糞便排出貓咪每天吞下的毛髮，避免累積在腸",
   "url": "https://www.royalcanin.com/tw/cats/products/retail-products/hairball-care-2534"
@@ -620,7 +639,7 @@
    "玉米",
    "米"
   ],
-  "allergens_uncertain": false,
+  "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "HS33 亮毛護膚成貓專用乾糧，適用於1歲以上成貓，採用優質蛋白質與胺基酸，富含Omega6及Omega3，維持貓咪的皮",
   "url": "https://www.royalcanin.com/tw/cats/products/retail-products/hair-and-skin-care-2526"
@@ -644,7 +663,9 @@
    "礦物質",
    "酵母"
   ],
-  "allergens": [],
+  "allergens": [
+   "穀物"
+  ],
   "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "S37W 絕育貓主食濕糧，專為1歲以上絕育成貓設計，含左旋肉鹼，有助維持理想體重，均衡礦物質配方支持泌尿系統健康。結合高",
@@ -677,7 +698,7 @@
    "玉米",
    "米"
   ],
-  "allergens_uncertain": false,
+  "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "泌尿道保健貓乾糧，經皇家研發中心數據證實，連續餵食10天，有助於成貓維持泌尿道健康，搭配均衡營養與精準礦物質控制，有助維",
   "url": "https://www.royalcanin.com/tw/cats/products/retail-products/urinary-care-1800"
@@ -703,7 +724,9 @@
    "礦物質",
    "酵母"
   ],
-  "allergens": [],
+  "allergens": [
+   "穀物"
+  ],
   "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "專為7歲以上熟齡貓設計，維持愛貓理想體態與泌尿道健康，專屬抗氧化配方，維持熟齡貓活力與裡想體態，精準磷含量，維持愛貓腎臟",
@@ -729,7 +752,8 @@
    "礦物質"
   ],
   "allergens": [
-   "魚"
+   "魚",
+   "穀物"
   ],
   "allergens_uncertain": true,
   "allergens_verified": false,
@@ -786,7 +810,9 @@
    "礦物質",
    "植物蛋白萃取"
   ],
-  "allergens": [],
+  "allergens": [
+   "穀物"
+  ],
   "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "體重控制貓主食濕糧，專為1歲以上控制體重需求成貓設計，添加左旋肉鹼，幫助脂肪代謝，精準維生素、礦物質比例，適當的蛋白質含",
@@ -819,7 +845,7 @@
    "玉米",
    "米"
   ],
-  "allergens_uncertain": false,
+  "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "體重控制貓飼料，針對1歲以上需體重控制的成貓設計，使用精準均衡的營養配方以協助貓咪保持健康體態，添加左旋肉鹼，有助於愛貓",
   "url": "https://www.royalcanin.com/tw/cats/products/retail-products/light-weight-care-2524"
@@ -881,7 +907,7 @@
    "玉米",
    "米"
   ],
-  "allergens_uncertain": false,
+  "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "O30 潔牙保健成貓專用乾糧，獨特顆粒形狀與質地，達到類似刷牙效果，幫助管理牙菌斑和牙垢堆積。富含活性護齒成分",
   "url": "https://www.royalcanin.com/tw/cats/products/retail-products/oral-care-2532"
@@ -905,7 +931,9 @@
    "蔬菜纖維",
    "酵母"
   ],
-  "allergens": [],
+  "allergens": [
+   "穀物"
+  ],
   "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "泌尿道保健貓主食濕糧，專為成貓設計，濕食幫助愛貓提高水分攝取，維持愛貓尿液健康pH值，保持泌尿系統健康。均衡精準的營養配",
@@ -932,7 +960,8 @@
    "礦物質"
   ],
   "allergens": [
-   "魚"
+   "魚",
+   "穀物"
   ],
   "allergens_uncertain": true,
   "allergens_verified": false,
@@ -996,8 +1025,7 @@
    "魚",
    "小麥",
    "大豆",
-   "玉米",
-   "米"
+   "玉米"
   ],
   "allergens_uncertain": true,
   "allergens_verified": false,
@@ -1059,8 +1087,7 @@
    "小麥",
    "大豆",
    "玉米",
-   "甲殼類",
-   "米"
+   "甲殼類"
   ],
   "allergens_uncertain": true,
   "allergens_verified": false,
@@ -1124,7 +1151,7 @@
    "玉米",
    "米"
   ],
-  "allergens_uncertain": false,
+  "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "MNINP 小型室內幼犬專用乾糧，針對小型室內幼犬需求設計，富含易消化成分與適量能量，另有益生元支持幼犬消化健康，建議搭",
   "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/puppy-indoor---mini-2433"
@@ -1187,7 +1214,7 @@
    "玉米",
    "米"
   ],
-  "allergens_uncertain": false,
+  "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "中型幼犬乾糧，適合成犬體重11-25公斤的中型幼犬，幫助維護幼犬免疫力、支持骨骼發展及腸道健康。結合優質蛋白質、維生素與",
   "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/puppy---medium-3003"
@@ -1219,7 +1246,7 @@
    "玉米",
    "米"
   ],
-  "allergens_uncertain": false,
+  "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "大型幼犬乾糧，適合成犬體重26-44公斤的大型幼犬，提供豐富易消化的蛋白質及均衡營養，有助維持免疫系統、支持骨骼和肌肉健",
   "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/puppy---maxi-3006"
@@ -1249,7 +1276,7 @@
    "玉米",
    "米"
   ],
-  "allergens_uncertain": false,
+  "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "小型離乳犬與母犬乾糧，適合成犬體重10公斤以下的小型幼犬，專為哺乳期母犬和幼犬設計，提供豐富營養支持免疫系統、腸道健康。",
   "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/starter-mother-&-babydog---mini-2990"
@@ -1274,7 +1301,8 @@
    "油脂"
   ],
   "allergens": [
-   "乳製品"
+   "乳製品",
+   "穀物"
   ],
   "allergens_uncertain": true,
   "allergens_verified": false,
@@ -1306,7 +1334,7 @@
    "玉米",
    "米"
   ],
-  "allergens_uncertain": false,
+  "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "迷你幼犬乾糧，適合成犬體重4公斤以下的迷你幼犬，專為超小型幼犬設計，訂製的三角形飼料顆粒方便泡軟食用，助於幼犬轉換固體食",
   "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/puppy---x-small-1002"
@@ -1328,7 +1356,9 @@
    "蔬菜纖維",
    "礦物質"
   ],
-  "allergens": [],
+  "allergens": [
+   "穀物"
+  ],
   "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "MNPW 小型幼犬主食濕糧，專為小型犬幼犬打造，富含高品質蛋白與必需脂肪酸，支持幼犬的大腦發育，額外添加維生素E與C，維",
@@ -1359,7 +1389,7 @@
    "玉米",
    "米"
   ],
-  "allergens_uncertain": false,
+  "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "小型幼犬乾糧，適合成犬體重10公斤以下的小型幼犬，為幼犬提供均衡營養，維護免疫系統、促進腸道健康、支持大腦發育，有助幼犬",
   "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/puppy---mini-3000"
@@ -1389,7 +1419,7 @@
    "玉米",
    "米"
   ],
-  "allergens_uncertain": false,
+  "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "顆粒大小合宜：適合鼓勵咀嚼。",
   "url": "https://www.royalcanin.com/tw/dogs/products/retail-products/maxi-adult-3007"
@@ -1572,8 +1602,7 @@
    "魚",
    "小麥",
    "大豆",
-   "玉米",
-   "米"
+   "玉米"
   ],
   "allergens_uncertain": false,
   "allergens_verified": false,
@@ -1599,7 +1628,9 @@
    "油脂",
    "蔬菜纖維"
   ],
-  "allergens": [],
+  "allergens": [
+   "穀物"
+  ],
   "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "MN+12W 小型老犬主食濕糧，專為8歲以上、體重10公斤以下的犬隻設計，含適宜卡路里滿足能量需求，均衡營養維持骨骼健康",
@@ -1782,7 +1813,9 @@
    "蔬菜纖維",
    "礦物質"
   ],
-  "allergens": [],
+  "allergens": [
+   "穀物"
+  ],
   "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "",
@@ -1807,7 +1840,9 @@
    "油及脂肪",
    "礦物質"
   ],
-  "allergens": [],
+  "allergens": [
+   "穀物"
+  ],
   "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "DMW 皮膚保健犬主食濕糧，優質蛋白質與Omega-3、Omega-6，幫助維持皮毛健康並支持皮膚屏障。濕糧質地易於咀嚼",
@@ -1831,7 +1866,9 @@
    "蔬菜纖維",
    "礦物質"
   ],
-  "allergens": [],
+  "allergens": [
+   "穀物"
+  ],
   "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "DGW 腸胃保健犬主食濕糧，精準均衡營養配方，專為腸胃敏感犬設計，維護愛犬的消化道機能，維持理想的糞便狀態。亦可搭配腸胃",
@@ -1855,7 +1892,9 @@
    "蔬菜纖維",
    "礦物質"
   ],
-  "allergens": [],
+  "allergens": [
+   "穀物"
+  ],
   "allergens_uncertain": true,
   "allergens_verified": false,
   "summary": "",
