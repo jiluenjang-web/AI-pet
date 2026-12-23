@@ -20,7 +20,7 @@ def test_offline_pipeline_cat_and_dog():
     pipe, notes = backend.build_pipeline({}, offline=True)
     assert "離線" in notes["LLM"]
     src = FileSource(VIEWER.parent / "data" / "pets")
-    for pid in src.list_ids():
+    for pid in ("sample-cat-001", "sample-dog-001"):
         out = pipe.run(load_profile(src, pid))
         assert out["status"] == "ok", out
         assert out["debug"]["guard_errors"] == []       # 離線結果也要過 OutputGuard
@@ -69,3 +69,15 @@ def test_app_red_flag_case(tmp_path, monkeypatch):
     pipe, _ = backend.build_pipeline({}, offline=True)
     out = pipe.run(pet)
     assert out["status"] == "referral"
+
+
+def test_app_shows_referral_for_litter_box_sample():
+    """問卷代碼觸發的紅旗：頁面顯示就醫提醒，不出現商品。"""
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(str(VIEWER / "app.py"), default_timeout=30).run()
+    at.selectbox[0].select("sample-cat-referral").run()
+    at.button[0].click().run()
+    assert not at.exception
+    assert any("就醫" in e.value for e in at.error)
+    assert any("貓砂盆" in m.value for m in at.markdown)
+    assert "推薦商品" not in [s.value for s in at.subheader]

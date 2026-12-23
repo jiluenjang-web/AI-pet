@@ -24,6 +24,7 @@ FIELD_MAP: dict[str, str] = {
     "owner_report.notes": "owner_report.notes",
     "observations.tongue": "observations.tongue",
     "observations.eyes": "observations.eyes",
+    "intake": "intake",
 }
 
 _SPECIES_ALIASES = {
