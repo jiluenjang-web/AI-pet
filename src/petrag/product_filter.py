@@ -1,6 +1,6 @@
 """ProductFilter：用程式規則篩商品表 C（流程圖 ④）。
 
-1. 物種不符、life_stage 不符、allergens 和飼主的過敏原有交集 → 排除
+1. 物種不符、life_stage 不符、未達商品名稱標示的歲數、allergens 和飼主的過敏原有交集 → 排除
 2. 剩下的依 QueryPlan.needs 重疊數排序，取前 limit 個
 
 商品表只有幾十個，整張讀進記憶體即可，不用資料庫。
@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import NotRequired, TypedDict
 
@@ -90,6 +91,18 @@ def life_stage(species: str, age_years: float | None,
     return "puppy" if age_years < puppy_until else "adult" if age_years < senior_from else "senior"
 
 
+_NAME_AGE = re.compile(r"(\d+)\s*\+?\s*歲")
+
+
+def min_age_years(product: "Product") -> int | None:
+    """商品名稱標示的最低歲數，例如「老貓11+歲主食罐」→ 11；沒標就 None。
+
+    life_stage 的 senior 從 7 歲（貓）起算，但 11+、15+ 的老貓糧不適合剛滿 7 歲的貓。
+    """
+    m = _NAME_AGE.search(product["name"])
+    return int(m.group(1)) if m else None
+
+
 def allergen_hits(product_allergens: list[str], pet_allergies: list[str]) -> list[str]:
     """回傳商品裡命中飼主過敏原的項目。
 
@@ -169,6 +182,10 @@ class ProductFilter:
             if p["species"] != species:
                 continue
             if stage is not None and stage not in p["life_stage"]:
+                continue
+            min_age = min_age_years(p)
+            if min_age is not None and pet.get("age_years") is not None \
+                    and pet["age_years"] < min_age:
                 continue
             # 幼犬看不出成犬體型，不篩體型；沒標體型的商品（例如通用濕糧）都可以
             if size is not None and p.get("size") and p["size"] != size:
