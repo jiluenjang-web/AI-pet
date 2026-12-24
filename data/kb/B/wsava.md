@@ -1,6 +1,6 @@
 ---
 code: wsava
-source: WSAVA Global Nutrition Committee, Global Nutrition Toolkit（2021 更新）：Guidelines on Selecting Pet Foods；Raw Meat-Based Diets for Pets（繁中摘要）
+source: 'WSAVA Global Nutrition Committee：Nutritional Assessment Guidelines（2011）；Global Nutrition Toolkit（2021 更新）的 Guidelines on Selecting Pet Foods、Raw Meat-Based Diets for Pets（繁中摘要）'
 url: https://wsava.org/global-guidelines/global-nutrition-guidelines/
 license: 免費公開的指引；本檔為自行改寫的摘要
 species: [dog, cat]
@@ -30,3 +30,13 @@ WSAVA 營養委員會整理的生肉飲食風險：
 - 自製的生食或熟食常有營養過多或不足的問題，對幼犬幼貓傷害最大，可能造成骨骼問題和骨折。
 
 寵物如果吃生肉飲食，應該讓獸醫師知道。
+
+## 一般營養 > 營養評估與需要多注意的情況
+<!-- id: 003 | topics: 營養需求 -->
+WSAVA 建議把營養評估當成體溫、脈搏、呼吸、疼痛之後的「第五項生命徵象」，每次看診都做。先做快速篩檢，出現下列任一情況，就要做更完整的營養評估：
+
+- 病史：有嘔吐、腹瀉、噁心、脹氣、便秘等腸胃問題；有疾病或正在吃藥、保健品；吃生食、自製、素食或不常見的飲食；零食和人吃的食物超過每天熱量的 10%；居住環境不適當。
+- 身體檢查：9 分制體態評分低於 4 或高於 5；有肌肉流失；體重無故改變；牙齒問題；皮膚或毛髮狀況差。
+- 需要多留意但不一定要完整評估：活動量很低或很高、多寵家庭、懷孕或哺乳、未滿 1 歲或超過 7 歲。
+
+大多數寵物的理想體態是 9 分制的 4–5 分，飼主常會覺得這樣「太瘦」。體態評分和肌肉評分是分開的：過重的動物也可能有肌肉流失。換食物時盡量用 7–10 天漸進轉換。
