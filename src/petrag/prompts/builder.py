@@ -33,8 +33,8 @@ SYSTEM_MARK = "<!-- system -->"
 USER_MARK = "<!-- user -->"
 _VAR = re.compile(r"\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}")
 
-# 放進 prompt 的商品欄位（規格：只放名稱、needs、主要成分、熱量、summary）
-PRODUCT_PROMPT_FIELDS = ("product_id", "name", "needs", "main_ingredients",
+# 放進 prompt 的商品欄位（規格：只放名稱、needs、needs_minor、主要成分、熱量、summary）
+PRODUCT_PROMPT_FIELDS = ("product_id", "name", "needs", "needs_minor", "main_ingredients",
                          "kcal_per_100g", "summary")
 
 SCHEMAS: dict[str, dict] = {"plan": QUERY_PLAN_SCHEMA, "generate": RESULT_SCHEMA}

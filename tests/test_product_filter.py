@@ -115,6 +115,7 @@ def test_real_products_shape(real):
         assert p["product_id"].startswith(("RC-C-", "RC-D-"))
         assert p["life_stage"] and set(p["life_stage"]) <= {"kitten", "puppy", "adult", "senior"}
         assert set(p["needs"]) <= needs, p["name"]
+        assert set(p["needs_minor"]) <= needs - set(p["needs"]), p["name"]
         assert p["url"].startswith("https://www.royalcanin.com/tw/")
         assert p["allergens_verified"] is True  # 2026-12-23 Alan 確認
 
@@ -184,3 +185,72 @@ def test_real_filter_respects_age_on_label(real):
     assert ages[7] and ages[7] <= {None, 7}
     assert 11 in ages[11] and 15 not in ages[11]
     assert 15 in ages[15]
+
+
+# ---------- 需求標籤核對（2026-12-25，對照官網） ----------
+
+def ids_with(products, need, key="needs"):
+    return {p["product_id"] for p in products if need in p[key]}
+
+
+def test_real_products_needs_review(real):
+    by_id = {p["product_id"]: p for p in real}
+    # 化毛糧不是皮膚毛髮保健
+    assert ids_with(real, "化毛") == {"RC-C-2534", "RC-C-4158"}
+    assert not ids_with(real, "化毛") & ids_with(real, "皮膚毛髮")
+    assert ids_with(real, "牙齒") == {"RC-C-2532"}
+    assert ids_with(real, "泌尿道") == {"RC-C-1800", "RC-C-4157", "RC-D-1183", "RC-D-1261"}
+    # 官網沒有提到體重控制，之前是名稱有「室內」「絕育」被規則誤標
+    for pid in ("RC-D-2435", "RC-C-1305", "RC-C-1278", "RC-C-2565"):
+        assert "體重控制" not in by_id[pid]["needs"] + by_id[pid]["needs_minor"]
+    # 一般幼年成長配方不主打腸胃
+    for p in real:
+        if not {"adult", "senior"} & set(p["life_stage"]):
+            assert p["needs"] == [], p["name"]
+    # 大型犬糧官網有寫關節保健
+    assert {"RC-D-3007", "RC-D-2454", "RC-D-3008"} <= ids_with(real, "關節", "needs_minor")
+
+
+def test_real_products_max_age(real):
+    capped = {p["product_id"]: p["max_age_years"] for p in real if p["max_age_years"]}
+    assert len(capped) == 29
+    assert {k: v for k, v in capped.items() if v != 12} == {
+        "RC-D-2442": 10, "RC-D-3016": 10, "RC-D-3055": 8}
+    for p in real:
+        assert (p["max_age_years"] is not None) == (p["life_stage"] == ["adult", "senior"])
+
+
+def test_needs_score_primary_before_minor():
+    from petrag.product_filter import needs_score
+    p = {"needs": ["泌尿道"], "needs_minor": ["體重控制"]}
+    assert needs_score(p, {"泌尿道"}) == 2
+    assert needs_score(p, {"體重控制"}) == 1
+    assert needs_score(p, {"泌尿道", "體重控制"}) == 3
+    assert needs_score({"needs": ["泌尿道"]}, {"高齡"}) == 0
+
+
+def test_real_filter_urinary_food_first(real):
+    """很多貓糧都附帶泌尿保健，專用糧還是要排最前面。"""
+    for age in (3, 9):
+        got = ProductFilter(real).filter(profile("cat", age), needs=["泌尿道"])
+        assert [p["product_id"] for p in got[:2]] == ["RC-C-1800", "RC-C-4157"]
+
+
+@pytest.mark.parametrize("need", ["腸胃敏感", "體重控制", "泌尿道", "皮膚毛髮"])
+@pytest.mark.parametrize("species, age, weight", [
+    ("cat", 9, 4), ("dog", 10, 6), ("dog", 8, 18), ("dog", 8, 30)])
+def test_real_filter_seniors_get_care_food(real, species, age, weight, need):
+    got = ProductFilter(real).filter(profile(species, age, weight=weight), needs=[need])
+    assert need in got[0]["needs"]
+
+
+def test_real_filter_respects_max_age(real):
+    pf = ProductFilter(real)
+    def ids(age):
+        return {p["product_id"] for p in pf.filter(profile("cat", age), needs=[], limit=99)}
+    assert "RC-C-1800" in ids(12)
+    assert "RC-C-1800" not in ids(13)
+    # 只知道是熟齡、不知道歲數時，用熟齡起點判斷
+    unknown = {"pet": {"species": "cat", "age_years": None, "age_group": "senior"},
+               "owner_report": {}}
+    assert "RC-C-1800" in {p["product_id"] for p in pf.filter(unknown, needs=[], limit=99)}

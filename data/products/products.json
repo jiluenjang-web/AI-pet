@@ -6,11 +6,11 @@
   "life_stage": [
    "kitten"
   ],
+  "max_age_years": null,
   "size": null,
   "form": "濕糧",
-  "needs": [
-   "腸胃敏感"
-  ],
+  "needs": [],
+  "needs_minor": [],
   "main_ingredients": [
    "肉及相關產品",
    "植物蛋白萃取物",
@@ -34,11 +34,16 @@
   "life_stage": [
    "senior"
   ],
+  "max_age_years": null,
   "size": null,
   "form": "乾糧",
   "needs": [
    "體重控制",
    "高齡"
+  ],
+  "needs_minor": [
+   "腸胃敏感",
+   "泌尿道"
   ],
   "main_ingredients": [
    "玉米",
@@ -66,12 +71,17 @@
   "name": "S33W 腸胃保健貓主食濕糧",
   "species": "cat",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": null,
   "form": "濕糧",
   "needs": [
    "腸胃敏感"
+  ],
+  "needs_minor": [
+   "泌尿道"
   ],
   "main_ingredients": [
    "肉及相關產品",
@@ -95,12 +105,15 @@
   "life_stage": [
    "senior"
   ],
+  "max_age_years": null,
   "size": null,
   "form": "濕糧",
   "needs": [
-   "體重控制",
-   "泌尿道",
    "高齡"
+  ],
+  "needs_minor": [
+   "腸胃敏感",
+   "泌尿道"
   ],
   "main_ingredients": [
    "肉及相關產品",
@@ -124,11 +137,12 @@
   "life_stage": [
    "adult"
   ],
+  "max_age_years": null,
   "size": null,
   "form": "濕糧",
-  "needs": [
+  "needs": [],
+  "needs_minor": [
    "腸胃敏感",
-   "體重控制",
    "泌尿道"
   ],
   "main_ingredients": [
@@ -153,9 +167,11 @@
   "life_stage": [
    "kitten"
   ],
+  "max_age_years": null,
   "size": null,
   "form": "乾糧",
-  "needs": [
+  "needs": [],
+  "needs_minor": [
    "腸胃敏感"
   ],
   "main_ingredients": [
@@ -185,9 +201,11 @@
   "life_stage": [
    "kitten"
   ],
+  "max_age_years": null,
   "size": null,
   "form": "乾糧",
   "needs": [],
+  "needs_minor": [],
   "main_ingredients": [
    "脫水禽肉蛋白",
    "動物脂肪",
@@ -215,9 +233,11 @@
   "life_stage": [
    "kitten"
   ],
+  "max_age_years": null,
   "size": null,
   "form": "濕糧",
   "needs": [],
+  "needs_minor": [],
   "main_ingredients": [
    "肉及相關產品",
    "油脂",
@@ -239,12 +259,17 @@
   "name": "S33 腸胃敏感成貓專用乾糧",
   "species": "cat",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": null,
   "form": "乾糧",
   "needs": [
    "腸胃敏感"
+  ],
+  "needs_minor": [
+   "泌尿道"
   ],
   "main_ingredients": [
    "脫水家禽蛋白",
@@ -273,10 +298,17 @@
   "life_stage": [
    "senior"
   ],
+  "max_age_years": null,
   "size": null,
   "form": "濕糧",
   "needs": [
    "高齡"
+  ],
+  "needs_minor": [
+   "腸胃敏感",
+   "皮膚毛髮",
+   "關節",
+   "挑嘴"
   ],
   "main_ingredients": [
    "肉及其相關產品",
@@ -300,10 +332,17 @@
   "life_stage": [
    "senior"
   ],
+  "max_age_years": null,
   "size": null,
   "form": "乾糧",
   "needs": [
    "高齡"
+  ],
+  "needs_minor": [
+   "腸胃敏感",
+   "皮膚毛髮",
+   "關節",
+   "挑嘴"
   ],
   "main_ingredients": [
    "玉米",
@@ -331,11 +370,17 @@
   "life_stage": [
    "senior"
   ],
+  "max_age_years": null,
   "size": null,
   "form": "乾糧",
   "needs": [
-   "體重控制",
    "高齡"
+  ],
+  "needs_minor": [
+   "腸胃敏感",
+   "皮膚毛髮",
+   "關節",
+   "挑嘴"
   ],
   "main_ingredients": [
    "小麥",
@@ -361,13 +406,16 @@
   "name": "AIRLIFT 腸胃保健成貓主食罐",
   "species": "cat",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": null,
   "form": "濕糧",
   "needs": [
    "腸胃敏感"
   ],
+  "needs_minor": [],
   "main_ingredients": [
    "肉及其相關產品",
    "穀類",
@@ -388,13 +436,16 @@
   "name": "AIRLIFT 體重控制成貓主食罐",
   "species": "cat",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": null,
   "form": "濕糧",
   "needs": [
    "體重控制"
   ],
+  "needs_minor": [],
   "main_ingredients": [
    "肉及其相關產品",
    "穀類",
@@ -417,10 +468,17 @@
   "life_stage": [
    "senior"
   ],
+  "max_age_years": null,
   "size": null,
   "form": "濕糧",
   "needs": [
    "高齡"
+  ],
+  "needs_minor": [
+   "腸胃敏感",
+   "皮膚毛髮",
+   "關節",
+   "挑嘴"
   ],
   "main_ingredients": [
    "肉及其相關產品",
@@ -444,10 +502,17 @@
   "life_stage": [
    "senior"
   ],
+  "max_age_years": null,
   "size": null,
   "form": "濕糧",
   "needs": [
    "高齡"
+  ],
+  "needs_minor": [
+   "腸胃敏感",
+   "皮膚毛髮",
+   "關節",
+   "挑嘴"
   ],
   "main_ingredients": [
    "肉及其相關產品",
@@ -471,10 +536,17 @@
   "life_stage": [
    "senior"
   ],
+  "max_age_years": null,
   "size": null,
   "form": "乾糧",
   "needs": [
    "高齡"
+  ],
+  "needs_minor": [
+   "腸胃敏感",
+   "皮膚毛髮",
+   "關節",
+   "挑嘴"
   ],
   "main_ingredients": [
    "小麥",
@@ -502,10 +574,17 @@
   "life_stage": [
    "senior"
   ],
+  "max_age_years": null,
   "size": null,
   "form": "濕糧",
   "needs": [
    "高齡"
+  ],
+  "needs_minor": [
+   "腸胃敏感",
+   "皮膚毛髮",
+   "關節",
+   "挑嘴"
   ],
   "main_ingredients": [
    "肉及其相關產品(豬肉、家禽)",
@@ -530,13 +609,16 @@
   "name": "AIRLIFT 貪嘴成貓主食罐",
   "species": "cat",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": null,
   "form": "濕糧",
   "needs": [
    "體重控制"
   ],
+  "needs_minor": [],
   "main_ingredients": [
    "肉及其相關產品",
    "穀類",
@@ -557,12 +639,17 @@
   "name": "HS33W 亮毛貓主食濕糧",
   "species": "cat",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": null,
   "form": "濕糧",
   "needs": [
    "皮膚毛髮"
+  ],
+  "needs_minor": [
+   "泌尿道"
   ],
   "main_ingredients": [
    "肉及相關產品",
@@ -585,12 +672,17 @@
   "name": "IH34 有效化毛成貓專用乾糧",
   "species": "cat",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": null,
   "form": "乾糧",
   "needs": [
-   "皮膚毛髮"
+   "化毛"
+  ],
+  "needs_minor": [
+   "腸胃敏感"
   ],
   "main_ingredients": [
    "脫水禽肉蛋白",
@@ -617,13 +709,16 @@
   "name": "HS33 亮毛護膚成貓專用乾糧",
   "species": "cat",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": null,
   "form": "乾糧",
   "needs": [
    "皮膚毛髮"
   ],
+  "needs_minor": [],
   "main_ingredients": [
    "脫水禽肉蛋白",
    "動物脂肪",
@@ -651,10 +746,14 @@
   "life_stage": [
    "adult"
   ],
+  "max_age_years": null,
   "size": null,
   "form": "濕糧",
   "needs": [
    "體重控制"
+  ],
+  "needs_minor": [
+   "泌尿道"
   ],
   "main_ingredients": [
    "肉及相關產品",
@@ -676,13 +775,16 @@
   "name": "UC33 泌尿道保健成貓專用乾糧",
   "species": "cat",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": null,
   "form": "乾糧",
   "needs": [
    "泌尿道"
   ],
+  "needs_minor": [],
   "main_ingredients": [
    "玉米",
    "小麥麩質",
@@ -710,12 +812,15 @@
   "life_stage": [
    "senior"
   ],
+  "max_age_years": null,
   "size": null,
   "form": "濕糧",
   "needs": [
    "體重控制",
-   "泌尿道",
    "高齡"
+  ],
+  "needs_minor": [
+   "泌尿道"
   ],
   "main_ingredients": [
    "肉及相關產品",
@@ -739,10 +844,14 @@
   "life_stage": [
    "adult"
   ],
+  "max_age_years": null,
   "size": null,
   "form": "濕糧",
   "needs": [
    "體重控制"
+  ],
+  "needs_minor": [
+   "泌尿道"
   ],
   "main_ingredients": [
    "肉及相關產品",
@@ -765,12 +874,18 @@
   "name": "E35 挑嘴成貓絕佳口感乾糧",
   "species": "cat",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": null,
   "form": "乾糧",
   "needs": [
    "挑嘴"
+  ],
+  "needs_minor": [
+   "體重控制",
+   "泌尿道"
   ],
   "main_ingredients": [
    "玉米",
@@ -796,13 +911,16 @@
   "name": "L40W 體重控制貓主食濕糧",
   "species": "cat",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": null,
   "form": "濕糧",
   "needs": [
    "體重控制"
   ],
+  "needs_minor": [],
   "main_ingredients": [
    "肉及相關產品",
    "穀物",
@@ -823,13 +941,16 @@
   "name": "L40 體重控制成貓專用乾糧",
   "species": "cat",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": null,
   "form": "乾糧",
   "needs": [
    "體重控制"
   ],
+  "needs_minor": [],
   "main_ingredients": [
    "脫水禽肉蛋白",
    "蔬菜纖維",
@@ -857,10 +978,14 @@
   "life_stage": [
    "adult"
   ],
+  "max_age_years": null,
   "size": null,
   "form": "乾糧",
   "needs": [
    "體重控制"
+  ],
+  "needs_minor": [
+   "泌尿道"
   ],
   "main_ingredients": [
    "脫水禽肉蛋白",
@@ -887,11 +1012,18 @@
   "name": "O30 潔牙保健成貓專用乾糧",
   "species": "cat",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": null,
   "form": "乾糧",
-  "needs": [],
+  "needs": [
+   "牙齒"
+  ],
+  "needs_minor": [
+   "泌尿道"
+  ],
   "main_ingredients": [
    "脫水禽肉蛋白",
    "米",
@@ -917,12 +1049,17 @@
   "name": "UC33W 泌尿道保健貓主食濕糧",
   "species": "cat",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": null,
   "form": "濕糧",
   "needs": [
    "泌尿道"
+  ],
+  "needs_minor": [
+   "體重控制"
   ],
   "main_ingredients": [
    "肉及相關產品",
@@ -944,13 +1081,18 @@
   "name": "IH34W 有效化毛貓主食濕糧",
   "species": "cat",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": null,
   "form": "濕糧",
   "needs": [
+   "化毛"
+  ],
+  "needs_minor": [
    "腸胃敏感",
-   "皮膚毛髮"
+   "體重控制"
   ],
   "main_ingredients": [
    "肉及相關產品",
@@ -973,13 +1115,18 @@
   "name": "F32 理想體態成貓專用乾糧",
   "species": "cat",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": null,
   "form": "乾糧",
   "needs": [
-   "體重控制",
-   "泌尿道"
+   "體重控制"
+  ],
+  "needs_minor": [
+   "泌尿道",
+   "化毛"
   ],
   "main_ingredients": [
    "脫水家禽蛋白",
@@ -1006,12 +1153,18 @@
   "name": "E33 挑嘴成貓濃郁香味乾糧",
   "species": "cat",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": null,
   "form": "乾糧",
   "needs": [
    "挑嘴"
+  ],
+  "needs_minor": [
+   "體重控制",
+   "泌尿道"
   ],
   "main_ingredients": [
    "玉米",
@@ -1039,9 +1192,16 @@
   "life_stage": [
    "adult"
   ],
+  "max_age_years": null,
   "size": null,
   "form": "乾糧",
   "needs": [],
+  "needs_minor": [
+   "腸胃敏感",
+   "體重控制",
+   "泌尿道",
+   "化毛"
+  ],
   "main_ingredients": [
    "小麥",
    "米",
@@ -1069,10 +1229,16 @@
   "life_stage": [
    "senior"
   ],
+  "max_age_years": null,
   "size": null,
   "form": "乾糧",
   "needs": [
    "高齡"
+  ],
+  "needs_minor": [
+   "腸胃敏感",
+   "體重控制",
+   "泌尿道"
   ],
   "main_ingredients": [
    "玉米",
@@ -1099,12 +1265,18 @@
   "name": "E42 挑嘴成貓營養滿分乾糧",
   "species": "cat",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": null,
   "form": "乾糧",
   "needs": [
    "挑嘴"
+  ],
+  "needs_minor": [
+   "體重控制",
+   "泌尿道"
   ],
   "main_ingredients": [
    "脫水禽肉蛋白",
@@ -1131,9 +1303,11 @@
   "life_stage": [
    "puppy"
   ],
+  "max_age_years": null,
   "size": "小型",
   "form": "乾糧",
-  "needs": [
+  "needs": [],
+  "needs_minor": [
    "腸胃敏感"
   ],
   "main_ingredients": [
@@ -1161,13 +1335,16 @@
   "name": "LWMN 體重控制小型成犬專用乾糧",
   "species": "dog",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": "小型",
   "form": "乾糧",
   "needs": [
    "體重控制"
   ],
+  "needs_minor": [],
   "main_ingredients": [
    "脫水禽肉蛋白",
    "玉米",
@@ -1196,9 +1373,13 @@
   "life_stage": [
    "puppy"
   ],
+  "max_age_years": null,
   "size": "中型",
   "form": "乾糧",
   "needs": [],
+  "needs_minor": [
+   "腸胃敏感"
+  ],
   "main_ingredients": [
    "脫水禽肉蛋白",
    "動物脂肪",
@@ -1226,9 +1407,11 @@
   "life_stage": [
    "puppy"
   ],
+  "max_age_years": null,
   "size": "大型",
   "form": "乾糧",
-  "needs": [
+  "needs": [],
+  "needs_minor": [
    "腸胃敏感"
   ],
   "main_ingredients": [
@@ -1258,9 +1441,13 @@
   "life_stage": [
    "puppy"
   ],
+  "max_age_years": null,
   "size": "小型",
   "form": "乾糧",
   "needs": [],
+  "needs_minor": [
+   "腸胃敏感"
+  ],
   "main_ingredients": [
    "米",
    "脫水禽肉蛋白",
@@ -1288,9 +1475,11 @@
   "life_stage": [
    "puppy"
   ],
+  "max_age_years": null,
   "size": null,
   "form": "濕糧",
-  "needs": [
+  "needs": [],
+  "needs_minor": [
    "腸胃敏感"
   ],
   "main_ingredients": [
@@ -1316,9 +1505,13 @@
   "life_stage": [
    "puppy"
   ],
+  "max_age_years": null,
   "size": "迷你",
   "form": "乾糧",
   "needs": [],
+  "needs_minor": [
+   "腸胃敏感"
+  ],
   "main_ingredients": [
    "脫水禽肉蛋白",
    "米",
@@ -1346,9 +1539,11 @@
   "life_stage": [
    "puppy"
   ],
+  "max_age_years": null,
   "size": "小型",
   "form": "濕糧",
   "needs": [],
+  "needs_minor": [],
   "main_ingredients": [
    "肉及相關產品",
    "油脂",
@@ -1371,9 +1566,13 @@
   "life_stage": [
    "puppy"
   ],
+  "max_age_years": null,
   "size": "小型",
   "form": "乾糧",
   "needs": [],
+  "needs_minor": [
+   "腸胃敏感"
+  ],
   "main_ingredients": [
    "脫水禽肉蛋白",
    "米",
@@ -1401,9 +1600,14 @@
   "life_stage": [
    "adult"
   ],
+  "max_age_years": null,
   "size": "大型",
   "form": "乾糧",
   "needs": [],
+  "needs_minor": [
+   "腸胃敏感",
+   "關節"
+  ],
   "main_ingredients": [
    "脫水禽肉蛋白",
    "玉米",
@@ -1431,11 +1635,15 @@
   "life_stage": [
    "senior"
   ],
+  "max_age_years": null,
   "size": "大型",
   "form": "乾糧",
   "needs": [
-   "腸胃敏感",
    "高齡"
+  ],
+  "needs_minor": [
+   "腸胃敏感",
+   "關節"
   ],
   "main_ingredients": [
    "Dehydrated poultry proteins",
@@ -1463,10 +1671,15 @@
   "life_stage": [
    "senior"
   ],
+  "max_age_years": null,
   "size": "大型",
   "form": "乾糧",
   "needs": [
    "高齡"
+  ],
+  "needs_minor": [
+   "腸胃敏感",
+   "關節"
   ],
   "main_ingredients": [
    "Dehydrated poultry proteins",
@@ -1494,9 +1707,11 @@
   "life_stage": [
    "adult"
   ],
+  "max_age_years": null,
   "size": "中型",
   "form": "乾糧",
   "needs": [],
+  "needs_minor": [],
   "main_ingredients": [
    "Dehydrated poultry proteins",
    "wheat",
@@ -1523,11 +1738,13 @@
   "life_stage": [
    "senior"
   ],
+  "max_age_years": null,
   "size": "中型",
   "form": "乾糧",
   "needs": [
    "高齡"
   ],
+  "needs_minor": [],
   "main_ingredients": [
    "Dehydrated poultry proteins",
    "wheat flour",
@@ -1555,11 +1772,13 @@
   "life_stage": [
    "senior"
   ],
+  "max_age_years": null,
   "size": "中型",
   "form": "乾糧",
   "needs": [
    "高齡"
   ],
+  "needs_minor": [],
   "main_ingredients": [
    "Dehydrated poultry proteins",
    "wheat flour",
@@ -1587,9 +1806,13 @@
   "life_stage": [
    "adult"
   ],
+  "max_age_years": null,
   "size": "小型",
   "form": "乾糧",
   "needs": [],
+  "needs_minor": [
+   "體重控制"
+  ],
   "main_ingredients": [
    "脫水禽肉蛋白",
    "小麥麵粉",
@@ -1616,10 +1839,14 @@
   "life_stage": [
    "senior"
   ],
+  "max_age_years": null,
   "size": "小型",
   "form": "濕糧",
   "needs": [
    "高齡"
+  ],
+  "needs_minor": [
+   "體重控制"
   ],
   "main_ingredients": [
    "肉及其相關產品",
@@ -1643,10 +1870,14 @@
   "life_stage": [
    "senior"
   ],
+  "max_age_years": null,
   "size": "迷你",
   "form": "乾糧",
   "needs": [
    "高齡"
+  ],
+  "needs_minor": [
+   "牙齒"
   ],
   "main_ingredients": [
    "米",
@@ -1675,9 +1906,13 @@
   "life_stage": [
    "adult"
   ],
+  "max_age_years": null,
   "size": "迷你",
   "form": "乾糧",
   "needs": [],
+  "needs_minor": [
+   "牙齒"
+  ],
   "main_ingredients": [
    "脫水禽肉蛋白",
    "米",
@@ -1705,11 +1940,15 @@
   "life_stage": [
    "senior"
   ],
+  "max_age_years": null,
   "size": "迷你",
   "form": "乾糧",
   "needs": [
-   "腸胃敏感",
    "高齡"
+  ],
+  "needs_minor": [
+   "腸胃敏感",
+   "牙齒"
   ],
   "main_ingredients": [
    "脫水禽肉蛋白",
@@ -1738,10 +1977,14 @@
   "life_stage": [
    "senior"
   ],
+  "max_age_years": null,
   "size": "小型",
   "form": "乾糧",
   "needs": [
    "高齡"
+  ],
+  "needs_minor": [
+   "體重控制"
   ],
   "main_ingredients": [
    "Maize",
@@ -1770,10 +2013,14 @@
   "life_stage": [
    "senior"
   ],
+  "max_age_years": null,
   "size": "小型",
   "form": "乾糧",
   "needs": [
    "高齡"
+  ],
+  "needs_minor": [
+   "體重控制"
   ],
   "main_ingredients": [
    "脫水禽肉蛋白",
@@ -1800,13 +2047,16 @@
   "name": "UW 泌尿道保健犬主食濕糧",
   "species": "dog",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": null,
   "form": "濕糧",
   "needs": [
    "泌尿道"
   ],
+  "needs_minor": [],
   "main_ingredients": [
    "肉及其相關產品",
    "穀類",
@@ -1826,13 +2076,16 @@
   "name": "DMW 皮膚保健犬主食濕糧",
   "species": "dog",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": null,
   "form": "濕糧",
   "needs": [
    "皮膚毛髮"
   ],
+  "needs_minor": [],
   "main_ingredients": [
    "肉及其相關產品",
    "蔬菜纖維",
@@ -1853,13 +2106,16 @@
   "name": "DGW 腸胃保健犬主食濕糧",
   "species": "dog",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": null,
   "form": "濕糧",
   "needs": [
    "腸胃敏感"
   ],
+  "needs_minor": [],
   "main_ingredients": [
    "肉及其相關產品",
    "穀類",
@@ -1879,13 +2135,16 @@
   "name": "LWW 體重控制犬主食濕糧",
   "species": "dog",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": null,
   "form": "濕糧",
   "needs": [
    "體重控制"
   ],
+  "needs_minor": [],
   "main_ingredients": [
    "肉及相關產品",
    "穀類",
@@ -1905,13 +2164,16 @@
   "name": "DGM 腸胃保健中型成犬專用乾糧",
   "species": "dog",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 10,
   "size": "中型",
   "form": "乾糧",
   "needs": [
    "腸胃敏感"
   ],
+  "needs_minor": [],
   "main_ingredients": [
    "米",
    "脫水家禽蛋白質",
@@ -1937,13 +2199,16 @@
   "name": "DGMN 腸胃保健小型成犬專用乾糧",
   "species": "dog",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": "小型",
   "form": "乾糧",
   "needs": [
    "腸胃敏感"
   ],
+  "needs_minor": [],
   "main_ingredients": [
    "脫水禽肉蛋白",
    "米",
@@ -1971,11 +2236,15 @@
   "life_stage": [
    "senior"
   ],
+  "max_age_years": null,
   "size": "小型",
   "form": "乾糧",
   "needs": [
-   "體重控制",
    "高齡"
+  ],
+  "needs_minor": [
+   "腸胃敏感",
+   "牙齒"
   ],
   "main_ingredients": [
    "玉米",
@@ -2002,13 +2271,16 @@
   "name": "DMM 皮膚保健中型成犬專用乾糧",
   "species": "dog",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 10,
   "size": "中型",
   "form": "乾糧",
   "needs": [
    "皮膚毛髮"
   ],
+  "needs_minor": [],
   "main_ingredients": [
    "米",
    "植物分離蛋白",
@@ -2034,13 +2306,16 @@
   "name": "DGMX 腸胃保健大型成犬",
   "species": "dog",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 8,
   "size": "大型",
   "form": "乾糧",
   "needs": [
    "腸胃敏感"
   ],
+  "needs_minor": [],
   "main_ingredients": [
    "脫水禽肉蛋白",
    "米",
@@ -2067,13 +2342,16 @@
   "name": "DMMN 皮膚保健小型成犬專用乾糧",
   "species": "dog",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": "小型",
   "form": "乾糧",
   "needs": [
    "皮膚毛髮"
   ],
+  "needs_minor": [],
   "main_ingredients": [
    "米",
    "植物分離蛋白",
@@ -2099,13 +2377,16 @@
   "name": "UMN 泌尿道保健小型成犬專用乾糧",
   "species": "dog",
   "life_stage": [
-   "adult"
+   "adult",
+   "senior"
   ],
+  "max_age_years": 12,
   "size": "小型",
   "form": "乾糧",
   "needs": [
    "泌尿道"
   ],
+  "needs_minor": [],
   "main_ingredients": [
    "玉米粉",
    "脫水禽肉蛋白",
