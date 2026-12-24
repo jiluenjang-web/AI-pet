@@ -65,7 +65,7 @@
 模板放在 `prompts/templates/plan.md` 和 `generate.md`，同一套模板 Gemini 和 GPT 共用。
 
 - **plan 模板**：放入 PetProfile 和 `vocab/patterns.txt` 證型清單。要求 LLM 只能從清單選證型，並產生 4–6 句 queries（A、B 都要有）。
-- **generate 模板**：放入 PetProfile、檢索到的段落（每段附 `chunk_id`、`source`）、候選商品（只放名稱、needs、主要成分、熱量、summary）。system prompt 要寫明以下規則：
+- **generate 模板**：放入 PetProfile、檢索到的段落（每段附 `chunk_id`、`source`）、候選商品（只放名稱、needs、needs_minor、主要成分、熱量、summary）。system prompt 要寫明以下規則：
   - 只能根據提供的段落回答，每個結論都要引用 `chunk_id`
   - 只能從候選商品裡挑 1–3 個
   - 輸出繁體中文，不做診斷，提醒就醫的情況
@@ -75,11 +75,11 @@
 ### 4. 商品資料 C 與 ProductFilter
 
 - 收集 Royal Canin 官網的貓、狗商品，先挑 30–50 個，整理成 `products.json`。每個商品的 `allergens` 要人工核對，因為這是硬條件。
-- 訂出 needs 標籤清單（例如腸胃敏感、體重控制、泌尿道、皮膚毛髮、關節、高齡、挑嘴），商品和 Planner 共用同一份清單。
+- 訂出 needs 標籤清單（例如腸胃敏感、體重控制、泌尿道、皮膚毛髮、關節、高齡、挑嘴、化毛、牙齒），商品和 Planner 共用同一份清單。
 - 年齡轉 `life_stage` 的對照表，照官方商品分類寫進程式。
 - 篩選規則：
-  1. 物種、`life_stage` 不符，或 `allergens` 和飼主填的過敏原有交集，一律排除。
-  2. 剩下的依 needs 重疊數排序，取前 5–10 個。
+  1. 物種、`life_stage` 不符，超過官網年齡上限（`max_age_years`），或 `allergens` 和飼主填的過敏原有交集，一律排除。
+  2. 剩下的依需求計分排序（主打 `needs` 2 分、附帶 `needs_minor` 1 分，2026-12-25 改），取前 5–10 個。
 
 ### 5. OutputGuard
 

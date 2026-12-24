@@ -1,7 +1,8 @@
 """ProductFilter：用程式規則篩商品表 C（流程圖 ④）。
 
-1. 物種不符、life_stage 不符、未達商品名稱標示的歲數、allergens 和飼主的過敏原有交集 → 排除
-2. 剩下的依 QueryPlan.needs 重疊數排序，取前 limit 個
+1. 物種不符、life_stage 不符、未達商品名稱標示的歲數、超過官網的年齡上限、
+   allergens 和飼主的過敏原有交集 → 排除
+2. 剩下的依 QueryPlan.needs 計分排序，取前 limit 個：主打（needs）2 分、附帶（needs_minor）1 分
 
 商品表只有幾十個，整張讀進記憶體即可，不用資料庫。
 商品表由 scripts/build_products.py 從 data/products/royalcanin_tw.tsv 產生。
@@ -24,7 +25,9 @@ class Product(TypedDict):
     name: str
     species: Species
     life_stage: list[str]          # kitten | puppy | adult | senior
-    needs: list[str]
+    needs: list[str]               # 主打需求
+    needs_minor: NotRequired[list[str]]      # 附帶需求：官網有提到，但不是主要目的
+    max_age_years: NotRequired[int | None]   # 官網標示的年齡上限
     allergens: list[str]           # 過敏原分類，見 ALLERGEN_GROUPS
     allergens_uncertain: NotRequired[bool]   # 成分有「肉及相關產品」「動物脂肪」等未標明來源的項目
     allergens_verified: NotRequired[bool]    # 是否已人工核對
@@ -173,6 +176,15 @@ def load_products(path: str | Path = DEFAULT_PRODUCTS) -> list[Product]:
     return data
 
 
+def needs_score(product: "Product", want: set[str]) -> int:
+    """主打需求 2 分、附帶需求 1 分。
+
+    很多商品都會順帶提到泌尿道等保健，不分主次的話專用糧會被擠出候選名單。
+    """
+    return (2 * len(want & set(product["needs"]))
+            + len(want & set(product.get("needs_minor", []))))
+
+
 class ProductFilter:
     def __init__(self, products: list[Product], strict_uncertain: bool = False):
         """strict_uncertain：飼主有填過敏原時，成分不明確的商品也排除。
@@ -207,12 +219,15 @@ class ProductFilter:
             min_age = min_age_years(p)
             if min_age is not None and age_floor is not None and age_floor < min_age:
                 continue
+            max_age = p.get("max_age_years")
+            if max_age is not None and age_floor is not None and age_floor > max_age:
+                continue
             # 幼犬看不出成犬體型，不篩體型；沒標體型的商品（例如通用濕糧）都可以
             if size is not None and p.get("size") and p["size"] != size:
                 continue
             if product_allergy_problems(p, allergies, self.strict_uncertain):
                 continue
             kept.append(p)
-        # 重疊數多的在前；同分維持商品表原本順序（sorted 是穩定排序）
-        kept = sorted(kept, key=lambda p: -len(want & set(p["needs"])))
+        # 分數高的在前；同分維持商品表原本順序（sorted 是穩定排序）
+        kept = sorted(kept, key=lambda p: -needs_score(p, want))
         return kept[:limit]

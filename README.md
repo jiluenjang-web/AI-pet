@@ -104,7 +104,7 @@ python -m pytest
 | 模板 | 用在 | 放進 prompt 的資料 |
 | --- | --- | --- |
 | `templates/plan.md` | ① 規劃（LLM 第 1 次呼叫前） | PetProfile、證型清單 `vocab/patterns.txt`、需求標籤 `vocab/needs.txt` |
-| `templates/generate.md` | ⑤ 生成（LLM 第 2 次呼叫前） | PetProfile、檢索段落（附 `chunk_id`）、證型清單、候選商品（只放名稱、needs、主要成分、熱量、summary） |
+| `templates/generate.md` | ⑤ 生成（LLM 第 2 次呼叫前） | PetProfile、檢索段落（附 `chunk_id`）、證型清單、候選商品（只放名稱、needs、needs_minor、主要成分、熱量、summary） |
 | `templates/retry.md` | OutputGuard 不通過時 | 錯誤訊息，接在原模板後面重組 |
 
 ```python
@@ -138,8 +138,8 @@ plan = llm.generate_json(p.system, p.messages, schema=p.schema)
 紅旗檢查（`red_flags.py`）→ Planner → Retriever（甲）→ ProductFilter → Generator → OutputGuard
 
 - `red_flags.py`：看問卷代碼（PetProfile 的選填欄位 `intake`，例如 `{"stool": ["blood"]}`）、眼睛照片的急症特徵（`photo_signs`：瞇眼、混濁、外傷或出血）和飼主描述的關鍵字，任一命中就只提示就醫。範例：`data/pets/sample-cat-referral.json`
-- `product_filter.py`：物種、年齡層、商品名稱標示的歲數（例如 11+ 歲）、犬隻體型、過敏原硬篩，再依 needs 排序
-- 商品表 `data/products/products.json`：法國皇家台灣官網 71 個零售商品（貓 38、狗 33，2026-12-12 抓取），由 `scripts/build_products.py` 從 `royalcanin_tw.tsv` 產生。needs、年齡層是規則標的，還沒人工核對；過敏原已用官網完整成分核對，並由 Alan 確認（2026-12-23，`allergens_verified: true`），新增商品時請先填 0。成分有未標明來源的項目（例如「肉及相關產品」「動物脂肪」「穀物」）的商品（`allergens_uncertain`）不排除，但飼主有過敏原時 caution 一定會加上確認提醒
+- `product_filter.py`：物種、年齡層、商品名稱標示的歲數（例如 11+ 歲）、官網年齡上限、犬隻體型、過敏原硬篩，再依需求計分排序（主打 `needs` 2 分、附帶 `needs_minor` 1 分）
+- 商品表 `data/products/products.json`：法國皇家台灣官網 71 個零售商品（貓 38、狗 33，2026-12-12 抓取），由 `scripts/build_products.py` 從 `royalcanin_tw.tsv` 產生。needs、needs_minor、年齡層和年齡上限已對照官網核對，並由 Alan 確認（2026-12-25）；過敏原已用官網完整成分核對，並由 Alan 確認（2026-12-23，`allergens_verified: true`），新增商品時請先填 0。成分有未標明來源的項目（例如「肉及相關產品」「動物脂肪」「穀物」）的商品（`allergens_uncertain`）不排除，但飼主有過敏原時 caution 一定會加上確認提醒
 - 測試用的假商品表在 `tests/data/products_sample.json`
 - `output_guard.py`：檢查欄位、商品在候選內、過敏原、引用的 chunk_id；不通過由 pipeline 帶錯誤重試 1 次，仍失敗就拿掉有問題的部分
 - 回傳的 `status`：`ok`、`referral`（紅旗，只提示就醫）、`error`（檢索或 LLM 失敗）
