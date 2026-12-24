@@ -15,6 +15,7 @@ from petrag.product_filter import (Product, product_allergy_problems,
 from petrag.profile import PetProfile
 
 DISCLAIMER = "本結果僅供參考，不取代獸醫診斷。如有疑慮或症狀持續，請帶寵物就醫。"
+NO_ALLERGY_DATA_NOTE = "這次沒有過敏資料，推薦的商品沒有排除任何過敏原。如果寵物對食物過敏，購買前請先核對成分。"
 MAX_PRODUCTS = 3
 CONFIDENCE = ("高", "中", "低")
 
@@ -125,7 +126,8 @@ def sanitize(result: Any, chunks: list[RetrievedChunk], products: list[Product],
 
 def finalize(result: dict[str, Any], products: list[Product],
              profile: PetProfile | None = None) -> dict[str, Any]:
-    """加上免責聲明、補上商品名稱；成分不明確的商品一律在 caution 加上確認提醒。
+    """加上免責聲明、補上商品名稱；成分不明確的商品一律在 caution 加上確認提醒；
+    沒問到過敏原（不是「沒有過敏」）時在 warnings 說明。
 
     提醒由程式加，不靠 LLM 記得寫。
     """
@@ -143,5 +145,7 @@ def finalize(result: dict[str, Any], products: list[Product],
             rec["url"] = p["url"]
         recs.append(rec)
     out["products"] = recs
+    if recs and profile and "allergies" not in profile.get("owner_report", {}):
+        out["warnings"] = [*result.get("warnings", []), NO_ALLERGY_DATA_NOTE]
     out["disclaimer"] = DISCLAIMER
     return out

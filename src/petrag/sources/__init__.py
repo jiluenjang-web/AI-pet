@@ -6,9 +6,11 @@ from petrag.sources.adapter import ProfileError, to_profile
 from petrag.sources.base import PetDataSource, SourceError
 from petrag.sources.file_source import FileSource
 from petrag.sources.http_source import HttpSource
+from petrag.sources.session_package import data_notes, from_session_package
 
 __all__ = ["PetDataSource", "SourceError", "ProfileError", "FileSource",
-           "HttpSource", "make_source", "load_profile", "to_profile"]
+           "HttpSource", "make_source", "load_profile", "to_profile",
+           "from_session_package", "data_notes"]
 
 
 def make_source(cfg: dict[str, Any]) -> PetDataSource:

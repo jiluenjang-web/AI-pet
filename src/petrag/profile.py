@@ -4,7 +4,7 @@
 一律先經過 sources.adapter.to_profile() 轉成這個格式，
 後面的 PromptBuilder、ProductFilter、紅旗檢查都只認 PetProfile。
 """
-from typing import NotRequired, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 from petrag.contracts import Species
 
@@ -13,12 +13,16 @@ class PetInfo(TypedDict):
     species: Species
     breed: NotRequired[str]
     age_years: NotRequired[float]
+    age_group: NotRequired[Literal["young", "adult", "senior"]]   # 只知道年齡階段、不知道歲數時用
     weight_kg: NotRequired[float]
     neutered: NotRequired[bool]
 
 
 class OwnerReport(TypedDict, total=False):
-    """飼主或資料來源提供的狀況描述。欄位都選填，來源沒有就不放。"""
+    """飼主或資料來源提供的狀況描述。欄位都選填，來源沒有就不放。
+
+    allergies 要分清楚：空清單是飼主說沒有過敏；沒有這個欄位是沒問到。
+    """
     activity: str
     appetite: str
     stool: str

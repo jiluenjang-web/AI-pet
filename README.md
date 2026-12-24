@@ -7,7 +7,24 @@
 | 視覺辨識與問卷（Node 22.13+） | 照片、問卷、保存、送出健康建議請求 | `src/server.mjs`、`src/vision`、`src/questionnaire`、`src/session`、`src/health-advice`、`public/`、`contracts/` | [docs/](docs/README.md)、[contracts/](contracts/README.md) | `npm test`、`npm run test:python`（`test/`） |
 | 推理與輸出（Python 3.11+） | Prompt 組裝、LLM、商品篩選、輸出檢查、Demo 頁 | `src/petrag/`、`viewer/`、`scripts/` | [doc/](doc/) | `python -m pytest`（`tests/`） |
 
-兩邊目前**還沒有串接**：Node 會把健康建議請求送到 `127.0.0.1:8767`，但 `petrag` 還沒有接收服務，也還沒有把 `session_package` 轉成 `PetProfile` 的程式。推理端現在讀 `data/pets/*.json` 的假資料。
+### 兩邊一起跑
+
+開兩個 terminal，PowerShell 和 Git Bash 的指令相同：
+
+```bash
+python scripts/run_handoff.py   # 健康建議服務，127.0.0.1:8767；沒有金鑰或加 --offline 時用離線示範
+```
+
+```bash
+npm start                       # 問卷與照片，127.0.0.1:8766
+```
+
+開啟 <http://127.0.0.1:8766/>，完成問卷和照片後按「完成並送出」。流程：Node 通知請求 ID → `petrag` 向 Node 讀固定快照 → 轉成 `PetProfile` → 跑 pipeline → 存報告 → 回報 Node。
+
+- 夥伴的頁面**還不能顯示報告**，格式還沒談。開發時看 `http://127.0.0.1:8767/api/health-advice-requests/<請求 ID>/report`。
+- 我們的資料庫 `data/petrag.sqlite` 只存請求狀態和報告；問卷和照片結果由 Node 的 `data/ai-pet.sqlite` 保存，不重複存一份。
+- 欄位對照與缺的資料見 [doc/intake-mapping.md](doc/intake-mapping.md)。
+- 不要和 `tools/mock-health-advice.py` 同時開，兩者用同一個 port。
 
 `.env` 兩邊共用（範例見 `.env.example`）；`config.yaml` 只給 Python 用。
 
@@ -95,7 +112,7 @@ plan = llm.generate_json(p.system, p.messages, schema=p.schema)
 
 ### 寵物資料來源
 
-問卷不做，資料從組員的本地 server 拿，格式還沒定：
+問卷不做。正式資料由 `scripts/run_handoff.py` 接收，經 `sources/session_package.py` 轉成 PetProfile；下面是開發和 Demo 頁用的來源：
 
 - `sources/file_source.py`：開發時讀 `data/pets/<pet_id>.json`
 - `sources/http_source.py`：之後向 server 拿

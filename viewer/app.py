@@ -83,7 +83,8 @@ if profile:
         for k, label in labels.items():
             if report.get(k):
                 st.write(f"**{label}**：{report[k]}")
-        st.write(f"**過敏原**：{'、'.join(report.get('allergies', [])) or '無'}")
+        allergy = "、".join(report["allergies"]) or "無" if "allergies" in report else "未提供"
+        st.write(f"**過敏原**：{allergy}")
     with c3:
         st.subheader("照片觀察")
         st.write(f"**舌象**：{obs.get('tongue', '—')}")

@@ -20,3 +20,7 @@ source:                     # 寵物資料從哪裡來（乙）
   url: http://127.0.0.1:8000  # impl: http 時，組員的本地 server
   path: /pets/{pet_id}      # 等 server 的路徑定了再改
   timeout: 5
+handoff:                    # 接收夥伴 Node 服務的分析請求（scripts/run_handoff.py）
+  port: 8767                # 要和 .env 的 HEALTH_ADVICE_BASE_URL 一致
+  node_url: http://127.0.0.1:8766
+  database: data/petrag.sqlite   # 只存請求狀態與報告，不存問卷

@@ -10,7 +10,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from petrag import vocab
 from petrag.contracts import RetrievalError
@@ -179,8 +179,11 @@ def make_llm(cfg: dict[str, Any], offline: bool):
     return llm, f"{cfg.get('llm', {}).get('provider', 'gemini')} · {llm.model}"
 
 
-def build_pipeline(cfg: dict[str, Any], offline: bool) -> tuple[Pipeline, dict[str, str]]:
+def build_pipeline(cfg: dict[str, Any], offline: bool,
+                   wrap_llm: Callable[[Any], Any] | None = None) -> tuple[Pipeline, dict[str, str]]:
     llm, llm_note = make_llm(cfg, offline)
+    if wrap_llm:
+        llm = wrap_llm(llm)
     retriever, ret_note = make_retriever(cfg)
     patterns, pat_note = demo_patterns()
     pipe = Pipeline(llm, retriever, load_products(), builder=PromptBuilder(patterns=patterns),

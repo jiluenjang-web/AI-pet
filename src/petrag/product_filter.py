@@ -92,6 +92,18 @@ def life_stage(species: str, age_years: float | None,
     return "puppy" if age_years < puppy_until else "adult" if age_years < senior_from else "senior"
 
 
+def group_stage(species: str, age_group: str | None) -> str | None:
+    """只知道年齡階段（young | adult | senior）時的 life_stage。"""
+    if age_group == "young":
+        return "kitten" if species == "cat" else "puppy"
+    return age_group if age_group in ("adult", "senior") else None
+
+
+def senior_from(species: str, weight_kg: float | None = None) -> int:
+    """熟齡從幾歲起算。"""
+    return 7 if species == "cat" else DOG_STAGE_BY_SIZE[dog_size(weight_kg) or "中型"][1]
+
+
 _NAME_AGE = re.compile(r"(\d+)\s*\+?\s*歲")
 
 
@@ -176,6 +188,12 @@ class ProductFilter:
         pet = profile["pet"]
         species = pet["species"]
         stage = life_stage(species, pet.get("age_years"), pet.get("weight_kg"))
+        # 不知道歲數時，熟齡只能確定到了熟齡起點，標 11+、15+ 歲的商品不推薦
+        age_floor = pet.get("age_years")
+        if stage is None:
+            stage = group_stage(species, pet.get("age_group"))
+            if stage == "senior":
+                age_floor = senior_from(species, pet.get("weight_kg"))
         size = dog_size(pet.get("weight_kg")) if species == "dog" and stage != "puppy" else None
         allergies = profile.get("owner_report", {}).get("allergies", [])
         want = set(needs)
@@ -187,8 +205,7 @@ class ProductFilter:
             if stage is not None and stage not in p["life_stage"]:
                 continue
             min_age = min_age_years(p)
-            if min_age is not None and pet.get("age_years") is not None \
-                    and pet["age_years"] < min_age:
+            if min_age is not None and age_floor is not None and age_floor < min_age:
                 continue
             # 幼犬看不出成犬體型，不篩體型；沒標體型的商品（例如通用濕糧）都可以
             if size is not None and p.get("size") and p["size"] != size:
