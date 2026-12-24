@@ -1,8 +1,9 @@
 """就醫紅旗：在呼叫 LLM 之前先用規則檢查，符合就直接提示就醫、不做推薦。
 
-兩種規則，任一種命中就算：
+三種規則，任一種命中就算：
 1. CODE_RULES：看 profile["intake"] 的問卷代碼（夥伴的 46 題問卷，questions.mjs）。
 2. RULES、CAT_LITTER_BOX：關鍵字比對 owner_report 和 observations 的所有文字。
+3. PHOTO_RULES：看 profile["photo_signs"] 的眼睛照片特徵代碼。
 """
 from __future__ import annotations
 
@@ -31,7 +32,16 @@ CODE_RULES: list[tuple[str, str, str | None, str]] = [
     ("urination", "frequent_small", "cat", CAT_LITTER),
 ]
 
-# 上面三題所有已知的代碼。收到清單外的代碼會記 warning，避免對方改名後紅旗悄悄失效。
+# 眼睛照片的特徵代碼 → 理由。標準取自夥伴舊版眼睛模組的急症分流
+# （commit 3b02d21 的 eye-tcvm-knowledge.json，triage.urgent_photo_signs），Alan 2026-12-24 同意採用。
+# 他清單裡的 anisocoria（瞳孔大小不一）現在的照片分析沒有這一項，所以沒放。
+PHOTO_RULES: dict[str, str] = {
+    "squinting": "照片看到瞇眼，可能是眼睛疼痛或角膜受傷",
+    "cloudiness": "照片看到眼睛混濁，需要先排除角膜或眼內急症",
+    "injury_or_bleeding": "照片看到眼睛有外傷或出血的樣子",
+}
+
+# 問卷三題所有已知的代碼。收到清單外的代碼會記 warning，避免對方改名後紅旗悄悄失效。
 KNOWN_CODES: dict[str, set[str]] = {
     "stool": {"formed", "hard", "soft", "liquid", "mucus", "blood", "black", "none"},
     "vomiting": {"zero", "one", "few", "many"},
@@ -85,6 +95,7 @@ def red_flags(profile: PetProfile) -> list[str]:
     text = "\n".join(_texts(profile.get("owner_report", {})) + _texts(profile.get("observations", {})))
     reasons = _code_flags(species, profile.get("intake", {}))
     reasons += [reason for keywords, reason in RULES if any(k in text for k in keywords)]
+    reasons += [reason for sign, reason in PHOTO_RULES.items() if sign in profile.get("photo_signs", [])]
     if species == "cat" and all(any(k in text for k in group) for group in CAT_LITTER_BOX):
         reasons.append(CAT_LITTER)
     return list(dict.fromkeys(reasons))  # 代碼和文字講同一件事時只列一次

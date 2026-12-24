@@ -14,7 +14,7 @@ import logging
 from typing import Any
 
 from petrag.profile import PetProfile
-from petrag.red_flags import KNOWN_CODES
+from petrag.red_flags import KNOWN_CODES, PHOTO_RULES
 from petrag.sources.adapter import ProfileError, normalize_species
 
 log = logging.getLogger(__name__)
@@ -177,6 +177,12 @@ def from_session_package(package: dict[str, Any]) -> PetProfile:
                            "observations": observations}
     if intake:
         out["intake"] = intake
+    # 任一眼看到就算
+    signs = [s for s in PHOTO_RULES if any(
+        i.get("status") == "ok" and (i.get("observations") or {}).get(s) == "observed"
+        for i in _images(package, "eye"))]
+    if signs:
+        out["photo_signs"] = signs
     return out  # type: ignore[return-value]
 
 

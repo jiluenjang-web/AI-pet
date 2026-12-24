@@ -48,3 +48,4 @@ class PetProfile(TypedDict):
     owner_report: OwnerReport
     observations: Observations
     intake: NotRequired[IntakeCodes]
+    photo_signs: NotRequired[list[str]]   # 眼睛照片看到的急症特徵代碼，見 red_flags.PHOTO_RULES

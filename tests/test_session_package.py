@@ -9,7 +9,7 @@ import pytest
 
 from petrag import output_guard
 from petrag.product_filter import ProductFilter, load_products, min_age_years
-from petrag.red_flags import KNOWN_CODES, red_flags
+from petrag.red_flags import KNOWN_CODES, PHOTO_RULES, red_flags
 from petrag.sources import ProfileError, data_notes, from_session_package
 from petrag.sources import session_package as sp
 
@@ -89,6 +89,36 @@ def test_red_flag_questions_go_to_intake():
     assert red_flags(p)
 
 
+def eye_images(**findings):
+    """範例裡左眼可判讀、右眼要重拍；只改左眼的觀察。"""
+    images = copy.deepcopy(EXAMPLE["image_results"])
+    images[0]["images"][0]["observations"].update(findings)
+    return images
+
+
+@pytest.mark.parametrize("sign", ["squinting", "cloudiness", "injury_or_bleeding"])
+def test_urgent_eye_signs_are_red_flags(sign):
+    profile = from_session_package(package(images=eye_images(**{sign: "observed"})))
+    assert red_flags(profile) == [PHOTO_RULES[sign]]
+    for value in ("not_observed", "unknown"):          # 看不清楚不等於看到
+        profile = from_session_package(package(images=eye_images(**{sign: value})))
+        assert red_flags(profile) == [] and "photo_signs" not in profile
+
+
+def test_either_eye_counts_but_unreadable_photo_does_not():
+    images = eye_images()
+    left, right = images[0]["images"]
+    right.update(status="ok", observations={**left["observations"], "squinting": "observed"})
+    assert red_flags(from_session_package(package(images=images)))
+    right["status"] = "retake_required"
+    assert red_flags(from_session_package(package(images=images))) == []
+
+
+def test_other_eye_signs_are_not_red_flags():
+    signs = {k: "observed" for k in sp.EYE_FEATURES if k not in PHOTO_RULES}
+    assert red_flags(from_session_package(package(images=eye_images(**signs)))) == []
+
+
 def test_unknown_question_or_code_is_logged_not_guessed(caplog):
     p = from_session_package(package([answer("brand_new", "x"), answer("elimination", "exploded")]))
     assert p["owner_report"] == {}
@@ -113,7 +143,8 @@ def test_labels_do_not_trigger_keyword_red_flags():
     every = {k: {"finding": "observed", "regions": []} for k in sp.TONGUE_FEATURES}
     images = copy.deepcopy(EXAMPLE["image_results"])
     images[1]["images"][0]["observations"] = every
-    images[0]["images"][0]["observations"] = {k: "observed" for k in sp.EYE_FEATURES}
+    images[0]["images"][0]["observations"] = {
+        k: "not_observed" if k in PHOTO_RULES else "observed" for k in sp.EYE_FEATURES}
     assert red_flags(from_session_package(package(pages, images=images))) == []
 
 
@@ -177,6 +208,7 @@ def test_codes_match_partner_source():
                          capture_output=True, text=True, encoding="utf-8", check=True).stdout
     theirs = json.loads(out)
     assert sp.EYE_FEATURES == theirs["eyeFields"]
+    assert set(PHOTO_RULES) <= set(theirs["eyeFields"])
     assert sp.TONGUE_FEATURES == theirs["tongueFields"]
     seen = set()
     for q in theirs["questions"]:

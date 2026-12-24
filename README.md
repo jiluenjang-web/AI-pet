@@ -133,7 +133,7 @@ plan = llm.generate_json(p.system, p.messages, schema=p.schema)
 
 紅旗檢查（`red_flags.py`）→ Planner → Retriever（甲）→ ProductFilter → Generator → OutputGuard
 
-- `red_flags.py`：看問卷代碼（PetProfile 的選填欄位 `intake`，例如 `{"stool": ["blood"]}`）和飼主描述的關鍵字，任一命中就只提示就醫。範例：`data/pets/sample-cat-referral.json`
+- `red_flags.py`：看問卷代碼（PetProfile 的選填欄位 `intake`，例如 `{"stool": ["blood"]}`）、眼睛照片的急症特徵（`photo_signs`：瞇眼、混濁、外傷或出血）和飼主描述的關鍵字，任一命中就只提示就醫。範例：`data/pets/sample-cat-referral.json`
 - `product_filter.py`：物種、年齡層、商品名稱標示的歲數（例如 11+ 歲）、犬隻體型、過敏原硬篩，再依 needs 排序
 - 商品表 `data/products/products.json`：法國皇家台灣官網 71 個零售商品（貓 38、狗 33，2026-12-12 抓取），由 `scripts/build_products.py` 從 `royalcanin_tw.tsv` 產生。needs、年齡層是規則標的，還沒人工核對；過敏原已用官網完整成分核對，並由 Alan 確認（2026-12-23，`allergens_verified: true`），新增商品時請先填 0。成分有未標明來源的項目（例如「肉及相關產品」「動物脂肪」「穀物」）的商品（`allergens_uncertain`）不排除，但飼主有過敏原時 caution 一定會加上確認提醒
 - 測試用的假商品表在 `tests/data/products_sample.json`
