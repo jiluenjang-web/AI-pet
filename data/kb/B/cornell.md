@@ -1,6 +1,6 @@
 ---
 code: cornell
-source: Cornell Feline Health Center, Feeding Your Cat；Obesity；Feline Lower Urinary Tract Disease（康乃爾大學獸醫學院，繁中摘要）
+source: 'Cornell Feline Health Center: Feeding Your Cat; Obesity; Feline Lower Urinary Tract Disease（康乃爾大學獸醫學院，繁中摘要）'
 url: https://www.vet.cornell.edu/departments-centers-and-institutes/cornell-feline-health-center/health-information/feline-health-topics/feeding-your-cat
 license: 免費公開的衛教文章；本檔為自行改寫的摘要
 species: [cat]
@@ -35,14 +35,12 @@ lang: zh-TW
 
 ## 貓的泌尿 > 下泌尿道問題的飲食與環境
 <!-- id: 004 | topics: 營養需求 -->
-貓的下泌尿道問題最常見於中年、過重、運動少、只用室內貓砂盆、很少出門、喝水少的貓；公貓風險較高，多貓家庭或搬家等壓力也會增加風險。
+下泌尿道問題的表現：排尿困難或疼痛、頻尿、排尿時叫、尿中帶血、在貓砂盆外尿尿、一直舔生殖器。最常見於中年、過重、運動少、只用室內貓砂盆、很少出門、喝水少的貓；公貓風險較高，多貓家庭或搬家等壓力也會增加風險。
+
+最常見的是原因不明的特發性膀胱炎，和壓力有關；其他原因包括結石和尿道栓塞。公貓尿道細長，比較容易阻塞。完全尿不出來時，體內電解質會在短時間內失衡，24–48 小時內就可能致命，一定要立即就醫。
 
 降低風險的做法：
-
-- 隨時提供乾淨新鮮的水；只吃乾飼料的貓尤其重要。
-- 少量多餐，考慮給罐頭，高含水量能稀釋尿中容易形成結石的礦物質。
-- 控制體重。
-- 貓砂盆的數量通常是貓的數量再加一個，放在安靜、安全的地方。
-- 部分貓換食物後問題會復發，飲食和餵食時間要保持穩定。
-
-公貓頻繁蹲砂盆卻尿不出來是急症，要立即就醫。
+- 隨時提供乾淨新鮮的水；少量多餐，飲食和餵食時間保持穩定，因為換食物可能讓膀胱炎復發；控制體重。
+- 曾有磷酸銨鎂結石的貓，飲食要低鎂、讓尿液偏酸，多數市售飼料已經符合；不要自行添加酸化劑。
+- 標榜泌尿保健的飼料可能降低阻塞風險，但沒有證據能減少整體的泌尿問題。
+- 減少環境和作息的變動，提供攀爬架和可以追捕的玩具；貓砂盆數量是貓的數量加一，放在安靜、安全的地方並保持乾淨。
