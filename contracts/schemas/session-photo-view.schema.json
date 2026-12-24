@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-pet.local/contracts/session-photo-view.schema.json",
+  "title": "session-photo-view",
+  "description": "UI session wrapper 的 photos 每筆；結果與操作狀態分開，不加入下游 session-package。result=null 表示此照片尚未有保存結果，不是照片判讀狀態。",
+  "type": "object",
+  "properties": {
+    "image_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "body_part": {
+      "enum": [
+        "eye",
+        "tongue"
+      ]
+    },
+    "view": {
+      "enum": [
+        "left",
+        "right"
+      ]
+    },
+    "mode": {
+      "enum": [
+        "mock",
+        "live",
+        "groq"
+      ]
+    },
+    "result": {},
+    "is_analyzing": {
+      "type": "boolean"
+    },
+    "last_error": {
+      "$ref": "https://ai-pet.local/contracts/image-analysis-status-response.schema.json#/properties/last_error"
+    },
+    "is_test_edited": {
+      "type": "boolean",
+      "description": "人工測試覆寫是否正在使用；原始模型結果保留於伺服器，可還原。"
+    }
+  },
+  "required": [
+    "image_id",
+    "body_part",
+    "mode",
+    "result",
+    "is_analyzing",
+    "last_error"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "body_part": {
+            "const": "eye"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "view"
+        ],
+        "properties": {
+          "result": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "https://ai-pet.local/contracts/image-analysis-result.schema.json#/$defs/eyeImage"
+              }
+            ]
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "required": [
+            "view"
+          ]
+        },
+        "properties": {
+          "result": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "https://ai-pet.local/contracts/image-analysis-result.schema.json#/$defs/tongueImage"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "is_analyzing": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "last_error": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "pet_id": "pet-123",
+  "session_id": "session-abc",
+  "questionnaire_id": "followup",
+  "questionnaire_version": "0.1",
+  "questions": [
+    {
+      "question_id": "appearance_baseline",
+      "question_instance_id": "question-001",
+      "related_image_ids": [
+        "img-03"
+      ],
+      "text": "舌頭上的這個深色區，平常就有嗎？",
+      "answer_type": "single_choice",
+      "options": [
+        {
+          "value": "longstanding",
+          "label": "平常就有"
+        },
+        {
+          "value": "new_change",
+          "label": "最近才出現"
+        }
+      ]
+    },
+    {
+      "question_id": "recent_oral_products",
+      "question_instance_id": "question-002",
+      "related_image_ids": [
+        "img-03"
+      ],
+      "text": "拍照前使用過以下哪些用品？",
+      "answer_type": "multiple_choice",
+      "options": [
+        {
+          "value": "oral_medication",
+          "label": "口服藥物"
+        },
+        {
+          "value": "oral_product",
+          "label": "口腔清潔用品"
+        },
+        {
+          "value": "none",
+          "label": "以上皆無"
+        }
+      ]
+    },
+    {
+      "question_id": "oral_product_name",
+      "question_instance_id": "question-003",
+      "related_image_ids": [
+        "img-03"
+      ],
+      "text": "請補充口腔清潔用品的名稱。",
+      "answer_type": "text",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 500
+      }
+    },
+    {
+      "question_id": "body_weight",
+      "question_instance_id": "question-004",
+      "related_image_ids": [],
+      "text": "目前體重是多少？",
+      "answer_type": "number",
+      "unit": "kg",
+      "constraints": {
+        "exclusiveMinimum": 0
+      }
+    },
+    {
+      "question_id": "change_first_noticed_date",
+      "question_instance_id": "question-005",
+      "related_image_ids": [
+        "img-03"
+      ],
+      "text": "你最早在哪一天注意到這個變化？",
+      "answer_type": "date",
+      "constraints": {
+        "format": "date"
+      }
+    }
+  ]
+}

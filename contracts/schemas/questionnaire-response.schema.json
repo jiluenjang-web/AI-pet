@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-pet.local/contracts/questionnaire-response.schema.json",
+  "title": "questionnaire-response",
+  "type": "object",
+  "properties": {
+    "pet_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "questionnaire_id": {
+      "enum": [
+        "general",
+        "followup"
+      ]
+    },
+    "questionnaire_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "answers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "question_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "question_instance_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "answer_state": {
+            "enum": [
+              "answered",
+              "unknown",
+              "skipped",
+              "not_asked"
+            ]
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "question_id",
+          "question_instance_id",
+          "answer_state",
+          "value"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "answer_state": {
+                  "const": "answered"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "not": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "answer_state": {
+                  "enum": [
+                    "unknown",
+                    "skipped",
+                    "not_asked"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        ],
+        "description": "value 的題型、選項合法性、none 互斥、日期與 constraints 需查原題驗證；不能只靠這份 schema。not_asked 由流程記錄，非使用者可自行宣稱。"
+      }
+    }
+  },
+  "required": [
+    "pet_id",
+    "session_id",
+    "questionnaire_id",
+    "questionnaire_version",
+    "answers"
+  ],
+  "additionalProperties": false
+}

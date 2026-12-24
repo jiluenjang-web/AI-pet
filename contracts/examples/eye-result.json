@@ -1,0 +1,56 @@
+{
+  "pet_id": "pet-123",
+  "session_id": "session-abc",
+  "body_part": "eye",
+  "images": [
+    {
+      "image_id": "img-01",
+      "view": "left",
+      "meta": {
+        "request_id": "84258180-bdfa-48e9-963f-c6ed5665b701",
+        "analyzed_at": "2026-12-09T12:00:00.000Z",
+        "source": "mock",
+        "model": null
+      },
+      "status": "ok",
+      "image_quality": {
+        "overall": "good",
+        "issues": []
+      },
+      "observations": {
+        "redness": "observed",
+        "discharge": "not_observed",
+        "tearing": "not_observed",
+        "cloudiness": "unknown",
+        "eyelid_swelling": "not_observed",
+        "squinting": "not_observed",
+        "third_eyelid_protrusion": "not_observed",
+        "injury_or_bleeding": "not_observed"
+      },
+      "retake_instructions": [],
+      "error": null
+    },
+    {
+      "image_id": "img-02",
+      "view": "right",
+      "meta": {
+        "request_id": "84258180-bdfa-48e9-963f-c6ed5665b702",
+        "analyzed_at": "2026-12-09T12:00:00.000Z",
+        "source": "mock",
+        "model": null
+      },
+      "status": "retake_required",
+      "image_quality": {
+        "overall": "poor",
+        "issues": [
+          "blur"
+        ]
+      },
+      "observations": null,
+      "retake_instructions": [
+        "請對焦寵物右眼後重新拍攝。"
+      ],
+      "error": null
+    }
+  ]
+}

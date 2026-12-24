@@ -1,0 +1,9 @@
+{
+  "session_id": "session-abc",
+  "image_id": "img-01",
+  "is_analyzing": false,
+  "last_error": {
+    "code": "image_analysis_interrupted",
+    "message": "照片辨識因服務重啟而中斷，請重試。"
+  }
+}

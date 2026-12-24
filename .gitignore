@@ -1,4 +1,11 @@
+# 共用：金鑰與本機檔案
 .env
+.env.*
+!.env.example
+.DS_Store
+*.log
+
+# Python：推理與輸出（乙）
 config.yaml
 chroma/
 data/raw/
@@ -7,3 +14,24 @@ __pycache__/
 *.pyc
 .pytest_cache/
 eval_runs/
+
+# Node：視覺辨識與問卷
+node_modules/
+
+# data/ 由兩邊共用：data/pets、data/products 要進版控，
+# 所以只忽略 Node 服務與交接測試工具執行時產生的資料，不忽略整個 data/。
+/data/*.sqlite
+/data/*.sqlite-*
+/data/*.json
+/data/images/
+
+# Local research files; only the source index is versioned.
+/research/vision/sources/*
+!/research/vision/sources/index.md
+
+# Local reference photos and collection metadata; version only the index.
+/research/vision/photos/*
+!/research/vision/photos/index.md
+
+# Collection scripts stay local under the existing research policy.
+/research/vision/tools/*

@@ -1,0 +1,40 @@
+{
+  "pet_id": "pet-123",
+  "session_id": "session-abc",
+  "questionnaire_id": "followup",
+  "questionnaire_version": "0.1",
+  "answers": [
+    {
+      "question_id": "appearance_baseline",
+      "question_instance_id": "question-001",
+      "answer_state": "answered",
+      "value": "longstanding"
+    },
+    {
+      "question_id": "recent_oral_products",
+      "question_instance_id": "question-002",
+      "answer_state": "answered",
+      "value": [
+        "oral_product"
+      ]
+    },
+    {
+      "question_id": "oral_product_name",
+      "question_instance_id": "question-003",
+      "answer_state": "answered",
+      "value": "犬用潔牙凝膠"
+    },
+    {
+      "question_id": "body_weight",
+      "question_instance_id": "question-004",
+      "answer_state": "unknown",
+      "value": null
+    },
+    {
+      "question_id": "change_first_noticed_date",
+      "question_instance_id": "question-005",
+      "answer_state": "answered",
+      "value": "2026-12-05"
+    }
+  ]
+}

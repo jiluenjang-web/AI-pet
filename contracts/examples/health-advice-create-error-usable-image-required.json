@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "usable_image_required",
+    "message": "請先完成至少一張可判讀的照片辨識。",
+    "request_id": "req-001"
+  }
+}

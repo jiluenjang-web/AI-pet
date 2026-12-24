@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-pet.local/contracts/session-package.schema.json",
+  "title": "session-package",
+  "type": "object",
+  "properties": {
+    "pet_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "image_results": {
+      "type": "array",
+      "items": {
+        "$ref": "https://ai-pet.local/contracts/image-analysis-result.schema.json"
+      }
+    },
+    "questionnaire_responses": {
+      "type": "array",
+      "items": {
+        "$ref": "https://ai-pet.local/contracts/questionnaire-response.schema.json"
+      }
+    }
+  },
+  "required": [
+    "pet_id",
+    "session_id",
+    "image_results",
+    "questionnaire_responses"
+  ],
+  "additionalProperties": false,
+  "description": "各子結果必須與外層 pet_id/session_id 相同；跨物件比對及目前採用的照片版本需由應用程式檢查。"
+}

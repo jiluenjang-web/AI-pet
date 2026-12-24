@@ -1,0 +1,6 @@
+{
+  "health_advice_request_id": "health-advice-001",
+  "request_status": "failed",
+  "request_attempts": 3,
+  "last_request_error": "無法連接健康建議服務，請確認服務已啟動。"
+}

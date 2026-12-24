@@ -1,0 +1,6 @@
+{
+  "health_advice_request_id": "health-advice-001",
+  "request_status": "pending",
+  "request_attempts": 0,
+  "last_request_error": null
+}

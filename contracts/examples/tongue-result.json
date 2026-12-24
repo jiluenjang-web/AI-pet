@@ -1,0 +1,111 @@
+{
+  "pet_id": "pet-123",
+  "session_id": "session-abc",
+  "body_part": "tongue",
+  "images": [
+    {
+      "image_id": "img-03",
+      "meta": {
+        "request_id": "84258180-bdfa-48e9-963f-c6ed5665b703",
+        "analyzed_at": "2026-12-09T12:00:00.000Z",
+        "source": "mock",
+        "model": null
+      },
+      "status": "ok",
+      "image_quality": {
+        "overall": "good",
+        "issues": [],
+        "visible_regions": [
+          "tip",
+          "body"
+        ]
+      },
+      "observations": {
+        "pale_tongue": {
+          "finding": "not_observed",
+          "regions": []
+        },
+        "red_tongue": {
+          "finding": "observed",
+          "regions": [
+            "tip"
+          ]
+        },
+        "blue_purple_tongue": {
+          "finding": "not_observed",
+          "regions": []
+        },
+        "dark_pigmentation": {
+          "finding": "observed",
+          "regions": [
+            "body"
+          ]
+        },
+        "swollen_appearance": {
+          "finding": "unknown",
+          "regions": []
+        },
+        "thin_appearance": {
+          "finding": "unknown",
+          "regions": []
+        },
+        "scalloped_edge": {
+          "finding": "unknown",
+          "regions": []
+        },
+        "notched_tip": {
+          "finding": "not_observed",
+          "regions": []
+        },
+        "fissures": {
+          "finding": "unknown",
+          "regions": []
+        },
+        "dry_appearance": {
+          "finding": "unknown",
+          "regions": []
+        },
+        "saliva_pooling": {
+          "finding": "observed",
+          "regions": [
+            "body"
+          ]
+        },
+        "white_coating": {
+          "finding": "not_observed",
+          "regions": []
+        },
+        "yellow_coating": {
+          "finding": "not_observed",
+          "regions": []
+        },
+        "thick_coating": {
+          "finding": "not_observed",
+          "regions": []
+        },
+        "ulcer_like_defect": {
+          "finding": "not_observed",
+          "regions": []
+        },
+        "focal_mass": {
+          "finding": "not_observed",
+          "regions": []
+        },
+        "petechiae_like_spots": {
+          "finding": "unknown",
+          "regions": []
+        },
+        "visible_blood": {
+          "finding": "not_observed",
+          "regions": []
+        },
+        "visible_foreign_material": {
+          "finding": "not_observed",
+          "regions": []
+        }
+      },
+      "retake_instructions": [],
+      "error": null
+    }
+  ]
+}

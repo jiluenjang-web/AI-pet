@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-pet.local/contracts/image-test-result-restore.schema.json",
+  "title": "image-test-result-restore",
+  "type": "object",
+  "properties": {
+    "session_version": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "session_version"
+  ],
+  "additionalProperties": false
+}

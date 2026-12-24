@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-pet.local/contracts/image-test-result-request.schema.json",
+  "title": "image-test-result-request",
+  "type": "object",
+  "properties": {
+    "session_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "retake_required",
+        "unable_to_assess",
+        "processing_failed"
+      ]
+    },
+    "observations": {
+      "anyOf": [
+        {
+          "$ref": "https://ai-pet.local/contracts/image-analysis-result.schema.json#/$defs/eyeObservations"
+        },
+        {
+          "$ref": "https://ai-pet.local/contracts/image-analysis-result.schema.json#/$defs/tongueObservations"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "visible_regions": {
+      "$ref": "https://ai-pet.local/contracts/image-analysis-result.schema.json#/$defs/regions"
+    }
+  },
+  "required": [
+    "session_version",
+    "status",
+    "observations"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "ok"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "observations": {
+            "type": "object"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "observations": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}

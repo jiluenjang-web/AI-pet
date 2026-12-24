@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-pet.local/contracts/photo-input-metadata.schema.json",
+  "title": "photo-input-metadata",
+  "type": "object",
+  "properties": {
+    "pet_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "species": {
+      "enum": [
+        "dog",
+        "cat"
+      ],
+      "description": "由 general 問卷／已有寵物資料確認後帶入；照片分析前必填。"
+    },
+    "body_part": {
+      "enum": [
+        "eye",
+        "tongue"
+      ]
+    },
+    "images": {
+      "type": "array"
+    }
+  },
+  "required": [
+    "pet_id",
+    "session_id",
+    "species",
+    "body_part",
+    "images"
+  ],
+  "additionalProperties": false,
+  "description": "只驗證上傳的 JSON metadata；不驗證圖片 bytes。multipart 欄位綁定與大小限制待決定。",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "body_part": {
+            "const": "eye"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "image_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "view": {
+                  "enum": [
+                    "left",
+                    "right"
+                  ]
+                }
+              },
+              "required": [
+                "image_id",
+                "view"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "allOf": [
+              {
+                "contains": {
+                  "properties": {
+                    "view": {
+                      "const": "left"
+                    }
+                  }
+                },
+                "minContains": 1,
+                "maxContains": 1
+              },
+              {
+                "contains": {
+                  "properties": {
+                    "view": {
+                      "const": "right"
+                    }
+                  }
+                },
+                "minContains": 1,
+                "maxContains": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "body_part": {
+            "const": "tongue"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "image_id": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "image_id"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 1
+          }
+        }
+      }
+    }
+  ]
+}

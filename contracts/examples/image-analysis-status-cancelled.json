@@ -1,0 +1,9 @@
+{
+  "session_id": "session-abc",
+  "image_id": "img-03",
+  "is_analyzing": false,
+  "last_error": {
+    "code": "image_analysis_cancelled",
+    "message": "照片辨識已取消，原圖與既有結果已保留。"
+  }
+}
