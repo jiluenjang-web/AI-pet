@@ -1,6 +1,6 @@
 llm:
   provider: gemini          # gemini | openai
-  model: gemini-3.8-flash   # 乙決定；Gemini 目前推薦的穩定版 Flash
+  model: gemini-3.6-flash   # 乙決定；3.8-flash 在 2026-12-23、24 一直回忙碌（503/504），先用 3.6
   timeout: 60               # 單次呼叫逾時（秒）
   api_attempts: 3           # 429、5xx（例如模型忙碌）最多試幾次
 embedding:
