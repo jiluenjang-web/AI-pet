@@ -41,7 +41,10 @@ def load_doc(path: Path, kb: str) -> SourceDoc:
     m = FRONT_MATTER.match(text)
     if not m:
         raise LoaderError(f"{path}: 缺少 front matter（--- 開頭的 YAML 區塊）")
-    meta = yaml.safe_load(m.group(1)) or {}
+    try:
+        meta = yaml.safe_load(m.group(1)) or {}
+    except yaml.YAMLError as e:
+        raise LoaderError(f"{path}: front matter 不是合法的 YAML（含冒號的值要加引號）：{e}") from e
     for key in ("code", "source"):
         if not meta.get(key):
             raise LoaderError(f"{path}: front matter 缺少 {key}")
