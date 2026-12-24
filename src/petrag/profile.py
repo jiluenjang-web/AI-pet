@@ -1,0 +1,46 @@
+"""PetProfile：乙內部用的寵物資料格式（不屬於共用約定）。
+
+資料來源（組員的本地 server 或本地 JSON）的原始格式還沒定，
+一律先經過 sources.adapter.to_profile() 轉成這個格式，
+後面的 PromptBuilder、ProductFilter、紅旗檢查都只認 PetProfile。
+"""
+from typing import NotRequired, TypedDict
+
+from petrag.contracts import Species
+
+
+class PetInfo(TypedDict):
+    species: Species
+    breed: NotRequired[str]
+    age_years: NotRequired[float]
+    weight_kg: NotRequired[float]
+    neutered: NotRequired[bool]
+
+
+class OwnerReport(TypedDict, total=False):
+    """飼主或資料來源提供的狀況描述。欄位都選填，來源沒有就不放。"""
+    activity: str
+    appetite: str
+    stool: str
+    water_intake: str
+    current_food: str
+    allergies: list[str]
+    notes: str
+
+
+class Observations(TypedDict, total=False):
+    """照片的文字描述（舌、眼）。RAG 只吃文字。"""
+    tongue: str
+    eyes: str
+
+
+# 夥伴問卷的原始代碼：question_id → 選項代碼（單選是 str，複選是 list）。
+# 例如 {"stool": ["soft", "blood"], "vomiting": "many"}。就醫紅旗用它做精準判斷。
+IntakeCodes = dict[str, str | list[str]]
+
+
+class PetProfile(TypedDict):
+    pet: PetInfo
+    owner_report: OwnerReport
+    observations: Observations
+    intake: NotRequired[IntakeCodes]

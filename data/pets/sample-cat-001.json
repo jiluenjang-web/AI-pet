@@ -1,0 +1,5 @@
+{
+  "pet": {"species": "cat", "breed": "英國短毛貓", "age_years": 7, "weight_kg": 5.8, "neutered": true},
+  "owner_report": {"activity": "低", "appetite": "下降", "stool": "偏軟", "water_intake": "多", "current_food": "乾糧", "allergies": ["雞肉"], "notes": "最近比較怕冷"},
+  "observations": {"tongue": "舌色淡白、苔白膩", "eyes": "眼角分泌物偏多"}
+}

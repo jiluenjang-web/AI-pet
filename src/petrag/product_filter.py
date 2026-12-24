@@ -1,0 +1,201 @@
+"""ProductFilter：用程式規則篩商品表 C（流程圖 ④）。
+
+1. 物種不符、life_stage 不符、未達商品名稱標示的歲數、allergens 和飼主的過敏原有交集 → 排除
+2. 剩下的依 QueryPlan.needs 重疊數排序，取前 limit 個
+
+商品表只有幾十個，整張讀進記憶體即可，不用資料庫。
+商品表由 scripts/build_products.py 從 data/products/royalcanin_tw.tsv 產生。
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import NotRequired, TypedDict
+
+from petrag.contracts import Species
+from petrag.profile import PetProfile
+
+DEFAULT_PRODUCTS = Path(__file__).resolve().parents[2] / "data" / "products" / "products.json"
+
+
+class Product(TypedDict):
+    product_id: str
+    name: str
+    species: Species
+    life_stage: list[str]          # kitten | puppy | adult | senior
+    needs: list[str]
+    allergens: list[str]           # 過敏原分類，見 ALLERGEN_GROUPS
+    allergens_uncertain: NotRequired[bool]   # 成分有「肉及相關產品」「動物脂肪」等未標明來源的項目
+    allergens_verified: NotRequired[bool]    # 是否已人工核對
+    size: NotRequired[str | None]  # 犬用：迷你 | 小型 | 中型 | 大型
+    form: NotRequired[str]
+    kcal_per_100g: NotRequired[float]
+    main_ingredients: NotRequired[list[str]]
+    restrictions: NotRequired[str]
+    summary: NotRequired[str]
+    url: NotRequired[str]
+
+
+# 過敏原分類 → 飼主可能填的寫法。商品的 allergens 一律存分類名稱。
+ALLERGEN_GROUPS: dict[str, tuple[str, ...]] = {
+    "家禽": ("家禽", "禽", "雞", "鴨", "火雞", "鵝"),
+    "魚": ("魚", "鮭", "鮪", "鯖", "海鮮"),
+    "牛": ("牛肉", "牛"),
+    "豬": ("豬",),
+    "羊": ("羊",),
+    "小麥": ("小麥", "麥", "麩質", "穀物", "穀類"),
+    "大豆": ("大豆", "黃豆", "豆"),
+    "乳製品": ("乳製品", "牛奶", "奶", "乳"),
+    "蛋": ("蛋",),
+    "玉米": ("玉米",),
+    "甲殼類": ("甲殼", "蝦", "蟹", "海鮮"),
+    "米": ("米",),
+    "穀物": ("穀物", "穀類"),  # 濕糧成分只寫「穀物」，沒寫是哪一種
+}
+
+
+def allergen_groups(term: str) -> set[str]:
+    """飼主填的過敏原 → 對應的分類（可能多個，例如「海鮮」→ 魚、甲殼類）。"""
+    t = term.strip()
+    groups = {g for g, aliases in ALLERGEN_GROUPS.items() if any(a in t for a in aliases)}
+    if "米" in groups and "米" not in t.replace("玉米", ""):
+        groups.discard("米")  # 「玉米」不是「米」
+    return groups
+
+
+# 年齡 → life_stage。依法國皇家台灣官網的商品分類：
+# 貓：幼貓 1 歲以下、熟齡 7 歲以上。
+# 犬：依體型不同，幼犬期與熟齡起點不同（官網：大型熟齡犬 5+、中型 7+、小型與迷你 8+）。
+DOG_SIZE_LIMITS = [(4, "迷你"), (10, "小型"), (25, "中型"), (float("inf"), "大型")]
+DOG_STAGE_BY_SIZE = {  # (幼犬期上限歲數, 熟齡起點歲數)
+    "迷你": (10 / 12, 8), "小型": (10 / 12, 8), "中型": (1, 7), "大型": (15 / 12, 5),
+}
+
+
+def dog_size(weight_kg: float | None) -> str | None:
+    if weight_kg is None:
+        return None
+    for limit, size in DOG_SIZE_LIMITS:
+        if weight_kg <= limit:
+            return size
+    return None
+
+
+def life_stage(species: str, age_years: float | None,
+               weight_kg: float | None = None) -> str | None:
+    if age_years is None:
+        return None
+    if species == "cat":
+        return "kitten" if age_years < 1 else "adult" if age_years < 7 else "senior"
+    puppy_until, senior_from = DOG_STAGE_BY_SIZE.get(dog_size(weight_kg) or "中型")
+    return "puppy" if age_years < puppy_until else "adult" if age_years < senior_from else "senior"
+
+
+_NAME_AGE = re.compile(r"(\d+)\s*\+?\s*歲")
+
+
+def min_age_years(product: "Product") -> int | None:
+    """商品名稱標示的最低歲數，例如「老貓11+歲主食罐」→ 11；沒標就 None。
+
+    life_stage 的 senior 從 7 歲（貓）起算，但 11+、15+ 的老貓糧不適合剛滿 7 歲的貓。
+    """
+    m = _NAME_AGE.search(product["name"])
+    return int(m.group(1)) if m else None
+
+
+def allergen_hits(product_allergens: list[str], pet_allergies: list[str]) -> list[str]:
+    """回傳商品裡命中飼主過敏原的項目。
+
+    先把飼主填的字對應到過敏原分類（「雞肉」→ 家禽）；
+    對應不到的，再用「互相包含」比對，寧可多排除。
+    """
+    groups: set[str] = set()
+    unknown: list[str] = []
+    for a in pet_allergies:
+        g = allergen_groups(a)
+        if g:
+            groups |= g
+        elif a.strip():
+            unknown.append(a.strip())
+    hits = []
+    for pa in product_allergens:
+        pa_ = pa.strip()
+        # 商品標的可能是分類名稱（家禽），也可能是食材（雞）。食材要先對應到分類再比；
+        # 分類名稱直接比，否則只標「穀物」的濕糧會被當成確定含小麥
+        pa_groups = {pa_} if pa_ in ALLERGEN_GROUPS else allergen_groups(pa_)
+        if pa_ and (pa_groups & groups
+                    or any(pa_ in b or b in pa_ for b in unknown)):
+            hits.append(pa)
+    return hits
+
+
+def product_allergy_problems(product: "Product", pet_allergies: list[str],
+                             strict_uncertain: bool = False) -> list[str]:
+    """商品對這隻寵物的過敏原問題；空清單代表可以推薦。"""
+    if not [a for a in pet_allergies if a.strip()]:
+        return []
+    problems = [f"含有{h}" for h in allergen_hits(product.get("allergens", []), pet_allergies)]
+    if strict_uncertain and product.get("allergens_uncertain"):
+        problems.append("成分標示不夠明確，無法確認是否含過敏原")
+    return problems
+
+
+UNCERTAIN_ALLERGEN_NOTE = "成分有未標明來源的項目（例如「肉及相關產品」「動物脂肪」「穀物」），無法確認是否含有飼主填的過敏原，購買前請先向廠商或獸醫確認成分。"
+
+
+def uncertain_allergen_note(product: "Product", pet_allergies: list[str]) -> str | None:
+    """寵物有過敏原、商品成分又不明確時，回傳要放進 caution 的提醒。"""
+    if product.get("allergens_uncertain") and any(a.strip() for a in pet_allergies):
+        return UNCERTAIN_ALLERGEN_NOTE
+    return None
+
+
+def load_products(path: str | Path = DEFAULT_PRODUCTS) -> list[Product]:
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(data, list):
+        raise ValueError(f"{path} 必須是 JSON 陣列")
+    ids = [p["product_id"] for p in data]
+    if len(ids) != len(set(ids)):
+        raise ValueError(f"{path} 有重複的 product_id")
+    return data
+
+
+class ProductFilter:
+    def __init__(self, products: list[Product], strict_uncertain: bool = False):
+        """strict_uncertain：飼主有填過敏原時，成分不明確的商品也排除。
+
+        預設不排除（Alan 2026-12-12 決定），改由 prompt 與 OutputGuard.finalize
+        在 caution 加上「請先確認成分」的提醒。
+        """
+        self.products = products
+        self.strict_uncertain = strict_uncertain
+        self.by_id = {p["product_id"]: p for p in products}
+
+    def filter(self, profile: PetProfile, needs: list[str], limit: int = 8) -> list[Product]:
+        pet = profile["pet"]
+        species = pet["species"]
+        stage = life_stage(species, pet.get("age_years"), pet.get("weight_kg"))
+        size = dog_size(pet.get("weight_kg")) if species == "dog" and stage != "puppy" else None
+        allergies = profile.get("owner_report", {}).get("allergies", [])
+        want = set(needs)
+
+        kept = []
+        for p in self.products:
+            if p["species"] != species:
+                continue
+            if stage is not None and stage not in p["life_stage"]:
+                continue
+            min_age = min_age_years(p)
+            if min_age is not None and pet.get("age_years") is not None \
+                    and pet["age_years"] < min_age:
+                continue
+            # 幼犬看不出成犬體型，不篩體型；沒標體型的商品（例如通用濕糧）都可以
+            if size is not None and p.get("size") and p["size"] != size:
+                continue
+            if product_allergy_problems(p, allergies, self.strict_uncertain):
+                continue
+            kept.append(p)
+        # 重疊數多的在前；同分維持商品表原本順序（sorted 是穩定排序）
+        kept = sorted(kept, key=lambda p: -len(want & set(p["needs"])))
+        return kept[:limit]

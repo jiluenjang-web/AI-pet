@@ -1,0 +1,5 @@
+{
+  "pet": {"species": "dog", "breed": "柴犬", "age_years": 3, "weight_kg": 10.2, "neutered": false},
+  "owner_report": {"activity": "高", "appetite": "正常", "stool": "正常", "water_intake": "正常", "current_food": "乾糧", "allergies": [], "notes": "常抓癢、皮膚泛紅"},
+  "observations": {"tongue": "舌色偏紅、苔薄黃", "eyes": "眼睛略紅"}
+}

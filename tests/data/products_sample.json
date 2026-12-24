@@ -1,0 +1,11 @@
+[
+  {"product_id": "SAMPLE-C-01", "name": "範例－貓用腸胃敏感配方", "species": "cat", "life_stage": ["adult", "senior"], "needs": ["腸胃敏感"], "kcal_per_100g": 380, "main_ingredients": ["米", "魚"], "allergens": ["魚"], "restrictions": "未滿 12 個月不建議", "summary": "假資料：易消化蛋白與益生元，幫助腸胃敏感的成貓。"},
+  {"product_id": "SAMPLE-C-02", "name": "範例－貓用體重控制配方", "species": "cat", "life_stage": ["adult"], "needs": ["體重控制"], "kcal_per_100g": 330, "main_ingredients": ["雞肉", "纖維"], "allergens": ["雞"], "restrictions": "", "summary": "假資料：低熱量高纖，增加飽足感。"},
+  {"product_id": "SAMPLE-C-03", "name": "範例－貓用泌尿道保健配方", "species": "cat", "life_stage": ["adult", "senior"], "needs": ["泌尿道"], "kcal_per_100g": 370, "main_ingredients": ["火雞", "米"], "allergens": ["火雞"], "restrictions": "", "summary": "假資料：調整礦物質比例，維持泌尿道健康。"},
+  {"product_id": "SAMPLE-C-04", "name": "範例－高齡貓配方", "species": "cat", "life_stage": ["senior"], "needs": ["高齡", "腸胃敏感", "關節"], "kcal_per_100g": 360, "main_ingredients": ["米", "鴨"], "allergens": ["鴨"], "restrictions": "7 歲以上", "summary": "假資料：易咀嚼顆粒，照顧高齡貓的消化與關節。"},
+  {"product_id": "SAMPLE-C-05", "name": "範例－幼貓配方", "species": "cat", "life_stage": ["kitten"], "needs": ["腸胃敏感"], "kcal_per_100g": 410, "main_ingredients": ["雞肉", "米"], "allergens": ["雞"], "restrictions": "12 個月以下", "summary": "假資料：高能量，支持幼貓成長。"},
+  {"product_id": "SAMPLE-D-01", "name": "範例－犬用皮膚保健配方", "species": "dog", "life_stage": ["adult"], "needs": ["皮膚毛髮"], "kcal_per_100g": 370, "main_ingredients": ["魚", "米"], "allergens": ["魚"], "restrictions": "", "summary": "假資料：Omega-3 與 B 群，維護皮膚屏障。"},
+  {"product_id": "SAMPLE-D-02", "name": "範例－高齡犬關節配方", "species": "dog", "life_stage": ["senior"], "needs": ["關節", "高齡"], "kcal_per_100g": 350, "main_ingredients": ["雞肉", "米"], "allergens": ["雞"], "restrictions": "", "summary": "假資料：添加葡萄糖胺，照顧高齡犬關節。"},
+  {"product_id": "SAMPLE-D-03", "name": "範例－犬用腸胃配方", "species": "dog", "life_stage": ["adult", "senior"], "needs": ["腸胃敏感", "挑嘴"], "kcal_per_100g": 375, "main_ingredients": ["米", "羊肉"], "allergens": ["羊"], "restrictions": "", "summary": "假資料：高適口性、易消化。"},
+  {"product_id": "SAMPLE-D-04", "name": "範例－幼犬配方", "species": "dog", "life_stage": ["puppy"], "needs": ["皮膚毛髮"], "kcal_per_100g": 400, "main_ingredients": ["雞肉", "米"], "allergens": ["雞"], "restrictions": "12 個月以下", "summary": "假資料：支持幼犬成長與毛髮。"}
+]
