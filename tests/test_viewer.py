@@ -7,12 +7,26 @@ import pytest
 VIEWER = Path(__file__).resolve().parents[1] / "viewer"
 sys.path.insert(0, str(VIEWER))
 
+import streamlit as st  # noqa: E402
+
 import demo_backend as backend  # noqa: E402
+from petrag.handoff import JobStore  # noqa: E402
+from petrag.sources import SourceError, from_session_package  # noqa: E402
+from test_session_package import answer, package  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
-def no_key(monkeypatch):
+def database(monkeypatch, tmp_path):
+    """不用金鑰，也不讀開發者自己的 data/petrag.sqlite 或正在跑的 Node 服務。"""
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    path = tmp_path / "petrag.sqlite"
+    monkeypatch.setattr(backend, "report_database", lambda cfg: path)
+
+    def no_node(cfg, job_id):
+        raise SourceError("沒有開")
+    monkeypatch.setattr(backend, "submitted_profile", no_node)
+    st.cache_data.clear()
+    return path
 
 
 def test_offline_pipeline_cat_and_dog():
@@ -81,3 +95,76 @@ def test_app_shows_referral_for_litter_box_sample():
     assert any("就醫" in e.value for e in at.error)
     assert any("貓砂盆" in m.value for m in at.markdown)
     assert "推薦商品" not in [s.value for s in at.subheader]
+
+
+# ---------- 夥伴頁面送出的報告 ----------
+
+def app():
+    from streamlit.testing.v1 import AppTest
+    return AppTest.from_file(str(VIEWER / "app.py"), default_timeout=30)
+
+
+def page_text(at):
+    return "\n".join(e.value for group in (at.markdown, at.info, at.error, at.caption, at.subheader) for e in group)
+
+
+def save_report(path, job_id="job-1", pet=None):
+    pet = pet or {"pet": {"species": "cat"}, "owner_report": {}, "observations": {}}
+    store = JobStore(path)
+    store.create(job_id)
+    store.finish(job_id, "completed", report={
+        "health_advice_request_id": job_id, "data_notes": ["沒有體重資料。"],
+        "result": backend.build_pipeline({}, offline=True)[0].run(pet)})
+    store.close()
+
+
+def test_app_opens_on_submitted_report(database, monkeypatch):
+    save_report(database)
+    profile = from_session_package(package([
+        answer("age_group", "senior"), answer("weight_kg", 4.2),
+        answer("elimination", "changed"), answer("appetite_energy", "reduced")]))
+    monkeypatch.setattr(backend, "submitted_profile", lambda cfg, job_id: profile)
+    at = app().run()
+    assert not at.exception
+    text = page_text(at)
+    for part in ("推薦商品", "飲食建議", "沒有體重資料", "熟齡", "4.2 kg", "排便與排尿：有改變", "未提供"):
+        assert part in text, part
+
+
+def test_submitted_report_shows_without_node_service(database):
+    save_report(database)
+    at = app().run()
+    assert not at.exception
+    assert "npm start" in page_text(at) and "推薦商品" in page_text(at)
+
+
+def test_submitted_referral_report(database):
+    save_report(database, pet={"pet": {"species": "cat"}, "owner_report": {}, "observations": {},
+                               "photo_signs": ["squinting"]})
+    text = page_text(app().run())
+    assert "瞇眼" in text and "推薦商品" not in text
+
+
+def test_new_report_is_selected_but_choice_is_kept(database):
+    save_report(database, "old")
+    at = app().run()
+    store = JobStore(database)
+    store.create("new")
+    at.run()
+    assert at.selectbox[0].value == "new" and "分析中" in page_text(at)
+    at.selectbox[0].select("old").run()
+    at.run()
+    assert at.selectbox[0].value == "old"
+    store.finish("new", "failed", error={"code": "x", "message": "分析失敗了"})
+    at.selectbox[0].select("new").run()
+    assert "分析失敗了" in page_text(at)
+    store.close()
+
+
+def test_no_reports_yet_explains_what_to_do(database):
+    at = app().run()
+    assert at.radio(key="page").value == "sample"
+    at.radio(key="page").set_value("submitted").run()
+    assert not at.exception
+    assert "run_handoff.py" in page_text(at)
+    assert not database.exists()                      # 只是看頁面，不要建立空的資料庫

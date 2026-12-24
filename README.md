@@ -9,7 +9,7 @@
 
 ### 兩邊一起跑
 
-開兩個 terminal，PowerShell 和 Git Bash 的指令相同：
+開三個 terminal，都在 repo 根目錄，PowerShell 和 Git Bash 的指令相同：
 
 ```bash
 python scripts/run_handoff.py   # 健康建議服務，127.0.0.1:8767；沒有金鑰或加 --offline 時用離線示範
@@ -19,9 +19,13 @@ python scripts/run_handoff.py   # 健康建議服務，127.0.0.1:8767；沒有�
 npm start                       # 問卷與照片，127.0.0.1:8766
 ```
 
-開啟 <http://127.0.0.1:8766/>，完成問卷和照片後按「完成並送出」。流程：Node 通知請求 ID → `petrag` 向 Node 讀固定快照 → 轉成 `PetProfile` → 跑 pipeline → 存報告 → 回報 Node。
+```bash
+streamlit run viewer/app.py     # 看報告，localhost:8501
+```
 
-- 夥伴的頁面**還不能顯示報告**，格式還沒談。開發時看 `http://127.0.0.1:8767/api/health-advice-requests/<請求 ID>/report`。
+開啟 <http://127.0.0.1:8766/>，完成問卷和照片後按「完成並送出」，報告會自動出現在 demo 頁的「夥伴頁面送出的報告」。流程：Node 通知請求 ID → `petrag` 向 Node 讀固定快照 → 轉成 `PetProfile` → 跑 pipeline → 存報告 → 回報 Node。
+
+- 夥伴的頁面**還不能顯示報告**，格式還沒談，所以先在 demo 頁看。原始 JSON 在 `http://127.0.0.1:8767/api/health-advice-requests/<請求 ID>/report`。
 - 我們的資料庫 `data/petrag.sqlite` 只存請求狀態和報告；問卷和照片結果由 Node 的 `data/ai-pet.sqlite` 保存，不重複存一份。
 - 欄位對照與缺的資料見 [doc/intake-mapping.md](doc/intake-mapping.md)。
 - 不要和 `tools/mock-health-advice.py` 同時開，兩者用同一個 port。

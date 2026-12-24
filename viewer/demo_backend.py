@@ -14,9 +14,12 @@ from typing import Any, Callable
 
 from petrag import vocab
 from petrag.contracts import RetrievalError
+from petrag.handoff import JobStore, NodeClient
 from petrag.pipeline import Pipeline
 from petrag.product_filter import load_products
+from petrag.profile import PetProfile
 from petrag.prompts import PromptBuilder
+from petrag.sources import from_session_package
 
 ROOT = Path(__file__).resolve().parents[1]
 CHUNK_CANDIDATES = [ROOT / "fixtures" / "chunks.jsonl", ROOT / "tests" / "data" / "chunks_sample.jsonl"]
@@ -169,6 +172,29 @@ def load_demo_config() -> dict[str, Any]:
         if path.exists():
             return load_config(path, env=ROOT / ".env")
     return {}
+
+
+def report_database(cfg: dict[str, Any]) -> Path:
+    """scripts/run_handoff.py 存報告的地方；相對路徑從 repo 根目錄算。"""
+    return ROOT / cfg.get("handoff", {}).get("database", "data/petrag.sqlite")
+
+
+def recent_jobs(cfg: dict[str, Any]) -> list[dict[str, Any]]:
+    """夥伴頁面送來的請求，最新在前。還沒啟動過接收服務（沒有資料庫）時回空清單。"""
+    path = report_database(cfg)
+    if not path.exists():
+        return []
+    store = JobStore(path)
+    try:
+        return store.recent()
+    finally:
+        store.close()
+
+
+def submitted_profile(cfg: dict[str, Any], job_id: str) -> PetProfile:
+    """我們不存問卷，要顯示時向夥伴的服務讀當次的固定快照。讀不到時 raise SourceError。"""
+    node_url = cfg.get("handoff", {}).get("node_url", "http://127.0.0.1:8766")
+    return from_session_package(NodeClient(node_url, timeout=2).session_package(job_id))
 
 
 def make_llm(cfg: dict[str, Any], offline: bool):

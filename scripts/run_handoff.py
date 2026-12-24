@@ -4,7 +4,7 @@
     python scripts/run_handoff.py --offline  # 不打 API，只確認流程
 
 先啟動這支，再到另一個 terminal 執行 npm start。設定在 config.yaml 的 handoff 區塊。
-報告：http://127.0.0.1:8767/api/health-advice-requests/<請求 ID>/report
+報告在 demo 頁看：streamlit run viewer/app.py。原始 JSON：http://127.0.0.1:8767/api/health-advice-requests/<請求 ID>/report
 """
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--port", type=int, default=h.get("port", 8767))
     parser.add_argument("--node-url", default=h.get("node_url", "http://127.0.0.1:8766"))
-    parser.add_argument("--database", default=h.get("database", "data/petrag.sqlite"))
+    parser.add_argument("--database", default=str(backend.report_database(cfg)))
     parser.add_argument("--offline", action="store_true")
     args = parser.parse_args()
     if urlparse(args.node_url).hostname not in ("127.0.0.1", "localhost", "::1"):
@@ -45,8 +45,7 @@ def main() -> None:
         return pipe
 
     _, parts = backend.build_pipeline(cfg, offline)   # 設定有錯就在啟動時停下來，不要等收到請求
-    # 絕對路徑原樣使用，相對路徑從 repo 根目錄算
-    service = AdviceService(JobStore(ROOT / args.database), NodeClient(args.node_url), make_pipeline,
+    service = AdviceService(JobStore(args.database), NodeClient(args.node_url), make_pipeline,
                             extra_notes=[OFFLINE_NOTE] if offline else [])
     server = make_server(service, port=args.port)
     print(f"健康建議服務：http://127.0.0.1:{server.server_port}（Node：{args.node_url}）", flush=True)

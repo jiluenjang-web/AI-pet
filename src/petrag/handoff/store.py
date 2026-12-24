@@ -52,6 +52,12 @@ class JobStore:
             row = self._db.execute("SELECT * FROM advice_jobs WHERE id=?", (job_id,)).fetchone()
         return dict(row) if row else None
 
+    def recent(self, limit: int = 20) -> list[dict[str, Any]]:
+        """最新的請求在前。"""
+        with self._lock:
+            return [dict(r) for r in self._db.execute(
+                "SELECT * FROM advice_jobs ORDER BY rowid DESC LIMIT ?", (limit,))]
+
     def create(self, job_id: str, status: str = "processing") -> bool:
         """回傳 True 代表這次新建；同一個 ID 已存在就不動它。"""
         finished = _now() if status in TERMINAL else None
