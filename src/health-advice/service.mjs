@@ -1,3 +1,4 @@
+import { requireComplete } from '../questionnaire/intake.mjs';
 import { isDeepStrictEqual } from 'node:util';
 import { assert, InputError, validate } from '../validation.mjs';
 import { packageOf } from '../session/aggregate.mjs';
@@ -5,7 +6,7 @@ import { packageOf } from '../session/aggregate.mjs';
 const terminal = status => ['completed', 'failed', 'cancelled'].includes(status);
 const notFound = () => new InputError('找不到指定的健康建議請求。', 'health_advice_request_not_found', 404);
 function fault(code, message, retryable = false) { return Object.assign(new Error(message), { code, retryable }); }
-export function createAdviceService({ store, baseUrl = 'http://127.0.0.1:8767', fetchImpl = fetch, timeoutMs = 10000, retryDelays = [10000, 30000], now = () => new Date(), logger = console }) {
+export function createAdviceService({ store, demo=false, baseUrl = 'http://127.0.0.1:8767', fetchImpl = fetch, timeoutMs = 10000, retryDelays = [10000, 30000], now = () => new Date(), logger = console }) {
   const db = store.db;
   const get = db.prepare('SELECT * FROM health_advice_requests WHERE health_advice_request_id=?');
   const dispatches = new Map(), subscribers = new Map(), pending = new Set(), cancellations = new Map();
@@ -14,7 +15,7 @@ export function createAdviceService({ store, baseUrl = 'http://127.0.0.1:8767', 
   assert(root.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(root.hostname) && root.pathname === '/' && !root.search && !root.hash && !root.username && !root.password, '健康建議服務必須使用本機 HTTP 位址。', 'health_advice_config_invalid', 500);
   function row(id) { const result = get.get(id); if (!result) throw notFound(); return result; }
   function statusOf(value) {
-    return validate('health-advice-status-response', { health_advice_request_id: value.health_advice_request_id, status: value.status, ...(value.status === 'failed' ? { error: JSON.parse(value.error_json) } : {}) });
+    return validate('health-advice-status-response', { health_advice_request_id: value.health_advice_request_id, status: value.status, ...(value.report?{report:value.report}:{}), ...(value.status === 'failed' ? { error: JSON.parse(value.error_json) } : {}) });
   }
   function deliveryOf(value) {
     return validate('health-advice-delivery-response', { health_advice_request_id: value.health_advice_request_id, request_status: value.request_status, request_attempts: value.request_attempts, last_request_error: value.last_request_error });
@@ -48,6 +49,14 @@ export function createAdviceService({ store, baseUrl = 'http://127.0.0.1:8767', 
     if (stopped || dispatches.has(id)) return;
     const value = row(id);
     if (value.status !== 'processing' || value.request_status === 'delivered' || (!manual && value.request_attempts >= 3)) return;
+    if (demo) {
+      assert(!manual,'請切回原服務重送既有請求。','demo_dispatch_disabled',409);
+      const data=JSON.parse(value.snapshot_json);
+      const count=data.questionnaire_responses.flatMap(q=>q.answers).filter(a=>a.answer_state==='answered').length;
+      const photos=data.image_results.flatMap(g=>g.images).filter(i=>i.status==='ok').length;
+      saveTerminal(id,{status:'completed',report:'【展示用資料摘要，非醫療建議】本次有 '+photos+' 張可用照片、'+count+' 項明確回答。請核對紀錄，並保留原照以便後續比較。'});
+      return;
+    }
     const work = { manual, timer: null, controller: null };
     dispatches.set(id, work);
     if (delay) { work.timer = setTimeout(() => track(attempt(id, work)).catch(error => logger.error?.(`健康建議通知失敗: ${error.code || error.message}`)), delay); work.timer.unref(); }
@@ -83,7 +92,7 @@ export function createAdviceService({ store, baseUrl = 'http://127.0.0.1:8767', 
       assert(value.status === incoming.status, '請求已結束，收到的狀態與既有結果不一致。', 'health_advice_status_conflict', 409);
       return statusOf(value);
     }
-    db.prepare('UPDATE health_advice_requests SET status=?,error_json=? WHERE health_advice_request_id=?').run(incoming.status, incoming.status === 'failed' ? JSON.stringify(incoming.error) : null, id);
+    db.prepare('UPDATE health_advice_requests SET status=?,report=?,error_json=? WHERE health_advice_request_id=?').run(incoming.status, incoming.report??null, incoming.status === 'failed' ? JSON.stringify(incoming.error) : null, id);
     stopDispatch(id); emit(id, 'status');
     return statusOf(row(id));
   }
@@ -133,10 +142,15 @@ export function createAdviceService({ store, baseUrl = 'http://127.0.0.1:8767', 
           snapshot = source.snapshot_json;
         } else {
           assert(s.session_version === payload.source.session_version, '資料已更新，請確認最新內容後重新送出。', 'session_version_conflict', 409);
+          requireComplete(s);
           snapshot = JSON.stringify(packageOf(s));
         }
         assert(!db.prepare("SELECT 1 FROM health_advice_requests WHERE session_id=? AND status IN ('processing','cancelling')").get(sessionId), '本次檢查已有分析進行中。', 'health_advice_request_in_progress', 409);
         assert(!s.image_analysis_operations?.some(x => x.is_analyzing), '照片仍在辨識或保存，請稍候再送出。', 'photo_analysis_in_progress', 409);
+        if(s.intake&&!payload.source.use_previous_snapshot){
+          const last=db.prepare('SELECT status,snapshot_json FROM health_advice_requests WHERE session_id=? ORDER BY rowid DESC LIMIT 1').get(sessionId);
+          assert(last?.status!=='completed'||last.snapshot_json!==snapshot,'本次資料已送出，請查看歷史版本。','unchanged_submission',409);
+        }
         const data = validate('session-package', JSON.parse(snapshot));
         assert(data.image_results.some(block => block.images.some(x => x.status === 'ok')), '請先完成至少一張可判讀的照片辨識。', 'usable_image_required', 422);
         db.prepare('INSERT INTO health_advice_requests(health_advice_request_id,session_id,snapshot_json,created_at) VALUES (?,?,?,?)').run(id, sessionId, snapshot, now().toISOString());
@@ -146,6 +160,9 @@ export function createAdviceService({ store, baseUrl = 'http://127.0.0.1:8767', 
       }, { atomic: true });
       if (created) queueDispatch(id);
       return { created, data: validate('health-advice-create-response', { health_advice_request_id: id }) };
+    },
+    history(sessionId) {
+      return db.prepare('SELECT health_advice_request_id,created_at,status,report,snapshot_json FROM health_advice_requests WHERE session_id=? ORDER BY rowid DESC').all(sessionId).map(({snapshot_json,...meta})=>({...meta,package:JSON.parse(snapshot_json)}));
     },
     snapshot(id) { const value = row(id); return validate('health-advice-request-data', { health_advice_request_id: id, session_package: JSON.parse(value.snapshot_json) }); },
     status(id) { return statusOf(row(id)); },
@@ -159,6 +176,7 @@ export function createAdviceService({ store, baseUrl = 'http://127.0.0.1:8767', 
     dispatch(id) {
       const value = row(id);
       assert(value.status === 'processing' || terminal(value.status), '正在中斷分析，不能重新發送開始請求。', 'health_advice_request_cancelling', 409);
+      assert(!demo || terminal(value.status),'請切回原服務重送既有請求。','demo_dispatch_disabled',409);
       if (value.status === 'processing' && value.request_status !== 'delivered' && !dispatches.has(id)) {
         db.prepare("UPDATE health_advice_requests SET request_status='pending' WHERE health_advice_request_id=?").run(id);
         emit(id, 'delivery'); queueDispatch(id, { manual: true });
@@ -180,6 +198,7 @@ export function createAdviceService({ store, baseUrl = 'http://127.0.0.1:8767', 
       send.close = () => { close(); res.end(); };
     },
     recover() {
+      if(demo)return; // Never complete pre-existing live requests with demo data.
       for (const value of db.prepare("SELECT * FROM health_advice_requests WHERE status IN ('processing','cancelling')").all()) {
         if (value.status === 'cancelling') track(cancelInternal(value.health_advice_request_id)).catch(error => logger.error?.(error.message));
         else if (value.request_status === 'pending') {

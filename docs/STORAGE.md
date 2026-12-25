@@ -1,6 +1,6 @@
 # SQLite 與原圖保存
 
-更新：2026-12-13。第一階段已實作；照片獨立重試／狀態 API 已於第二階段接入，健康建議交接仍待第三階段。
+更新：2026-12-13。第一階段已實作；照片獨立重試／狀態 API 已於第二階段接入，健康建議交接及新版歷史報告已接入。
 
 ## 執行環境與位置
 
@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | sessions | 7 | 目前內部 state、版本與建立／更新時間 |
 | images | 5 | session_id + image_id 複合主鍵，保存路徑與上傳／到期時間 |
-| health_advice_requests | 10 | 已建表與固定快照／終態約束；建立請求、通知 Python 等服務尚未接入 |
+| health_advice_requests | 11 | 固定快照及終態約束，完成時可附純文字 report。舊資料庫啟動時自動新增該欄。 |
 
 定義以 src/session/database.mjs 為準。健康建議表已有每 session 一筆進行中任務的部分唯一索引；固定快照及終態不可被 UPDATE 改寫，不代表下游交接 API 已實作。
 
@@ -48,4 +48,4 @@ storage.test、images.test 與 persistence-api.test 涵蓋重啟持久化、版�
 
 ## 第三階段：請求與來源同交易保存
 
-health_advice_requests 的固定快照／請求列與 sessions.data_json.health_advice_requests 的 id/source 紀錄由同步 BEGIN IMMEDIATE 交易一起保存；失敗全部回滾，成功才發 HTTP。來源紀錄支援重啟後同 ID／同內容去重，不屬於版本內容、不進下游 package。三張表與既有十個請求欄位不變。Python 透過 Node API 讀固定快照，不直接查 Node SQL；測試 Python 使用自己的 data/mock-health-advice.sqlite。見 [交接實作](HEALTH-ADVICE.md)。
+health_advice_requests 的固定快照／請求列與 sessions.data_json.health_advice_requests 的 id/source 紀錄由同步 BEGIN IMMEDIATE 交易一起保存；失敗全部回滾，成功才發 HTTP。來源紀錄支援重啟後同 ID／同內容去重，不屬於版本內容、不進下游 package。保留三張表，新增 report 欄位。Python 透過 Node API 讀固定快照，不直接查 Node SQL；測試 Python 使用自己的 data/mock-health-advice.sqlite。見 [交接實作](HEALTH-ADVICE.md)。

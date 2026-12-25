@@ -36,6 +36,11 @@
         "message"
       ],
       "additionalProperties": false
+    },
+    "report": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20000
     }
   },
   "required": [
@@ -65,6 +70,20 @@
           "required": [
             "error"
           ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "report"
+        ]
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "const": "completed"
+          }
         }
       }
     }

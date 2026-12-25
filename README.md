@@ -16,16 +16,16 @@ python scripts/run_handoff.py   # 健康建議服務，127.0.0.1:8767；沒有�
 ```
 
 ```bash
-npm start                       # 問卷與照片，127.0.0.1:8766
+npm start                       # 問卷與照片，127.0.0.1:8766（不要用 npm run demo，它不會送資料給我們）
 ```
 
 ```bash
 streamlit run viewer/app.py     # 看報告，localhost:8501
 ```
 
-開啟 <http://127.0.0.1:8766/>，完成問卷和照片後按「完成並送出」，報告會自動出現在 demo 頁的「夥伴頁面送出的報告」。流程：Node 通知請求 ID → `petrag` 向 Node 讀固定快照 → 轉成 `PetProfile` → 跑 pipeline → 存報告 → 回報 Node。
+開啟 <http://127.0.0.1:8766/>，完成問卷和照片後按「完成並送出」，報告會以純文字顯示在同一頁，也會出現在 demo 頁的「夥伴頁面送出的報告」（有商品連結、出處和候選商品）。流程：Node 通知請求 ID → `petrag` 向 Node 讀固定快照 → 轉成 `PetProfile` → 跑 pipeline → 存報告 → 把狀態和純文字報告回報 Node。
 
-- 夥伴的頁面**還不能顯示報告**，格式還沒談，所以先在 demo 頁看。原始 JSON 在 `http://127.0.0.1:8767/api/health-advice-requests/<請求 ID>/report`。
+- 夥伴的頁面只收純文字（最多 20,000 字），由 `src/petrag/handoff/report_text.py` 產生。原始 JSON 在 `http://127.0.0.1:8767/api/health-advice-requests/<請求 ID>/report`。
 - 我們的資料庫 `data/petrag.sqlite` 只存請求狀態和報告；問卷和照片結果由 Node 的 `data/ai-pet.sqlite` 保存，不重複存一份。
 - 欄位對照與缺的資料見 [doc/intake-mapping.md](doc/intake-mapping.md)。
 - 不要和 `tools/mock-health-advice.py` 同時開，兩者用同一個 port。
@@ -34,9 +34,9 @@ streamlit run viewer/app.py     # 看報告，localhost:8501
 
 ## 視覺辨識與問卷（Node，`src/server.mjs`）
 
-本機流程原型：**確認物種 → 上傳左右眼／舌像 → 記錄外觀 → 回答示範追問 → 保存本次資料 → 送出健康建議請求**。
+**基本資料 → 拍照 → 辨識期間填問卷 → 補充追問 → 送出與檢視版本**。一般問卷 46 題，分成六頁。16 題必須回應，支援自動儲存、離線續填與同一台裝置的智慧帶入。
 
-正式一般問卷與追問題庫由同仁設計；目前確認狗／貓後，可試填五題型的一般問卷 Demo。健康建議交接已可連接獨立 Python 服務；實際多模態整合、辨證、風險與照護報告尚未接入。
+首次展示使用 `npm run demo`，可直接完成本機測試。正式串接使用 `npm start` 搭配下游服務。見[實際操作、測試紀錄和待確認事項](docs/INTAKE-REVIEW.md)。
 
 ### 快速開始
 
@@ -46,14 +46,14 @@ streamlit run viewer/app.py     # 看報告，localhost:8501
 
 ```powershell
 npm install
-npm start
+npm run demo
 ```
 
 #### Git Bash
 
 ```bash
 npm install
-npm start
+npm run demo
 ```
 
 開啟 [本機 App](http://127.0.0.1:8766/)。預設示範模式不需金鑰，產生固定測試觀察，**不判讀照片真實內容**。Gemini／Groq 真實分析需先設定各自金鑰與模型名稱，見 [開發與設定](docs/DEVELOPMENT.md)。
@@ -63,7 +63,7 @@ npm start
 1. 確認物種，建立本次檢查。
 2. 選左右眼各一張並指定側別，或先選一張舌照。
 3. 執行分析；有問題的照片可單張更新，另一張結果保留。
-4. 回答明確標示的流程示範題，或選不確定／跳過。
+4. 填寫一般問卷和依照片產生的補充問卷。確認送出後，可返回修改並查看歷史版本。
 5. 下載 JSON。重新開頁可恢復本機紀錄；原圖已保存於本機；失敗照片可直接用保存原圖重試，不必重新選圖。
 
 ### 文件入口
@@ -84,7 +84,7 @@ npm start
 
 視覺辨識支援手動選擇 Gemini 或 Groq。Groq 設定為 GROQ_API_KEY 與 GROQ_VISION_MODEL，未設定時選項停用；失敗照片可切換供應商後用保存原圖重試。詳見 [設定](docs/DEVELOPMENT.md)。
 
-一般問卷 Demo 支援個別儲存、修改、不確定／跳過與重新開頁恢復；可未填完直接前往照片辨識。示範題不參與健康推論，詳見 [問卷介面](docs/QUESTIONNAIRE-INTERFACE.md)。
+新版操作見 [問卷整合交接](docs/VISION-INTAKE-HANDOFF.md)。
 
 ## 推理與輸出（Python，`src/petrag/`）
 

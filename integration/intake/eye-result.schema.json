@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Eye photo quality",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["body_part", "status", "image_quality", "retake_instructions"],
+  "properties": {
+    "body_part": { "const": "eye" },
+    "status": { "enum": ["ok", "retake_required"] },
+    "image_quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["overall", "issues", "eyes_visible"],
+      "properties": {
+        "overall": { "enum": ["good", "poor"] },
+        "issues": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["blur", "too_dark", "overexposed", "glare", "occluded", "too_small", "no_eye_visible", "unclear"] }
+        },
+        "eyes_visible": { "enum": ["both", "one", "none", "unclear"] }
+      }
+    },
+    "retake_instructions": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+  },
+  "if": { "properties": { "status": { "const": "ok" } } },
+  "then": {
+    "properties": {
+      "image_quality": { "properties": {
+        "overall": { "const": "good" },
+        "eyes_visible": { "enum": ["one", "both"] },
+        "issues": { "maxItems": 0 }
+      } },
+      "retake_instructions": { "maxItems": 0 }
+    }
+  },
+  "else": {
+    "properties": {
+      "image_quality": { "properties": { "overall": { "const": "poor" }, "issues": { "minItems": 1 } } },
+      "retake_instructions": { "minItems": 1 }
+    }
+  }
+}

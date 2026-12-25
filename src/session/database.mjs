@@ -55,6 +55,12 @@ export function openDatabase(filename) {
       ) STRICT;
       CREATE INDEX IF NOT EXISTS images_expiry ON images(expires_at) WHERE file_path IS NOT NULL;
     `);
+    if(!db.prepare('PRAGMA table_info(health_advice_requests)').all().some(c=>c.name==='report')){
+      db.exec('ALTER TABLE health_advice_requests ADD COLUMN report TEXT');
+    }
+    db.exec(`CREATE TRIGGER IF NOT EXISTS immutable_report BEFORE UPDATE OF report ON health_advice_requests
+      WHEN OLD.status IN ('completed','failed','cancelled') OR (NEW.report IS NOT NULL AND NEW.status != 'completed')
+      BEGIN SELECT RAISE(ABORT,'report must accompany completion'); END;`);
     return db;
   } catch (error) { db.close(); throw error; }
 }

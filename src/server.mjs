@@ -18,7 +18,7 @@ const maxBody = 31 * 1024 * 1024;
 function json(res, status, data) { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(data)); }
 async function bytes(req, limit) { let size = 0; const chunks = []; for await (const c of req) { size += c.length; if (size > limit) throw new InputError('請求資料太大。', 'request_too_large', 413); chunks.push(c); } return Buffer.concat(chunks); }
 async function readJson(req) { assert(/^application\/json\b/i.test(req.headers['content-type'] ?? ''), '請傳送 JSON。', 'invalid_request', 415); try { return JSON.parse((await bytes(req, 256 * 1024)).toString('utf8')); } catch (e) { if (e instanceof InputError) throw e; throw new InputError('JSON 格式不正確。'); } }
-const staticFiles = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/test-results.js': ['test-results.js', 'text/javascript'], '/questionnaire.js': ['questionnaire.js', 'text/javascript'], '/health-advice.js': ['health-advice.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'] };
+const staticFiles = { '/offline.js':['offline.js','text/javascript'], '/intake.js':['intake.js','text/javascript'],  '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/test-results.js': ['test-results.js', 'text/javascript'], '/questionnaire.js': ['questionnaire.js', 'text/javascript'], '/health-advice.js': ['health-advice.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'] };
 export function createAppServer({ dataDir = fileURLToPath(new URL('../data', import.meta.url)), apiKey = process.env.GEMINI_API_KEY?.trim(), model = process.env.GEMINI_VISION_MODEL?.trim(), groqApiKey = process.env.GROQ_API_KEY?.trim(), groqModel = process.env.GROQ_VISION_MODEL?.trim() || defaultGroqModel, analyze = analyzeImage, logger = console, now = () => new Date(), cleanupIntervalMs = 60 * 60 * 1000, analysisTimeoutMs = 60000, healthAdviceBaseUrl = process.env.HEALTH_ADVICE_BASE_URL?.trim() || 'http://127.0.0.1:8767', healthAdviceLabel = process.env.HEALTH_ADVICE_LABEL?.trim() || '健康建議服務', healthAdviceOptions = {} } = {}) {
   const store = createSessionStore(dataDir, { now });
   const originals = createImageStore({ db: store.db, directory: dataDir, repoRoot: fileURLToPath(new URL('../', import.meta.url)), now, logger });
@@ -44,7 +44,7 @@ export function createAppServer({ dataDir = fileURLToPath(new URL('../data', imp
         const origin = req.headers.origin;
         assert(!origin || origin === `http://${req.headers.host}`, '請從本機 App 送出資料。', 'invalid_origin', 403);
       }
-      if (req.method === 'GET' && path === '/api/config') return json(res, 200, { live_available: Boolean(apiKey && model), groq_available: Boolean(groqApiKey && groqModel), labels: { eye: fields('eye'), tongue: fields('tongue') }, questionnaire_mode: 'v0.1', health_advice_label: healthAdviceLabel });
+      if (req.method === 'GET' && path === '/api/config') return json(res, 200, { live_available: Boolean(apiKey && model), groq_available: Boolean(groqApiKey && groqModel), labels: { eye: fields('eye'), tongue: fields('tongue') }, questionnaire_mode: 'v0.1', intake_version:'general-intake-v1',demo:Boolean(healthAdviceOptions.demo), health_advice_label: healthAdviceLabel });
       if (req.method === 'POST' && path === '/api/sessions') { const payload = await readJson(req); assert(payload && typeof payload === 'object' && !Array.isArray(payload), '請提供物種與寵物資料。'); return json(res, 201, publicSession(await store.create(payload))); }
       if (path === '/api/health-advice-requests') {
         if (req.method !== 'POST') throw new InputError('這個入口不支援此操作。', 'method_not_allowed', 405);
@@ -103,9 +103,10 @@ export function createAppServer({ dataDir = fileURLToPath(new URL('../data', imp
         res.writeHead(200, { 'Content-Type': mime, 'Content-Length': buffer.length, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
         return res.end(buffer);
       }
-      const route = path.match(/^\/api\/sessions\/([a-f0-9-]{36})(?:\/(images|answers|package|research))?$/i);
+      const route = path.match(/^\/api\/sessions\/([a-f0-9-]{36})(?:\/(images|answers|package|research|history))?$/i);
       if (route) {
         const [, id, endpoint] = route;
+        if(req.method==='GET' && endpoint==='history') {await store.run(id); return json(res,200,advice.history(id));}
         if (req.method === 'GET' && !endpoint) return json(res, 200, publicSession(await store.run(id)));
         if (req.method === 'GET' && endpoint === 'package') { const s = await store.run(id); res.setHeader('Content-Disposition', `attachment; filename="session-${id}.json"`); return json(res, 200, packageOf(s)); }
         if (req.method === 'POST' && endpoint === 'answers') { const body = await readJson(req); const s = await store.run(id, s => acceptAnswers(s, body)); return json(res, 200, publicSession(s)); }
@@ -165,6 +166,7 @@ export function createAppServer({ dataDir = fileURLToPath(new URL('../data', imp
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try { process.loadEnvFile(new URL('../.env', import.meta.url)); } catch (e) { if (e.code !== 'ENOENT') throw e; }
-  const server = createAppServer(); await server.ready; const host = process.env.HOST || '127.0.0.1'; const port = Number(process.env.PORT || 8766);
+  const demo=process.argv.includes('--demo');
+  const server = createAppServer(demo?{healthAdviceOptions:{demo},healthAdviceLabel:'本機展示摘要（不提供醫療建議）'}:{}); await server.ready; const host = process.env.HOST || '127.0.0.1'; const port = Number(process.env.PORT || 8766);
   server.listen(port, host, () => console.log(`AI for Pets: http://${host}:${server.address().port}/`));
 }

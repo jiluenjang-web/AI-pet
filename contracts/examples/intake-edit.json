@@ -1,0 +1,22 @@
+{
+  "pet_id": "demo-01",
+  "session_id": "a70d4dc5-84f2-4135-b431-0f3759e4fc94",
+  "questionnaire_id": "general",
+  "questionnaire_version": "general-intake-v1",
+  "answers": [
+    {
+      "question_id": "age",
+      "question_instance_id": "general-a70d4dc5-84f2-4135-b431-0f3759e4fc94-age",
+      "answer_state": "answered",
+      "value": "3y5m:estimated",
+      "edited_at": 1766592000000
+    },
+    {
+      "question_id": "sleep",
+      "question_instance_id": "general-a70d4dc5-84f2-4135-b431-0f3759e4fc94-sleep",
+      "answer_state": "unknown",
+      "value": null,
+      "edited_at": 1766592000200
+    }
+  ]
+}

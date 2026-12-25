@@ -65,7 +65,7 @@ test('queued edits merge and independent SQLite connections cannot silently over
 test('database has exactly three domain tables and enforces immutable snapshots and one active request', async t => {
   const { store } = await fixture(t); const db = store.db;
   assert.deepEqual(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map(x => x.name), ['health_advice_requests','images','sessions']);
-  for (const [name, count] of [['sessions',7],['health_advice_requests',10],['images',5]]) assert.equal(db.prepare(`PRAGMA table_info(${name})`).all().length, count);
+  for (const [name, count] of [['sessions',7],['health_advice_requests',11],['images',5]]) assert.equal(db.prepare(`PRAGMA table_info(${name})`).all().length, count);
   const s = await store.create({ pet_id: 'pet-test', species: 'dog' });
   const insert = db.prepare('INSERT INTO health_advice_requests(health_advice_request_id,session_id,snapshot_json,created_at) VALUES (?,?,?,?)');
   insert.run('r1', s.session_id, JSON.stringify(packageOf(s)), s.created_at);

@@ -7,6 +7,7 @@
     "node": ">=22.13"
   },
   "scripts": {
+    "demo": "node src/server.mjs --demo",
     "start": "node src/server.mjs",
     "test": "node --test test/*.test.mjs",
     "test:python": "python -B -m unittest discover -s test -p \"*_test.py\""

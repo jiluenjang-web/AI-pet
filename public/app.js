@@ -1,3 +1,4 @@
+import { intakeUI } from './intake.js';
 import { createTestResultEditor } from './test-results.js';
 import { createQuestionForm } from './questionnaire.js';
 import { createHealthAdviceUI } from './health-advice.js';
@@ -44,6 +45,7 @@ function updatePhotoControls() {
   for (const body of ['eye', 'tongue']) $('#analyze-' + body).disabled = photos.some(p => p.is_analyzing && p.body_part === body);
   $('#new-session').disabled = photos.some(p => p.is_analyzing) || adviceUI.active();
   adviceUI.sync();
+  if(session?.layout)intake.visibility();
   $('#general-demo').hidden = !session || adviceUI.visible();
   if (config) { $('#mode option[value=live]').disabled = !config.live_available; $('#mode option[value=groq]').disabled = !config.groq_available; }
   document.querySelectorAll('[data-retry-image]').forEach(button => { button.disabled = photos.some(p => p.image_id === button.dataset.retryImage && p.is_analyzing); });
@@ -379,6 +381,18 @@ function render(discardDraftFor = null) {
   $('#session-label').textContent = `已確認：${session.species === 'dog' ? '狗' : '貓'}。本次資料會配對到同一個檢查 ID。`;
   $('#session-ids').textContent = `pet_id: ${session.pet_id}\nsession_id: ${session.session_id}`;
   localStorage.setItem('ai-pet-session', session.session_id); renderResults();
+  $('#picker').hidden=true;
+  if(session.layout){
+    if(navigator.onLine){
+      try{localStorage.setItem('pets.v1.offline.'+session.session_id,JSON.stringify({
+        config:{labels:config.labels,health_advice_label:config.health_advice_label},
+        session:{...session,photos:[],package:{...session.package,image_results:[]}}
+      }));}catch{notice('本機空間不足，請勿離線關閉頁面。',true);}
+    }
+    intake.sessionView(session);
+  }
+  else {
+  for(const selector of ['#intake-back','#intake-progress','.save-row','#start-general'])$(selector).hidden=true;
   const general = $('#general-demo-questions'); general.replaceChildren();
   const generalAnswers = session.package.questionnaire_responses.find(x=>x.questionnaire_id==='general')?.answers ?? [];
   const generalQuestions = session.general_questions?.questions ?? [];
@@ -394,13 +408,15 @@ function render(discardDraftFor = null) {
   for (const q of session.pending.questions) followup.append(renderQuestion(q));
   const history = $('#history'); history.replaceChildren(); for (const { question, answer } of session.answered) if (question) { history.append(node('p', `已記錄：${answer.answer_state === 'answered' ? (Array.isArray(answer.value) ? answer.value.join('、') : question.options?.find(o => o.value === answer.value)?.label || answer.value) : answer.answer_state === 'unknown' ? '不確定' : '跳過'}`, 'muted'), renderQuestion(question, answer)); }
   if (!session.answered.length) history.append(node('p', '尚無追問回答。', 'muted'));
+  }
   const images = session.package.image_results.flatMap(x => x.images); const missing = ['eye', 'tongue'].filter(body => !session.package.image_results.some(x => x.body_part === body));
   $('#package-status').textContent = `已保存 ${images.length} 張照片的分析紀錄、${session.answered.length} 筆追問回答。${missing.length ? `尚未提供：${missing.map(x => x === 'eye' ? '眼睛' : '舌像').join('、')}。` : ''}原始照片不寫入資料包。`;
   $('#download').href = `/api/sessions/${session.session_id}/package`; $('#package-json').textContent = JSON.stringify(session.package, null, 2);
   for (const form of document.querySelectorAll('form[data-question-instance]')) { const draft = drafts.get(form.dataset.questionInstance); if (!draft) continue; if (draft.dirty) form.dataset.dirty='true'; for (const input of [...form.elements].filter(x => x.name)) { const previous = draft.fields.find(x => x.name === input.name && x.type === input.type && (!['radio','checkbox'].includes(input.type) || x.value === input.value)); if (previous) { if (['radio','checkbox'].includes(input.type)) input.checked = previous.checked; else input.value = previous.value; } } }
   restoreSavedPreviews(); updatePhotoControls(); schedulePhotoPoll();
 }
-const adviceUI = createHealthAdviceUI({ api, notice, getSession:()=>session, getPhotoBusy:()=>currentPhotos().some(p=>p.is_analyzing), refreshSession, onChange:updatePhotoControls, getLabel:()=>config?.health_advice_label || '健康建議服務' });
+const adviceUI = createHealthAdviceUI({ beforeSubmit:()=>intake.ready(), api, notice, getSession:()=>session, getPhotoBusy:()=>currentPhotos().some(p=>p.is_analyzing), refreshSession, onChange:updatePhotoControls, getLabel:()=>config?.health_advice_label || '健康建議服務' });
+const intake=intakeUI({get:()=>session,api,apply:applySession,notice,photos:currentPhotos});
 const testEditor = createTestResultEditor({
   getLabels: body => config.labels[body],
   onSave: (photo,payload) => saveTestResult(photo,payload,false),
@@ -412,9 +428,55 @@ async function saveTestResult(photo,payload,restore) {
   if(session?.session_id===sessionId){applySession(next);notice(restore?'已還原原始模型結果，補充問題已更新。':'已套用人工測試結果，補充問題已更新。');}
 }
 
-$('#general').addEventListener('submit', e => { e.preventDefault(); const button = $('#general button'); if (button.disabled) return; button.disabled = true; action(async () => { try { session = await api('/api/sessions', asJson({ pet_id: $('#pet-id').value.trim(), species: $('#species').value })); render(); notice('已建立本次檢查，可以選取照片。'); } finally { button.disabled = false; } }); });
-$('#new-session').addEventListener('click', () => { adviceUI.reset(); localStorage.removeItem('ai-pet-session'); clearTimeout(photoPollTimer); photoPollTimer = null; localPhotoJobs.clear(); session = null; $('#workflow').hidden = true; $('#general-demo').hidden = true; $('#general-demo-questions').replaceChildren(); $('#session-summary').hidden = true; $('#general').hidden = false; for (const s of slots) { if (s.url) URL.revokeObjectURL(s.url); s.file = null; s.ready = false; s.id = null; s.savedImageId = null; s.url = null; s.input.value = ''; s.choose.textContent = '選擇照片'; s.selectionStatus.textContent = '尚未選擇照片'; s.preview.replaceChildren(node('span', '尚未選擇照片')); if (s.view) s.view.value = ''; } notice('請確認物種後建立另一次檢查。'); });
-$('#general-continue').addEventListener('click',()=>$('#workflow').scrollIntoView({behavior:'smooth',block:'start'}));
+$('#general').addEventListener('submit',e=>{
+  e.preventDefault();
+  const b=$('#general button');if(b.disabled)return;
+  b.disabled=true;
+  action(async()=>{
+    try{
+      session=await intake.prepare($('#pet-id').value.trim(),$('#species').value);
+      render();notice('已建立檢查，先確認基本資料。');
+    }finally{b.disabled=false;}
+  });
+});
+$('#new-session').addEventListener('click',async()=>{
+  await intake.flush();
+  localStorage.removeItem('ai-pet-session');
+  location.reload();
+});
+$('#general-continue').addEventListener('click',()=>{if(!session?.layout)$('#workflow').scrollIntoView();});
 $('#research-button').addEventListener('click', () => action(async () => { const data = await api('/api/research-index'); $('#research').textContent = data.content; $('#research').hidden = false; }));
 $('#pet-id').value = `pet-${crypto.randomUUID().slice(0, 8)}`;
-try { config = await api('/api/config'); $('#mode option[value=live]').disabled = !config.live_available; $('#mode option[value=groq]').disabled = !config.groq_available; modeHint(); const saved = localStorage.getItem('ai-pet-session'); if (saved) { try { session = await api(`/api/sessions/${encodeURIComponent(saved)}`); render(); notice(currentPhotos().some(p => p.is_analyzing) ? '已恢復本次檢查，照片仍在辨識中。' : '已恢復本次檢查。可檢視原圖、重試辨識或繼續填答。'); await adviceUI.restore(); } catch { localStorage.removeItem('ai-pet-session'); notice('先確認物種，即可開始示範流程。'); } } else notice('先確認物種，即可開始示範流程。'); } catch (e) { notice(e.message, true); }
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/offline.js').catch(()=>notice('無法啟用離線重開，請保持此分頁開啟。',true));
+async function boot(){
+  const saved=localStorage.getItem('ai-pet-session');
+  try{
+    config=await api('/api/config');
+    $('#mode option[value=live]').disabled=!config.live_available;
+    $('#health-submit').textContent=config.demo?'確認送出並產生展示摘要':'完成並送出健康建議分析';
+    $('#mode option[value=groq]').disabled=!config.groq_available;
+    modeHint();
+    if(!saved){notice('先確認物種，即可開始。');return;}
+    session=await api('/api/sessions/'+encodeURIComponent(saved));
+    render();
+    notice(currentPhotos().some(p=>p.is_analyzing)?'已恢復本次檢查，照片仍在辨識中。':'已恢復本次檢查，可繼續填答。');
+    await adviceUI.restore();
+  }catch(e){
+    if(!e.status&&!session&&saved){
+      const cached=JSON.parse(localStorage.getItem('pets.v1.offline.'+saved)||'null');
+      if(cached?.session?.session_id===saved){
+        config={...cached.config,live_available:false,groq_available:false};
+        session=cached.session;render();
+        notice('離線續填中，連線後會重新取得照片與同步答案。');
+        if(navigator.onLine){
+          const check=setInterval(async()=>{
+            try{await api('/api/config');clearInterval(check);location.reload();}catch{}
+          },5000);
+        }else window.addEventListener('online',()=>location.reload(),{once:true});
+        return;
+      }
+    }
+    notice('未能恢復檢查，已保留本機紀錄。'+e.message,true);
+  }
+}
+await boot();

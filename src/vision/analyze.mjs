@@ -1,3 +1,4 @@
+import {checkedResult} from '../../integration/intake/eye-vision.mjs';
 import { randomUUID } from 'node:crypto';
 import { fields } from './features.mjs';
 import { readImageInfo, MIN_SHORT_SIDE, tips } from './image-quality.mjs';
@@ -27,6 +28,20 @@ export async function analyzeImage(photo, options) {
     checked(raw, body);
     if (mode !== 'mock' && ['dog', 'cat'].includes(raw.subject) && raw.subject !== options.species) throw new VisionError('species_mismatch', '模型判讀物種與已確認資料不同，請確認照片與物種後重新分析。');
     const bad = [...new Set([...raw.issues, ...(raw.subject === 'other' ? ['not_pet'] : []), ...(!raw.target_visible ? [`no_${body}_visible`] : [])])];
+    // Use the existing provider response to avoid sending the same photo twice.
+    if(body==='eye' && raw.subject!=='other'){
+      const eye=checkedResult({
+        eyes_visible:raw.target_visible?'one':'none',
+        clear:!raw.retake_required && !(raw.issues.length>0 && Object.values(raw.observations).every(x=>x.detail==='unclear')),
+        unusable_issues:raw.retake_required?bad.filter(x=>!['low_resolution','not_pet'].includes(x)):[]
+      });
+      if(eye.status==='retake_required' && bad.length){
+        result.status=eye.status;
+        result.image_quality={overall:'poor',issues:bad};
+        result.retake_instructions=bad.map(x=>tips[x]);
+        return result;
+      }
+    }
     const retake = raw.retake_required || raw.subject === 'other' || !raw.target_visible;
     if (retake && bad.length === 0) throw new VisionError('vision_bad_output', '模型要求重拍卻未提供品質原因。');
     const observations = Object.fromEntries(Object.keys(fields(body)).map(k => {
