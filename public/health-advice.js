@@ -1,6 +1,7 @@
-export function createHealthAdviceUI({ api, notice, getSession, getPhotoBusy, refreshSession, onChange, getLabel }) {
+export function createHealthAdviceUI({ beforeSubmit=async()=>true, api, notice, getSession, getPhotoBusy, refreshSession, onChange, getLabel }) {
   const $ = selector => document.querySelector(selector);
   const view = $('#health-advice-view');
+  let report=null;
   let requestId = null, status = null, delivery = null, stream = null, generation = 0;
   let intent = null, creating = false, createUnconfirmed = false, cancelRequested = false, cancelTimer = null, cancelRetryReady = false, cancelSending = false;
   const key = 'ai-pet-health-advice-intent';
@@ -16,12 +17,12 @@ export function createHealthAdviceUI({ api, notice, getSession, getPhotoBusy, re
     if (getSession()) $('#workflow').hidden = visible;
     if (!visible) { onChange(); return; }
     const cancelling = status === 'cancelling' || cancelRequested;
-    const titles = { completed: '健康建議分析已完成', failed: '健康建議分析失敗' };
+    const titles = { completed: report?.startsWith('【展示')?'展示摘要已完成':'健康建議分析已完成', failed: '健康建議分析失敗' };
     $('#health-title').textContent = titles[status] || (cancelling ? '正在中斷分析' : '正在分析');
     $('#health-service-label').textContent = `目前服務：${getLabel()}`;
     $('#health-spinner').hidden = !active();
     $('#health-request-id').textContent = requestId;
-    $('#health-message').textContent = status === 'completed' ? '下游服務已回報完成；健康建議報告的顯示尚未接入。' : status === 'failed' ? ($('#health-message').dataset.failure || '健康建議分析失敗，請稍後再試。') : cancelling ? '正在確認下游分析已停止，原資料會保留。' : createUnconfirmed ? '尚未確認送出狀態，重試送出會沿用同一請求。' : '資料已配對保存，正在等待健康建議服務。';
+    $('#health-message').textContent = status === 'completed' ? (report||'服務已回報完成，未附文字報告。') : status === 'failed' ? ($('#health-message').dataset.failure || '健康建議分析失敗，請稍後再試。') : cancelling ? '正在確認下游分析已停止，原資料會保留。' : createUnconfirmed ? '尚未確認送出狀態，重試送出會沿用同一請求。' : '資料已配對保存，正在等待健康建議服務。';
     $('#health-cancel').hidden = !active(); $('#health-cancel').disabled = cancelling; $('#health-cancel').textContent = cancelling ? '正在中斷分析…' : '中斷分析';
     $('#health-cancel-retry').hidden = !cancelling || !cancelRetryReady; $('#health-cancel-retry').disabled = cancelSending;
     $('#health-retry-create').hidden = !createUnconfirmed; $('#health-retry-create').disabled = creating;
@@ -40,7 +41,7 @@ export function createHealthAdviceUI({ api, notice, getSession, getPhotoBusy, re
   function applyState(data) {
     if (data.health_advice_request_id !== requestId || !['processing','cancelling','cancelled','completed','failed'].includes(data.status)) return;
     if (['completed','failed','cancelled'].includes(status) && data.status !== status) return;
-    status = data.status;
+    status = data.status; report=data.report||null;
     if (status === 'failed') $('#health-message').dataset.failure = data.error?.message || '健康建議分析失敗，請稍後再試。';
     if (status === 'cancelled') { const sessionId = getSession().session_id; hide(); refreshSession(sessionId).catch(error => notice(error.message,true)); notice('分析已中斷，原資料已保留。'); return; }
     if (['completed','failed'].includes(status)) { closeStream(); clearCancelTimer(); creating = false; createUnconfirmed = false; cancelRequested = false; localStorage.removeItem(key); }
@@ -113,7 +114,7 @@ export function createHealthAdviceUI({ api, notice, getSession, getPhotoBusy, re
     }
     const generalAnswers=s.package.questionnaire_responses.find(x=>x.questionnaire_id==='general')?.answers??[];
     const generalMissing=(s.general_questions?.questions??[]).filter(q=>!generalAnswers.some(a=>a.question_instance_id===q.question_instance_id)).length;
-    if(generalMissing)items.push(`一般問卷 Demo 還有 ${generalMissing} 題未保存回答；可確認後使用部分資料送出。`);
+    if(!s.layout&&generalMissing)items.push(`一般問卷 Demo 還有 ${generalMissing} 題未保存回答；可確認後使用部分資料送出。`);
     if (s.pending.questions.length) items.push(`還有 ${s.pending.questions.length} 題補充問題未保存回答。`);
     if (document.querySelector('form[data-question-instance][data-dirty="true"]')) items.push('有尚未儲存的回答變更；本次只會送出已保存的內容。');
     return items;
@@ -126,10 +127,11 @@ export function createHealthAdviceUI({ api, notice, getSession, getPhotoBusy, re
     if (!$('#health-missing').open) $('#health-missing').showModal();
   }
   async function submit(confirmed=false) {
-    if (getPhotoBusy() || active()) return;
+    if (getPhotoBusy() || active() || !await beforeSubmit()) return;
     const sessionId=getSession().session_id;
     await refreshSession(sessionId);
     const s=getSession();
+    if (!await beforeSubmit() || s.session_version!==getSession().session_version) return;
     if (getPhotoBusy()) { notice('照片仍在辨識或資料仍在保存，請稍候。',true);return; }
     if (!s.package.image_results.some(block=>block.images.some(x=>x.status==='ok'))) { notice('請先完成至少一張可判讀的照片辨識。',true);return; }
     if (missing(s).length && (!confirmed || confirmationVersion!==s.session_version)) { showMissing(s);return; }
@@ -146,6 +148,7 @@ export function createHealthAdviceUI({ api, notice, getSession, getPhotoBusy, re
     try {
       const data=await api(endpoint('/status'));
       if (data.status==='cancelled') { hide();return; }
+      if(!pending && ['completed','failed'].includes(data.status)){hide();return;}
       applyState(data);
       if (active()) {
         try { delivery=await api(endpoint('/delivery')); } catch { $('#health-connection').textContent='連線中斷，正在重新連線。'; }
@@ -165,7 +168,7 @@ export function createHealthAdviceUI({ api, notice, getSession, getPhotoBusy, re
   $('#health-retry-create').addEventListener('click',()=>createRequest());
   $('#health-retry-analysis').addEventListener('click',()=>begin({ use_previous_snapshot:true, health_advice_request_id:requestId }));
   $('#health-dispatch').addEventListener('click',async()=>{ const button=$('#health-dispatch');button.disabled=true;try{await api(endpoint('/dispatch'),{method:'POST'});}catch(error){$('#health-connection').textContent=error.message;}finally{button.disabled=false;} });
-  $('#health-back').addEventListener('click',()=>hide());
+  $('#health-back').addEventListener('click',()=>{hide();refreshSession(getSession().session_id).catch(e=>notice(e.message,true));});
   return {
     active, visible:()=>Boolean(requestId), restore,
     reset:hide,

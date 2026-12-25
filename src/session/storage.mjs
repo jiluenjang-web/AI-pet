@@ -1,3 +1,4 @@
+import { intakeVersion } from '../questionnaire/intake.mjs';
 import { randomUUID } from 'node:crypto';
 import { readdir, unlink } from 'node:fs/promises';
 import { join, resolve, dirname, sep } from 'node:path';
@@ -43,12 +44,17 @@ export function createSessionStore(directory, { now = () => new Date() } = {}) {
   }
   return {
     db,
-    async create({ pet_id, species }) {
+    async create({ pet_id, species, intake_version }) {
       assert(typeof pet_id === 'string' && /^[\w.:-]{1,128}$/.test(pet_id), '寵物 ID 格式不正確。');
       assert(['dog', 'cat'].includes(species), '請先確認物種（狗或貓）。');
       const timestamp = now().toISOString();
       const s = { pet_id, session_id: randomUUID(), species, created_at: timestamp, image_results: [], followup_answers: [], answer_archive: [], questions: [], image_analysis_operations: [] };
       s.general_response = { ...identity(s, 'general'), answers: [{ question_id: 'species', question_instance_id: generalQuestion(s).question_instance_id, answer_state: 'answered', value: species }] };
+      if (intake_version !== undefined) {
+        assert(intake_version===intakeVersion, '不支援的問卷版本。');
+        s.intake=true;
+        s.general_response.questionnaire_version=intakeVersion;
+      }
       packageOf(s);
       db.prepare('INSERT INTO sessions VALUES (?, 1, ?, ?, ?, ?, ?)').run(s.session_id, pet_id, species, JSON.stringify(s), timestamp, timestamp);
       return { ...s, session_version: 1 };

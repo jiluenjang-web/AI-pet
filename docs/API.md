@@ -2,17 +2,26 @@
 
 更新：2026-12-13。狀態：目前本機實作，尚非正式部署 API。預設網址 http://127.0.0.1:8766。
 
-目前健康建議執行與重試規則以 [第三階段實作](HEALTH-ADVICE.md) 為準；本頁下方分次決策中過去的未實作／待定時間註記不表示入口尚未提供。正式健康報告與服務認證仍未接入。
+目前健康建議執行與重試規則以 [第三階段實作](HEALTH-ADVICE.md) 為準；本頁下方分次決策中過去的未實作／待定時間註記不表示入口尚未提供。文字報告回傳規則見下方，服務認證仍未接入。
+
+## 整合分支 general-intake-v1
+
+網頁建立檢查時新增 `"intake_version":"general-intake-v1"`。省略沿用 v0.1。回傳 layout（依題序對應 general_questions.questions）、edits（各題最後修改時間）、missing（尚缺的必答題）。pet_id 可重用，session_id 由伺服器建立。物種只在建檔時確認。
+
+- 新版的一般與補充問卷透過同一 answers 路徑分別送出，使用 [intake-edit](../contracts/schemas/intake-edit.schema.json) 與[範例](../contracts/examples/intake-edit.json)。從題目取得 question_instance_id。edited_at 為每次實際輸入的 Unix 毫秒，同題較新值勝出，相等時保留已存值，超前伺服器五分鐘以上會拒絕。清除用 cleared 配 null，伺服器保留時間，從答案中移除。時間與 cleared 都不進下游資料包。
+- 年齡字串格式為歲 y、月 m、冒號與 exact 或 estimated，例如 `3y5m:estimated`。不確定用 unknown 及 null。跳過選填題用 skipped。物種以外的 15 題必回應均接受 unknown。隱藏的補充細項不輸出。一般問卷由伺服器驗證，缺必答時建立健康建議請求回 422。同一份已完成快照重複送出回 409，網路重試請沿用原 request ID。
+- GET /api/sessions/:id/history 由新到舊回傳陣列，每列包含 health_advice_request_id、created_at、status、report、package。report 可能為 null。POST /api/health-advice-requests/:id/status 在 completed 時可附最多 20,000 字純文字 [report](../contracts/examples/health-advice-report.json)，與快照配對並保存。既有只回報狀態的服務仍可使用。使用本機展示模式時，摘要不經下游服務。
+- 預設無登入權限管理。請限制在本機測試，不要對外公開。版本記錄由本機保存的 session_id 取得，沒有按 pet_id 枚舉所有使用者紀錄的端點。
 
 ## 入口一覽
 
 | 方法／路徑 | 輸入 | 回覆 |
 | --- | --- | --- |
 | GET /api/config | 無 | live_available、eye/tongue labels、questionnaire_mode、health_advice_label、groq_available |
-| POST /api/sessions | JSON：pet_id、species | 新 session 檢視，HTTP 201 |
+| POST /api/sessions | JSON：pet_id、species、選填 intake_version | 新 session 檢視，HTTP 201 |
 | GET /api/sessions/:id | 路徑 session_id | 目前 session 檢視 |
 | POST /api/sessions/:id/images | 下述 multipart | 更新後 session 檢視 |
-| POST /api/sessions/:id/answers | questionnaire-response | 更新後 session 檢視 |
+| POST /api/sessions/:id/answers | intake-edit 或舊版 questionnaire-response | 更新後 session 檢視 |
 | POST /api/sessions/:id/images/:image_id/analyze | 空 body 或 image-reanalysis-request | 單張重試，image-reanalysis-response |
 | GET /api/sessions/:id/images/:image_id/analysis-status | 無 | image-analysis-status-response |
 | GET /api/sessions/:id/images/:image_id | 路徑 ID | 未到期原圖 bytes；成功讀取續期 |

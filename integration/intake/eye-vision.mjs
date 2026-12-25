@@ -31,7 +31,7 @@ eyes_visible 記錄照片中能辨認的犬貓眼睛數量。非犬貓或未拍�
 至少一隻犬貓眼睛清楚對焦、輪廓及局部細節可辨時，clear 填 true，unusable_issues 填空陣列。
 只看得到大概位置、失焦、像素不足、曝光不當或反光遮擋導致細節不清時，clear 填 false，列出妨礙辨識的拍攝問題。無法確認時不可通過。`;
 
-function checkedResult(value) {
+export function checkedResult(value) {
   const visible = value?.eyes_visible;
   if (!visibilityOptions.includes(visible) || typeof value.clear !== "boolean" ||
       !Array.isArray(value.unusable_issues) ||

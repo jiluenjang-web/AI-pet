@@ -1,3 +1,4 @@
+import { mergeIntake, intakeVersion, intakeQuestions } from './intake.mjs';
 import { ajv, validate, assert } from '../validation.mjs';
 import { version, generalVersion, generalQuestions } from './templates.mjs';
 export function validateAnswer(question, answer) {
@@ -11,6 +12,7 @@ export function validateAnswer(question, answer) {
     const values = question.answer_type === 'single_choice' ? [v] : v;
     assert(values.length > 0 && new Set(values).size === values.length, '請選擇不重複的有效選項。');
     assert(values.every(x => question.options.some(o => o.value === x)), '回答包含未知選項。');
+    assert(!values.includes('unseen') || values.length === 1,'未看到不可與其他選項並選。');
     assert(!values.includes('none') || values.length === 1, '「以上皆無」不可與其他選項並選。');
   }
   if (question.answer_type === 'text') assert(v.trim().length > 0, '文字不能只有空白。');
@@ -23,11 +25,11 @@ export function validateAnswer(question, answer) {
 }
 
 export function acceptAnswers(s, payload) {
-  validate('questionnaire-response', payload);
+  validate(s.intake?'intake-edit':'questionnaire-response', payload);
   assert(payload.pet_id === s.pet_id && payload.session_id === s.session_id, '回答不屬於這次檢查。');
   const general = payload.questionnaire_id === 'general';
-  assert(payload.questionnaire_version === (general ? generalVersion : version), '問卷版本不符。');
-  const questions = general ? generalQuestions(s) : s.questions;
+  assert(payload.questionnaire_version === (general ? (s.intake?intakeVersion:generalVersion) : version), '問卷版本不符。');
+  const questions = general ? (s.intake?intakeQuestions(s):generalQuestions(s)) : s.questions;
   const seen = new Set();
   for (const answer of payload.answers) {
     assert(!seen.has(answer.question_instance_id), '同題回答重複。'); seen.add(answer.question_instance_id);
@@ -35,6 +37,7 @@ export function acceptAnswers(s, payload) {
     assert(q, '題目已失效或不屬於本次檢查，請重新載入。');
     validateAnswer(q, answer);
   }
+  if(s.intake)return mergeIntake(s,payload);
   if (general) {
     const answers = [...s.general_response.answers];
     for (const answer of payload.answers) {

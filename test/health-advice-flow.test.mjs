@@ -163,3 +163,32 @@ test('restart continues a saved cancellation without resending a start request',
   assert.equal((await f.cancel('resume-cancel')).status,202);const starts=f.calls.start.length;
   f.setCancel(({id})=>({status:200,data:{health_advice_request_id:id,status:'cancelled'}}));await f.restart();await until(()=>f.row('resume-cancel').status==='cancelled');assert.equal(f.calls.start.length,starts);assert.equal(f.calls.cancel.length,2);
 });
+
+test('intake requires 16 replies, freezes each version and persists the matching report through restart',async t=>{
+  const f=await fixture(t);
+  const s=await (await fetch(f.base+'/api/sessions',json({pet_id:'dog',species:'dog',intake_version:'general-intake-v1'}))).json();
+  f.s=s;
+  let state=await seed(f);
+  const path='/api/sessions/'+s.session_id;
+  assert.equal((await f.create(current(state,'missing'))).status,422);
+  const edit=async answers=>{
+    const r=await fetch(f.base+path+'/answers',json({...s.package.questionnaire_responses[0],answers}));
+    assert.equal(r.status,200);return r.json();
+  };
+  const answer=(id,value,time)=>{
+    const q=s.general_questions.questions.find(q=>q.question_id===id);
+    return {question_id:id,question_instance_id:q.question_instance_id,value,answer_state:value===null?'unknown':'answered',edited_at:time};
+  };
+  const required=s.layout.filter(x=>x.required&&x.id!=='species').map(f=>answer(f.id,null,100));
+  state=await edit([...required,answer('weight_kg',5,100)]);
+  for(const id of ['first','second']){
+    if(id==='second') state=await edit([answer('weight_kg',7,200)]);
+    assert.equal((await f.create(current(state,id))).status,201);
+    assert.equal((await f.notify(id,{health_advice_request_id:id,status:'completed',report:'report-'+id})).status,200);
+  }
+  assert.equal((await f.create(current(state,'duplicate'))).status,409);
+  await f.restart();
+  const history=await (await fetch(f.base+path+'/history')).json();
+  assert.deepEqual(history.map(row=>[row.report,row.package.questionnaire_responses[0].answers.find(a=>a.question_id==='weight_kg').value]),[['report-second',7],['report-first',5]]);
+  assert.equal((await f.status('first')).report,'report-first');
+});
