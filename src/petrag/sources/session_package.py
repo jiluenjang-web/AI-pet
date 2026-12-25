@@ -1,8 +1,10 @@
 """夥伴的 session_package → PetProfile。
 
 資料格式以 contracts/schemas/session-package.schema.json 為準；
-題目與選項代碼對應 src/questionnaire/templates.mjs，照片特徵對應 src/vision/{eye,tongue}.mjs。
-資料包只帶代碼、不帶題目文字，所以這裡要放一份中文對照。
+一般問卷有兩版：46 題的 general-intake-v1（對照在 intake_v1.py），和舊的 11 題 general-v0.1；
+舊版和照片追問的對照在下面的 CHOICES，對應 src/questionnaire/templates.mjs。
+照片特徵對應 src/vision/{eye,tongue}.mjs。
+資料包只帶代碼、不帶題目文字，所以我們要放一份中文對照。
 tests/test_session_package.py 會直接讀夥伴的檔案比對，對方改題目時測試會失敗。
 
 原則（和 contracts/README.md 一致）：未問、跳過、不確定都不等於「沒有」，
@@ -13,8 +15,10 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from petrag.product_filter import ALLERGEN_GROUPS, allergen_groups
 from petrag.profile import PetProfile
 from petrag.red_flags import KNOWN_CODES, PHOTO_RULES
+from petrag.sources import intake_v1
 from petrag.sources.adapter import ProfileError, normalize_species
 
 log = logging.getLogger(__name__)
@@ -23,7 +27,7 @@ UNKNOWN = "unknown"
 _ONSET = {"today": "今天才注意到", "within_7_days": "最近 7 天內", "over_7_days": "超過 7 天",
           "recurring": "反覆出現", "longstanding": "平常就有", "new_change": "最近才出現"}
 
-# question_id → (寫進 notes 的標題, {選項代碼: 中文})
+# 舊版一般問卷和照片追問：question_id → (寫進 notes 的標題, {選項代碼: 中文})
 CHOICES: dict[str, tuple[str, dict[str, str]]] = {
     # general
     "living_environment": ("生活環境", {"indoor": "室內", "outdoor": "戶外", "both": "室內與戶外都有"}),
@@ -58,7 +62,7 @@ CHOICES: dict[str, tuple[str, dict[str, str]]] = {
     "tongue_bleeding": ("舌頭或口腔出血", {"yes": "有", "no": "沒有"}),
 }
 AGE_GROUPS = ("young", "adult", "senior")
-# 有自己的 PetProfile 欄位，或跟飲食建議無關、刻意不用的題目
+# 舊版問卷裡有自己的 PetProfile 欄位，或跟飲食建議無關、刻意不用的題目
 HANDLED = {"species", "weight_kg", "age_group"}
 IGNORED = {"pet_name", "last_weight_date"}
 
@@ -92,10 +96,12 @@ def _check_package(package: Any) -> None:
             raise ProfileError("session_package 裡混入了別次檢查的資料")
 
 
-def _answers(package: dict[str, Any]) -> list[tuple[str, Any]]:
-    """只留下真的有回答的題目。"""
+def _answers(package: dict[str, Any], intake: bool) -> list[tuple[str, Any]]:
+    """只留下真的有回答的題目。intake：要 46 題問卷的，還是其他（舊版問卷和照片追問）的。"""
     return [(a["question_id"], a["value"])
-            for r in package["questionnaire_responses"] for a in r.get("answers", [])
+            for r in package["questionnaire_responses"]
+            if (r.get("questionnaire_version") == intake_v1.VERSION) == intake
+            for a in r.get("answers", [])
             if a.get("answer_state") == "answered" and a.get("value") not in (None, UNKNOWN)]
 
 
@@ -130,33 +136,93 @@ def _images(package: dict[str, Any], body: str) -> list[dict[str, Any]]:
             for i in r.get("images", [])]
 
 
-def from_session_package(package: dict[str, Any]) -> PetProfile:
-    _check_package(package)
-    pet: dict[str, Any] = {}
-    notes: dict[str, list[str]] = {}
-    intake: dict[str, Any] = {}
+def _weight(value: Any) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ProfileError(f"weight_kg 必須是數字：{value!r}")
+    return float(value)
 
-    for qid, value in _answers(package):
+
+def _labels(qid: str, value: Any, labels: dict[str, str]) -> list[str]:
+    codes = _codes(value)
+    for code in codes:
+        if code not in labels:
+            log.warning("問卷 %s 有不認得的代碼：%s", qid, code)
+    return [labels[c] for c in codes if c in labels]
+
+
+def _allergies(answers: dict[str, Any]) -> list[str] | None:
+    """「疑似不良反應」問的是藥物、食物、疫苗合在一起，沒有過敏原選項，只能從說明文字找食材。
+
+    回答沒有 → 空清單；有提到食材 → 對應的過敏原分類（寧可多排除）；
+    有反應但看不出是哪種食材 → None，和沒問到一樣，不能當成沒有過敏。
+    """
+    if answers.get("reactions") == "no":
+        return []
+    if answers.get("reactions") == "yes":
+        found = allergen_groups(str(answers.get("reaction_notes", "")))
+        return [g for g in ALLERGEN_GROUPS if g in found] or None
+    return None
+
+
+def _read_intake(package: dict[str, Any], pet: dict[str, Any], report: dict[str, Any],
+                 intake: dict[str, Any]) -> None:
+    """46 題問卷。答案的順序是飼主儲存的先後，所以照 FIELDS 的順序排，不照答案的順序。"""
+    answers = dict(_answers(package, intake=True))
+    for qid, value in answers.items():
         if qid == "species":
             pet["species"] = normalize_species(value)
         elif qid == "weight_kg":
-            if isinstance(value, bool) or not isinstance(value, (int, float)):
-                raise ProfileError(f"weight_kg 必須是數字：{value!r}")
-            pet["weight_kg"] = float(value)
+            pet["weight_kg"] = _weight(value)
+        elif qid == "breed":
+            pet["breed"] = str(value).strip()
+        elif qid == "neutered" and value in ("yes", "no"):
+            pet["neutered"] = value == "yes"
+        elif qid == "age" and (age := intake_v1.parse_age(value)):
+            pet["age_years"] = age[0]
+        elif qid in intake_v1.PET:
+            log.warning("問卷 %s 的格式不認得：%s", qid, value)
+        elif qid not in intake_v1.FIELDS and qid not in intake_v1.IGNORED:
+            log.warning("不認得的問卷題目：%s", qid)
+        if qid in KNOWN_CODES:
+            intake[qid] = value
+
+    lines: dict[str, list[str]] = {}
+    for qid, (target, title, labels) in intake_v1.FIELDS.items():
+        if qid not in answers:
+            continue
+        text = (" ".join(str(answers[qid]).split()) if labels is intake_v1.TEXT
+                else "、".join(_labels(qid, answers[qid], labels)))
+        if text:
+            lines.setdefault(target, []).append(f"{title}：{text}" if title else text)
+    for target, items in lines.items():
+        report[target] = ("\n" if target in ("notes", "history") else "；").join(items)
+    allergies = _allergies(answers)
+    if allergies is not None:
+        report["allergies"] = allergies
+
+
+def from_session_package(package: dict[str, Any]) -> PetProfile:
+    _check_package(package)
+    pet: dict[str, Any] = {}
+    report: dict[str, Any] = {}
+    notes: dict[str, list[str]] = {}
+    intake: dict[str, Any] = {}
+
+    _read_intake(package, pet, report, intake)
+    for qid, value in _answers(package, intake=False):
+        if qid == "species":
+            pet["species"] = normalize_species(value)
+        elif qid == "weight_kg":
+            pet["weight_kg"] = _weight(value)
         elif qid == "age_group":
             if value in AGE_GROUPS:
                 pet["age_group"] = value
             else:
                 log.warning("age_group 有不認得的代碼：%s", value)
-        elif qid in KNOWN_CODES:      # 目前的 11 題沒有；換成 46 題版後紅旗就會有資料
-            intake[qid] = value
         elif qid in CHOICES:
             title, labels = CHOICES[qid]
-            for code in _codes(value):
-                if code not in labels:
-                    log.warning("問卷 %s 有不認得的代碼：%s", qid, code)
-                elif labels[code] not in notes.setdefault(title, []):
-                    notes[title].append(labels[code])
+            kept = notes.setdefault(title, [])
+            kept += [t for t in _labels(qid, value, labels) if t not in kept]
         elif qid not in IGNORED:
             log.warning("不認得的問卷題目：%s", qid)
 
@@ -172,8 +238,10 @@ def from_session_package(package: dict[str, Any]) -> PetProfile:
     if eyes:
         observations["eyes"] = "。".join(eyes)
 
-    report = {"notes": "\n".join(f"{t}：{'、'.join(v)}" for t, v in notes.items() if v)}
-    out: dict[str, Any] = {"pet": pet, "owner_report": {k: v for k, v in report.items() if v},
+    more = [f"{t}：{'、'.join(v)}" for t, v in notes.items() if v]
+    if more:
+        report["notes"] = "\n".join([report["notes"], *more] if "notes" in report else more)
+    out: dict[str, Any] = {"pet": pet, "owner_report": report,
                            "observations": observations}
     if intake:
         out["intake"] = intake
@@ -186,9 +254,11 @@ def from_session_package(package: dict[str, Any]) -> PetProfile:
     return out  # type: ignore[return-value]
 
 
-def data_notes(package: dict[str, Any]) -> list[str]:
-    """這份資料的限制，跟著報告一起存，讓看報告的人知道結論建立在什麼上面。"""
-    _check_package(package)
+def data_notes(package: dict[str, Any], profile: PetProfile) -> list[str]:
+    """這份資料的限制，跟著報告一起存，讓看報告的人知道結論建立在什麼上面。
+
+    profile 是同一份 package 經 from_session_package 轉換的結果。
+    """
     notes = []
     images = [(name, i) for body, name in (("eye", "眼睛"), ("tongue", "舌頭"))
               for i in _images(package, body)]
@@ -200,11 +270,18 @@ def data_notes(package: dict[str, Any]) -> list[str]:
     for name, i in images:
         if i.get("status") != "ok":
             notes.append(f"{VIEWS.get(i.get('view'), name)}照片無法判讀，沒有納入分析。")
-    answered = {q for q, _ in _answers(package)}
-    if "age_group" not in answered:
+    pet, answers = profile["pet"], dict(_answers(package, intake=True))
+    if "age_years" not in pet and "age_group" not in pet:
         notes.append("沒有年齡資料，商品沒有依年齡篩選。")
-    if "weight_kg" not in answered:
+    elif (age := intake_v1.parse_age(answers.get("age"))) and age[1]:
+        notes.append("年齡是飼主估計的。")
+    if "weight_kg" not in pet:
         notes.append("沒有體重資料。")
-    if "allergies" not in answered:
-        notes.append("問卷沒有過敏資料，商品沒有依過敏原篩選。")
+    allergies = profile["owner_report"].get("allergies")
+    if allergies:
+        notes.append(f"過敏原是從飼主寫的不良反應說明找出來的：{'、'.join(allergies)}，推薦商品時會排除，請再自行核對。")
+    elif allergies is None and answers.get("reactions") == "yes":
+        notes.append("飼主填了不良反應，但看不出是哪種食材，商品沒有依過敏原篩選。")
+    elif allergies is None:
+        notes.append("沒有過敏資料，商品沒有依過敏原篩選。")
     return notes

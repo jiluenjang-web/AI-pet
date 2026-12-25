@@ -2,7 +2,8 @@
 
 三種規則，任一種命中就算：
 1. CODE_RULES：看 profile["intake"] 的問卷代碼（夥伴的 46 題問卷，questions.mjs）。
-2. RULES、CAT_LITTER_BOX：關鍵字比對 owner_report 和 observations 的所有文字。
+2. RULES、CAT_LITTER_BOX：關鍵字比對 owner_report 和 observations 的文字。
+   owner_report.history 除外：那是過去的病史，例如「三年前誤食巧克力」不代表現在要就醫。
 3. PHOTO_RULES：看 profile["photo_signs"] 的眼睛照片特徵代碼。
 """
 from __future__ import annotations
@@ -92,7 +93,8 @@ def _code_flags(species: str, intake: dict[str, Any]) -> list[str]:
 
 def red_flags(profile: PetProfile) -> list[str]:
     species = profile["pet"]["species"]
-    text = "\n".join(_texts(profile.get("owner_report", {})) + _texts(profile.get("observations", {})))
+    current = {k: v for k, v in profile.get("owner_report", {}).items() if k != "history"}
+    text = "\n".join(_texts(current) + _texts(profile.get("observations", {})))
     reasons = _code_flags(species, profile.get("intake", {}))
     reasons += [reason for keywords, reason in RULES if any(k in text for k in keywords)]
     reasons += [reason for sign, reason in PHOTO_RULES.items() if sign in profile.get("photo_signs", [])]

@@ -118,9 +118,11 @@ class OfflineLLM:
         profile = self._section(text, "寵物資料")
         patterns = re.findall(r"^- (.+)$", self._section(text, "證型清單"), re.M)
         needs_vocab = re.findall(r"^- (.+)$", self._section(text, "需求標籤清單"), re.M)
+        # 只看回答，不看題目：「體重趨勢：大致穩定」不代表需要體重控制
+        profile_answers = re.sub(r'[^：；"\\]+：', "", profile)
         picked = []
         for words, pats in PATTERN_HINTS:
-            if any(w in profile for w in words):
+            if any(w in profile_answers for w in words):
                 picked += [p for p in pats if p in patterns and p not in picked]
         picked = picked[:2] or patterns[:1]
         species = "貓" if '"cat"' in profile else "狗"
@@ -130,7 +132,7 @@ class OfflineLLM:
                    {"kb": "B", "q": f"{species} {picked[0]} 食療原則 宜忌食材"[:50]}]
         if len(picked) > 1:
             queries.append({"kb": "B", "q": f"{picked[1]} 食療 食材"[:50]})
-        needs = [n for words, n in NEED_HINTS if any(w in profile for w in words) and n in needs_vocab]
+        needs = [n for words, n in NEED_HINTS if any(w in profile_answers for w in words) and n in needs_vocab]
         age = re.search(r'"age_years": ([\d.]+)', profile)
         if age and float(age.group(1)) >= 7 and "高齡" in needs_vocab:
             needs.append("高齡")

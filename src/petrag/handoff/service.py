@@ -13,6 +13,7 @@ import urllib.parse
 import urllib.request
 from typing import Any, Callable
 
+from petrag.handoff.report_text import report_text
 from petrag.handoff.store import TERMINAL, JobStore
 from petrag.sources import (HttpSource, ProfileError, SourceError, data_notes,
                             from_session_package)
@@ -150,7 +151,7 @@ class AdviceService:
             log.error("分析失敗 %s：%s", job_id, result.get("message"))
             return "failed", ANALYSIS_FAILED
         return "completed", {"health_advice_request_id": job_id, "result": result,
-                             "data_notes": data_notes(package) + self.extra_notes}
+                             "data_notes": data_notes(package, profile) + self.extra_notes}
 
     def _run(self, job_id: str, stop: threading.Event) -> None:
         try:
@@ -181,6 +182,8 @@ class AdviceService:
             payload = {"health_advice_request_id": job_id, "status": job["status"]}
             if job["status"] == "failed":
                 payload["error"] = json.loads(job["error_json"])
+            elif job["status"] == "completed":
+                payload["report"] = report_text(json.loads(job["report_json"]))
             for wait in (0, *self.retry_delays):
                 if self._closing.wait(wait):
                     return

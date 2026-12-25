@@ -17,9 +17,13 @@ sys.path.insert(0, str(ROOT / "viewer"))
 
 import demo_backend as backend  # noqa: E402
 from petrag.handoff import AdviceService, JobStore, NodeClient  # noqa: E402
+from petrag.handoff.report_text import MAX_CHARS, report_text  # noqa: E402
 from petrag.handoff.server import make_server  # noqa: E402
 from petrag.handoff.service import (ANALYSIS_FAILED, INTERRUPTED, INVALID_PACKAGE, PATH,
                                     SNAPSHOT_UNAVAILABLE)  # noqa: E402
+from petrag.product_filter import load_products  # noqa: E402
+from petrag.red_flags import referral_result  # noqa: E402
+from petrag.sources import intake_v1  # noqa: E402
 from test_session_package import answer, package  # noqa: E402
 
 
@@ -79,11 +83,15 @@ class FakeNode:
         threading.Thread(target=self.server.serve_forever, args=(0.02,), daemon=True).start()
 
 
+OK_RESULT = {"status": "ok", "health_status": {"summary": "狀況穩定", "patterns": []}, "diet_advice": [],
+             "products": [], "warnings": [], "disclaimer": "僅供參考"}
+
+
 class StubPipeline:
     """run 會卡住直到 release，且像真的 pipeline 一樣中途呼叫 LLM。"""
 
     def __init__(self, result=None, gate=None):
-        self.result = result or {"status": "ok", "warnings": []}
+        self.result = result or OK_RESULT
         self.gate, self.started, self.profiles = gate, threading.Event(), []
 
     def __call__(self, wrap):
@@ -143,6 +151,8 @@ def test_request_is_analysed_stored_and_reported(node, running):
     service, url = running(pipeline)
     assert notify(url) == (202, {"health_advice_request_id": "r1"})
     assert confirmed(service)["status"] == "completed"
+    text = node.callbacks[0].pop("report")
+    assert "狀況穩定" in text and text.endswith("僅供參考")
     assert node.callbacks == [{"health_advice_request_id": "r1", "status": "completed"}]
     assert pipeline.profiles[0]["pet"] == {"species": "cat", "weight_kg": 4.2}
     status, report = call("GET", f"{url}/r1/report")
@@ -228,6 +238,7 @@ def test_callback_is_retried_then_resent_after_restart(node, running):
     service.resume()
     assert confirmed(service)["status"] == "completed"
     assert len(pipeline.profiles) == 1 and len(node.callbacks) == 4
+    assert node.callbacks[0] == node.callbacks[3]       # 重啟後補送的也要有報告
 
 
 def test_rejected_callback_is_not_retried(node, running):
@@ -265,6 +276,37 @@ def test_unknown_paths(node, running):
     assert call("POST", f"{url}/a/b/cancel")[0] == 404
 
 
+# ---------- 報告的純文字版 ----------
+
+def full_report(**changes):
+    return {"data_notes": ["沒有體重資料。"], "result": {
+        "status": "ok", "disclaimer": "僅供參考", "warnings": ["食慾變差"],
+        "health_status": {"summary": "消化較弱", "patterns": [
+            {"name": "脾虛濕盛", "confidence": "中", "evidence": ["軟便", "舌淡"], "sources": ["A-1"]}]},
+        "diet_advice": [{"advice": "少量多餐", "reason": "減輕負擔", "sources": ["B-1"]}],
+        "products": [{"product_id": "p1", "name": "某乾糧", "reason": "好消化", "caution": "慢慢換", "url": "https://x"}],
+        **changes}}
+
+
+def test_report_text_has_everything_the_owner_needs():
+    text = report_text(full_report())
+    for part in ("消化較弱", "脾虛濕盛（可能性：中，依據：軟便、舌淡）", "少量多餐", "減輕負擔", "某乾糧", "好消化",
+                 "慢慢換", "https://x", "食慾變差", "沒有體重資料", "僅供參考"):
+        assert part in text, part
+    assert "A-1" not in text and "p1" not in text          # 內部代號不給飼主看
+
+
+def test_referral_text_only_tells_to_see_a_vet():
+    text = report_text({"data_notes": [], "result": referral_result(["持續嘔吐"])})
+    assert text.startswith("【建議盡快就醫】") and "持續嘔吐" in text
+    assert "推薦商品" not in text and "飲食建議】" not in text
+
+
+def test_long_report_is_cut_but_keeps_disclaimer():
+    text = report_text(full_report(warnings=["長" * MAX_CHARS]))
+    assert len(text) == MAX_CHARS and text.endswith("僅供參考") and "省略" in text
+
+
 # ---------- 和真的 Node 服務跑一次 ----------
 
 NODE_APP = """
@@ -297,12 +339,16 @@ def test_with_real_node_service(tmp_path):
     try:
         base = f"http://127.0.0.1:{int(proc.stdout.readline())}"
         service.node = NodeClient(base)
-        _, s = call("POST", f"{base}/api/sessions", {"pet_id": "pet-e2e", "species": "cat"})
+        _, s = call("POST", f"{base}/api/sessions", {
+            "pet_id": "pet-e2e", "species": "cat", "intake_version": intake_v1.VERSION})
         sid = s["session_id"]
         questions = {q["question_id"]: q for q in s["general_questions"]["questions"]}
+        given = {"weight_kg": 4.2, "age": "8y0m:estimated", "appetite": "less",
+                 "reactions": "yes", "reaction_notes": "吃雞肉會抓癢"}
+        required = [f["id"] for f in s["layout"] if f["required"] and f["id"] not in ("species", *given)]
         answers = [{"question_id": q, "question_instance_id": questions[q]["question_instance_id"],
-                    "answer_state": "answered", "value": v}
-                   for q, v in {"weight_kg": 4.2, "age_group": "senior", "appetite_energy": "reduced"}.items()]
+                    "answer_state": "answered" if q in given else "unknown", "value": given.get(q),
+                    "edited_at": int(time.time() * 1000)} for q in [*given, *required]]
         status, _ = call("POST", f"{base}/api/sessions/{sid}/answers", {
             "pet_id": "pet-e2e", "session_id": sid, "questionnaire_id": "general",
             "questionnaire_version": s["general_questions"]["questionnaire_version"], "answers": answers})
@@ -319,6 +365,12 @@ def test_with_real_node_service(tmp_path):
         status, report = call("GET", f"{ours}{PATH}/e2e/report")
         assert status == 200 and report["result"]["status"] == "ok"
         assert any("示範模式" in n for n in report["data_notes"])
+        # 夥伴的頁面拿到同一份報告的文字版，而且真的用到了年齡和不良反應
+        text = call("GET", f"{base}{PATH}/e2e/status")[1]["report"]
+        assert text == report_text(report) and "【推薦商品】" in text and "家禽" in text
+        picked = {p["product_id"] for p in report["result"]["products"]}
+        assert picked and all("senior" in p["life_stage"] and "家禽" not in p["allergens"]
+                              for p in load_products() if p["product_id"] in picked)
     finally:
         proc.terminate()
         proc.wait(10)

@@ -29,6 +29,7 @@ class OwnerReport(TypedDict, total=False):
     water_intake: str
     current_food: str
     allergies: list[str]
+    history: str      # 過去的病史、用藥、不良反應、疫苗；就醫紅旗的關鍵字不看這一欄
     notes: str
 
 

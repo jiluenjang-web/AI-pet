@@ -3,7 +3,7 @@
 契約內（Node 呼叫）：
     POST /api/health-advice-requests              {"health_advice_request_id": id} → 202
     POST /api/health-advice-requests/{id}/cancel  空 body → cancelling 202；cancelled、completed 200
-我們自己加的（契約還沒有報告格式，先給開發時查看）：
+我們自己加的（契約的 report 只有純文字，這裡是完整的 JSON，給開發時查看）：
     GET  /api/health-advice-requests/{id}/report  → 200 報告；還沒完成 409；沒有這個 ID 404
 """
 from __future__ import annotations

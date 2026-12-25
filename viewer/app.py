@@ -66,7 +66,7 @@ def show_profile(profile: dict[str, Any]) -> None:
                 st.write(f"**{label}**：{report[k]}")
         allergy = "、".join(report["allergies"]) or "無" if "allergies" in report else "未提供"
         st.write(f"**過敏原**：{allergy}")
-        lines = report.get("notes", "").splitlines()
+        lines = [line for k in ("notes", "history") for line in report.get(k, "").splitlines()]
         if len(lines) == 1:
             st.write(f"**備註**：{lines[0]}")
         elif lines:                                   # 夥伴的問卷：一題一行「題目：回答」

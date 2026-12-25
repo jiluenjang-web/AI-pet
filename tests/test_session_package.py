@@ -8,9 +8,10 @@ from pathlib import Path
 import pytest
 
 from petrag import output_guard
-from petrag.product_filter import ProductFilter, load_products, min_age_years
+from petrag.product_filter import ProductFilter, life_stage, load_products, min_age_years
 from petrag.red_flags import KNOWN_CODES, PHOTO_RULES, red_flags
 from petrag.sources import ProfileError, data_notes, from_session_package
+from petrag.sources import intake_v1
 from petrag.sources import session_package as sp
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,19 +23,28 @@ def answer(question_id, value, state="answered"):
             "answer_state": state, "value": value}
 
 
-def package(general=(), followup=(), species="cat", images=None):
+def package(general=(), followup=(), species="cat", images=None, version="general-v0.1"):
     """以夥伴的契約範例為底，換掉問卷答案。"""
     p = copy.deepcopy(EXAMPLE)
     ids = {"pet_id": p["pet_id"], "session_id": p["session_id"]}
     first = [answer("species", species)] if species else []
     p["questionnaire_responses"] = [
-        {**ids, "questionnaire_id": "general", "questionnaire_version": "general-v0.1",
+        {**ids, "questionnaire_id": "general", "questionnaire_version": version,
          "answers": first + list(general)},
         {**ids, "questionnaire_id": "followup", "questionnaire_version": "followup-v0.1",
          "answers": list(followup)}]
     if images is not None:
         p["image_results"] = images
     return p
+
+
+def intake(species="cat", followup=(), images=None, **values):
+    """46 題問卷的資料包；沒寫到的題目就是沒回答。"""
+    return package([answer(q, v) for q, v in values.items()], followup, species, images, intake_v1.VERSION)
+
+
+def notes_of(p):
+    return data_notes(p, from_session_package(p))
 
 
 # ---------- 欄位轉換 ----------
@@ -83,8 +93,8 @@ def test_same_followup_for_both_eyes_is_merged():
 
 
 def test_red_flag_questions_go_to_intake():
-    """46 題版的代碼一進來，紅旗就要能用。"""
-    p = from_session_package(package([answer("stool", ["soft", "blood"])]))
+    """46 題版的糞便、嘔吐、排尿代碼要直接能觸發紅旗。"""
+    p = from_session_package(intake(stool=["soft", "blood"]))
     assert p["intake"] == {"stool": ["soft", "blood"]}
     assert red_flags(p)
 
@@ -146,14 +156,87 @@ def test_labels_do_not_trigger_keyword_red_flags():
     images[0]["images"][0]["observations"] = {
         k: "not_observed" if k in PHOTO_RULES else "observed" for k in sp.EYE_FEATURES}
     assert red_flags(from_session_package(package(pages, images=images))) == []
+    every_answer = {q: list(labels) if labels else "測試" for q, (_, _, labels) in intake_v1.FIELDS.items()
+                    if q not in KNOWN_CODES}
+    assert red_flags(from_session_package(intake(**every_answer))) == []
 
 
 def test_data_notes_tell_what_is_missing():
-    notes = "\n".join(data_notes(package()))
+    notes = "\n".join(notes_of(package()))
     for part in ("示範模式", "右眼照片無法判讀", "年齡", "體重", "過敏"):
         assert part in notes
-    notes = "\n".join(data_notes(package([answer("age_group", "adult"), answer("weight_kg", 4)])))
+    notes = "\n".join(notes_of(package([answer("age_group", "adult"), answer("weight_kg", 4)])))
     assert "年齡" not in notes and "體重" not in notes
+
+
+# ---------- 46 題問卷 ----------
+
+def test_intake_answers_map_to_profile(caplog):
+    p = from_session_package(intake(
+        # 故意不照題目順序：資料包裡的順序是飼主儲存的先後
+        food_intake="less", appetite="less", breed=" 米克斯 ", neutered="yes", weight_kg=4.2, age="3y5m:estimated",
+        stool=["soft", "mucus"], stool_frequency="more", water_intake="more", water_source="shared",
+        activity="same", energy="less", diet=["dry", "wet"], ration="雞肉乾糧\n每餐 30 公克", sex="male",
+        vomiting="one", history="yes", history_notes="慢性腎病", medications=["supplement"], pet_name="咪咪"))
+    assert p["pet"] == {"species": "cat", "breed": "米克斯", "neutered": True, "weight_kg": 4.2, "age_years": 3.42}
+    assert p["owner_report"] == {
+        "appetite": "減少；實際吃下的食量：減少",
+        "stool": "偏軟、有黏液；每天排便次數：增加",
+        "water_intake": "增加；觀察方式：多隻共用或有其他水源",
+        "activity": "和平常一樣；精神與互動意願：減少",
+        "current_food": "乾糧、罐頭或濕糧；主食內容與份量：雞肉乾糧 每餐 30 公克",
+        "history": "確診疾病、重大外傷或手術：有\n病史說明：慢性腎病\n目前或過去 30 天用過：營養補充品",
+        "notes": "性別：公\n過去 7 天嘔吐：1 天"}
+    assert p["intake"] == {"stool": ["soft", "mucus"], "vomiting": "one"}
+    assert red_flags(p) == [] and "咪咪" not in json.dumps(p, ensure_ascii=False)
+    assert caplog.text == ""
+
+
+def test_intake_unknown_is_missing():
+    p = package([answer(q, None, "unknown") for q in ("age", "neutered", "appetite", "stool", "reactions")],
+                version=intake_v1.VERSION)
+    profile = from_session_package(p)
+    assert profile["pet"] == {"species": "cat"} and profile["owner_report"] == {} and "intake" not in profile
+    assert any("年齡" in n for n in notes_of(p)) and any("過敏" in n for n in notes_of(p))
+
+
+def test_followup_is_added_after_intake_notes():
+    p = from_session_package(intake(vomiting="zero", followup=[answer("eye_redness_onset", "today")]))
+    assert p["owner_report"]["notes"] == "過去 7 天嘔吐：沒有\n眼睛發紅何時開始：今天才注意到"
+
+
+@pytest.mark.parametrize("value,expected", [
+    ("3y5m:estimated", (3.42, True)), ("0y10m:exact", (0.83, False)), ("12y0m:exact", (12, False)),
+    ("3y12m:exact", None), ("3", None), (3, None), ("3y5m", None)])
+def test_parse_age(value, expected):
+    assert intake_v1.parse_age(value) == expected
+
+
+def test_ten_month_small_dog_is_adult():
+    assert [life_stage("dog", intake_v1.parse_age(f"0y{m}m:exact")[0], 5) for m in (9, 10)] == ["puppy", "adult"]
+
+
+def test_estimated_age_is_noted():
+    assert "年齡是飼主估計的。" in notes_of(intake(age="3y5m:estimated"))
+    assert not any("年齡" in n for n in notes_of(intake(age="3y5m:exact")))
+
+
+@pytest.mark.parametrize("values,allergies,note", [
+    ({"reactions": "yes", "reaction_notes": "吃雞肉和蝦子會抓癢"}, ["家禽", "甲殼類"], "家禽、甲殼類"),
+    ({"reactions": "yes", "reaction_notes": "打疫苗後臉腫"}, None, "看不出是哪種食材"),
+    ({"reactions": "yes"}, None, "看不出是哪種食材"),
+    ({"reactions": "no"}, [], None),
+    ({}, None, "沒有過敏資料")])
+def test_reactions_become_allergies(values, allergies, note):
+    p = intake(**values)
+    assert from_session_package(p)["owner_report"].get("allergies") == allergies
+    found = [n for n in notes_of(p) if "過敏" in n or "不良反應" in n]
+    assert (note in found[0]) if note else found == []
+
+
+def test_past_history_does_not_trigger_keyword_red_flags():
+    assert red_flags(from_session_package(intake(history="yes", history_notes="三年前誤食巧克力，已痊癒"))) == []
+    assert red_flags(from_session_package(intake(concern="今天誤食巧克力")))
 
 
 # ---------- 對下游的影響 ----------
@@ -161,6 +244,12 @@ def test_data_notes_tell_what_is_missing():
 def filtered(general, species="cat"):
     profile = from_session_package(package(general, species=species))
     return ProductFilter(load_products()).filter(profile, [], limit=99)
+
+
+def test_intake_age_and_reaction_filter_products():
+    profile = from_session_package(intake(age="3y5m:exact", reactions="yes", reaction_notes="吃雞肉會抓癢"))
+    kept = ProductFilter(load_products()).filter(profile, [], limit=99)
+    assert kept and all("adult" in p["life_stage"] and "家禽" not in p["allergens"] for p in kept)
 
 
 def test_age_group_filters_products():
@@ -190,6 +279,7 @@ def test_missing_allergy_data_adds_a_warning():
 DUMP = """
 import { generalQuestions, questionsForFinding } from './src/questionnaire/templates.mjs';
 import { eyeFields, tongueFields } from './src/vision/features.mjs';
+import { intakeQuestions, intakeVersion } from './src/questionnaire/intake.mjs';
 const s = { session_id: 's' };
 const all = (fields, wrap) => Object.fromEntries(Object.keys(fields).map(k => [k, wrap('observed')]));
 const questions = [...generalQuestions(s),
@@ -198,7 +288,7 @@ const questions = [...generalQuestions(s),
     // 夥伴的舌頭追問規則用 redness、pallor，但特徵叫 red_tongue、pale_tongue，實際上不會觸發。
     // 這裡直接給規則的名字，才讀得到這兩題。
     redness: 'observed', pallor: 'observed' } })];
-console.log(JSON.stringify({ questions, eyeFields, tongueFields }));
+console.log(JSON.stringify({ questions, eyeFields, tongueFields, intakeVersion, intake: intakeQuestions(s) }));
 """
 
 
@@ -214,10 +304,21 @@ def test_codes_match_partner_source():
     for q in theirs["questions"]:
         qid = q["question_id"]
         seen.add(qid)
-        assert qid in sp.CHOICES or qid in sp.HANDLED | sp.IGNORED | set(KNOWN_CODES), f"沒有處理 {qid}"
+        assert qid in sp.CHOICES or qid in sp.HANDLED | sp.IGNORED, f"沒有處理 {qid}"
         codes = {o["value"]: o["label"] for o in q.get("options") or [] if o["value"] != sp.UNKNOWN}
         if qid in sp.CHOICES:
             assert sp.CHOICES[qid][1] == codes, qid
         if qid == "age_group":
             assert set(codes) == set(sp.AGE_GROUPS)
     assert set(sp.CHOICES) <= seen, "我們有、但夥伴已經拿掉的題目"
+
+    # 46 題問卷
+    assert intake_v1.VERSION == theirs["intakeVersion"]
+    questions = {q["question_id"]: q for q in theirs["intake"]}
+    assert set(questions) == set(intake_v1.FIELDS) | intake_v1.PET | intake_v1.IGNORED
+    for qid, (_, _, labels) in intake_v1.FIELDS.items():
+        options = questions[qid].get("options")
+        assert labels == (options and {o["value"]: o["label"] for o in options}), qid
+    for qid, known in KNOWN_CODES.items():          # frequent_small 是我們提議、對方還沒加的選項
+        assert known - {"frequent_small"} == {o["value"] for o in questions[qid]["options"]}, qid
+    assert {o["value"] for o in questions["neutered"]["options"]} == {"yes", "no"}

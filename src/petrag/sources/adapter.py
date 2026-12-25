@@ -21,6 +21,7 @@ FIELD_MAP: dict[str, str] = {
     "owner_report.water_intake": "owner_report.water_intake",
     "owner_report.current_food": "owner_report.current_food",
     "owner_report.allergies": "owner_report.allergies",
+    "owner_report.history": "owner_report.history",
     "owner_report.notes": "owner_report.notes",
     "observations.tongue": "observations.tongue",
     "observations.eyes": "observations.eyes",
