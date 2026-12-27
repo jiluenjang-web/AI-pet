@@ -10,6 +10,7 @@ sys.path.insert(0, str(VIEWER))
 import streamlit as st  # noqa: E402
 
 import demo_backend as backend  # noqa: E402
+from petrag.contracts import RetrievalError  # noqa: E402
 from petrag.handoff import JobStore  # noqa: E402
 from petrag.sources import SourceError, from_session_package  # noqa: E402
 from test_session_package import answer, package  # noqa: E402
@@ -51,17 +52,16 @@ def test_offline_llm_ignores_question_titles():
     assert out["debug"]["plan"]["needs"] == []
 
 
-def test_demo_patterns_fallback():
-    pats, note = backend.demo_patterns()
-    assert "脾虛濕盛" in pats
-    assert note
+def test_uses_role_a_retriever():
+    from petrag.retrieval import FakeRetriever
+    retriever, note = backend.make_retriever({})
+    assert isinstance(retriever, FakeRetriever) and "chunks.jsonl" in note
 
 
-def test_keyword_retriever():
-    r = backend.KeywordRetriever(backend.CHUNK_CANDIDATES[1])
-    got = r.retrieve([{"kb": "B", "q": "脾虛濕盛 食療"}], top_n=3)
-    assert got and all(c["kb"] == "B" for c in got)
-    assert got == sorted(got, key=lambda c: -c["score"])
+def test_chroma_without_index_reports_error(tmp_path):
+    cfg = {"retrieval": {"impl": "chroma"}, "chroma": {"path": str(tmp_path)}}
+    with pytest.raises(RetrievalError, match="build_index"):
+        backend.make_retriever(cfg)
 
 
 def test_online_mode_without_key_reports_error():

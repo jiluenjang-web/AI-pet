@@ -21,13 +21,16 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
+SAMPLE_CHUNKS = ROOT / "tests" / "data" / "chunks_sample.jsonl"   # --all-chunks 用
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "viewer")]
 
 import demo_backend as backend  # noqa: E402
+from petrag import vocab  # noqa: E402
 from petrag.llm import LLMError  # noqa: E402
 from petrag.pipeline import Pipeline  # noqa: E402
 from petrag.product_filter import allergen_groups, load_products  # noqa: E402
 from petrag.prompts import PromptBuilder  # noqa: E402
+from petrag.retrieval.fake import load_chunks  # noqa: E402
 from petrag.sources import FileSource, load_profile  # noqa: E402
 
 # 只在簡體出現的常用字；命中代表可能混入簡體
@@ -209,8 +212,8 @@ def main(argv: list[str] | None = None) -> int:
     llm = RecordingLLM(inner, max_calls=args.max_calls)
     retriever, ret_note = backend.make_retriever(cfg)
     if args.all_chunks:
-        retriever, ret_note = AllChunks(retriever.chunks), f"不檢索，給全部段落；{ret_note}"
-    patterns, pat_note = backend.demo_patterns()
+        retriever, ret_note = AllChunks(load_chunks(SAMPLE_CHUNKS)), "不檢索，給全部測試段落（tests/data，非真實書籍內容）"
+    patterns = vocab.load_list("patterns")
     source = FileSource(ROOT / "data" / "pets")
     now = datetime.now()
     out = args.out / now.strftime("%Y%m%d-%H%M%S-%f")
@@ -219,7 +222,7 @@ def main(argv: list[str] | None = None) -> int:
     def save(runs: list[dict[str, Any]]) -> None:
         """每跑完一隻就存檔，中途斷掉也不會白花額度。"""
         info = {"時間": now.strftime("%Y-%m-%d %H:%M"), "LLM": llm_note, "檢索": ret_note,
-                "證型清單": pat_note, "LLM 呼叫總數": str(len(llm.calls))}
+                "LLM 呼叫總數": str(len(llm.calls))}
         (out / "report.md").write_text(report_md(runs, info), encoding="utf-8")
         (out / "runs.json").write_text(json.dumps({"info": info, "runs": runs},
                                                   ensure_ascii=False, indent=2), encoding="utf-8")

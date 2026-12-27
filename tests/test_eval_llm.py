@@ -73,7 +73,7 @@ def test_main_offline_writes_report(tmp_path):
     assert [r["pet_id"] for r in data["runs"]] == PETS
     assert all(c["messages"] and c["output"] for r in data["runs"] for c in r["calls"])
     report = (out / "report.md").read_text("utf-8")
-    assert "測試用段落" in report and "sample-dog-001" in report
+    assert "fixtures/chunks.jsonl" in report and "sample-dog-001" in report
 
 
 def test_main_stops_at_call_limit(tmp_path):
