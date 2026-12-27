@@ -1,7 +1,7 @@
 """夥伴的 session_package → PetProfile。
 
 資料格式以 contracts/schemas/session-package.schema.json 為準；
-一般問卷有兩版：46 題的 general-intake-v1（對照在 intake_v1.py），和舊的 11 題 general-v0.1；
+一般問卷有兩版：47 題的 general-intake-v1（對照在 intake_v1.py），和舊的 11 題 general-v0.1；
 舊版和照片追問的對照在下面的 CHOICES，對應 src/questionnaire/templates.mjs。
 照片特徵對應 src/vision/{eye,tongue}.mjs。
 資料包只帶代碼、不帶題目文字，所以我們要放一份中文對照。
@@ -17,7 +17,7 @@ from typing import Any
 
 from petrag.product_filter import ALLERGEN_GROUPS, allergen_groups
 from petrag.profile import PetProfile
-from petrag.red_flags import KNOWN_CODES, PHOTO_RULES
+from petrag.red_flags import KNOWN_CODES, LIMITS, PHOTO_RULES
 from petrag.sources import intake_v1
 from petrag.sources.adapter import ProfileError, normalize_species
 
@@ -97,7 +97,7 @@ def _check_package(package: Any) -> None:
 
 
 def _answers(package: dict[str, Any], intake: bool) -> list[tuple[str, Any]]:
-    """只留下真的有回答的題目。intake：要 46 題問卷的，還是其他（舊版問卷和照片追問）的。"""
+    """只留下真的有回答的題目。intake：要 general-intake-v1 的，還是其他（舊版問卷和照片追問）的。"""
     return [(a["question_id"], a["value"])
             for r in package["questionnaire_responses"]
             if (r.get("questionnaire_version") == intake_v1.VERSION) == intake
@@ -136,10 +136,10 @@ def _images(package: dict[str, Any], body: str) -> list[dict[str, Any]]:
             for i in r.get("images", [])]
 
 
-def _weight(value: Any) -> float:
+def _number(qid: str, value: Any) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise ProfileError(f"weight_kg 必須是數字：{value!r}")
-    return float(value)
+        raise ProfileError(f"{qid} 必須是數字：{value!r}")
+    return value
 
 
 def _labels(qid: str, value: Any, labels: dict[str, str]) -> list[str]:
@@ -166,13 +166,16 @@ def _allergies(answers: dict[str, Any]) -> list[str] | None:
 
 def _read_intake(package: dict[str, Any], pet: dict[str, Any], report: dict[str, Any],
                  intake: dict[str, Any]) -> None:
-    """46 題問卷。答案的順序是飼主儲存的先後，所以照 FIELDS 的順序排，不照答案的順序。"""
+    """general-intake-v1 問卷。答案的順序是飼主儲存的先後，所以照 FIELDS 的順序排，不照答案的順序。"""
     answers = dict(_answers(package, intake=True))
+    for old, new in intake_v1.RETIRED.items():
+        if new in answers:
+            answers.pop(old, None)
     for qid, value in answers.items():
         if qid == "species":
             pet["species"] = normalize_species(value)
         elif qid == "weight_kg":
-            pet["weight_kg"] = _weight(value)
+            pet["weight_kg"] = float(_number("weight_kg", value))
         elif qid == "breed":
             pet["breed"] = str(value).strip()
         elif qid == "neutered" and value in ("yes", "no"):
@@ -183,14 +186,17 @@ def _read_intake(package: dict[str, Any], pet: dict[str, Any], report: dict[str,
             log.warning("問卷 %s 的格式不認得：%s", qid, value)
         elif qid not in intake_v1.FIELDS and qid not in intake_v1.IGNORED:
             log.warning("不認得的問卷題目：%s", qid)
-        if qid in KNOWN_CODES:
+        if qid in intake_v1.UNITS:
+            _number(qid, value)
+        if qid in KNOWN_CODES or qid in LIMITS:
             intake[qid] = value
 
     lines: dict[str, list[str]] = {}
     for qid, (target, title, labels) in intake_v1.FIELDS.items():
         if qid not in answers:
             continue
-        text = (" ".join(str(answers[qid]).split()) if labels is intake_v1.TEXT
+        text = (f"{answers[qid]:g} {intake_v1.UNITS[qid]}" if qid in intake_v1.UNITS
+                else " ".join(str(answers[qid]).split()) if labels is intake_v1.TEXT
                 else "、".join(_labels(qid, answers[qid], labels)))
         if text:
             lines.setdefault(target, []).append(f"{title}：{text}" if title else text)
@@ -213,7 +219,7 @@ def from_session_package(package: dict[str, Any]) -> PetProfile:
         if qid == "species":
             pet["species"] = normalize_species(value)
         elif qid == "weight_kg":
-            pet["weight_kg"] = _weight(value)
+            pet["weight_kg"] = float(_number("weight_kg", value))
         elif qid == "age_group":
             if value in AGE_GROUPS:
                 pet["age_group"] = value

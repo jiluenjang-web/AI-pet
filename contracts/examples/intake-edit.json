@@ -12,6 +12,13 @@
       "edited_at": 1766592000000
     },
     {
+      "question_id": "vomiting_days",
+      "question_instance_id": "general-a70d4dc5-84f2-4135-b431-0f3759e4fc94-vomiting_days",
+      "answer_state": "answered",
+      "value": 2,
+      "edited_at": 1766592000100
+    },
+    {
       "question_id": "sleep",
       "question_instance_id": "general-a70d4dc5-84f2-4135-b431-0f3759e4fc94-sleep",
       "answer_state": "unknown",

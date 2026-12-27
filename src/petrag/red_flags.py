@@ -1,17 +1,19 @@
 """就醫紅旗：在呼叫 LLM 之前先用規則檢查，符合就直接提示就醫、不做推薦。
 
-三種規則，任一種命中就算：
-1. CODE_RULES：看 profile["intake"] 的問卷代碼（夥伴的 46 題問卷，questions.mjs）。
-2. RULES、CAT_LITTER_BOX：關鍵字比對 owner_report 和 observations 的文字。
+四種規則，任一種命中就算：
+1. CODE_RULES：看 profile["intake"] 的問卷代碼（夥伴的 general-intake-v1 問卷，questions.mjs）。
+2. LIMITS：看 profile["intake"] 的嘔吐天數和 24 小時嘔吐次數，依年齡層套不同標準。
+3. RULES、CAT_LITTER_BOX：關鍵字比對 owner_report 和 observations 的文字。
    owner_report.history 除外：那是過去的病史，例如「三年前誤食巧克力」不代表現在要就醫。
-3. PHOTO_RULES：看 profile["photo_signs"] 的眼睛照片特徵代碼。
+4. PHOTO_RULES：看 profile["photo_signs"] 的眼睛照片特徵代碼。
 """
 from __future__ import annotations
 
 import logging
 from typing import Any
 
-from petrag.profile import PetProfile
+from petrag.product_filter import group_stage, life_stage
+from petrag.profile import PetInfo, PetProfile
 
 log = logging.getLogger(__name__)
 
@@ -26,12 +28,21 @@ CAT_LITTER = "貓反覆進出貓砂盆但尿量少，可能是尿道阻塞"
 CODE_RULES: list[tuple[str, str, str | None, str]] = [
     ("stool", "blood", None, STOOL_BLOOD),
     ("stool", "black", None, STOOL_BLOOD),
-    ("vomiting", "many", None, VOMITING),          # 過去 7 天有 4～7 天嘔吐
     ("urination", "effort", None, STRAINING),
     ("urination", "drops", None, STRAINING),
     ("urination", "pink", None, BLOODY_URINE),
     ("urination", "frequent_small", "cat", CAT_LITTER),
 ]
+
+# 達到這個數字（含）就提示就醫。要調整標準只改這裡，不用改問卷。
+# 依獸醫系 2026-12-27 的年齡表；表上寫範圍的（例如 7 天內 2～3 天）取較嚴的一端。
+LIMITS: dict[str, dict[str, int]] = {
+    "vomiting_days": {"young": 2, "adult": 2, "senior": 2},        # 過去 7 天有幾天嘔吐
+    "vomiting_24h": {"young": 2, "adult": 2, "senior": 2},         # 最近 24 小時吐幾次
+}
+
+# 舊問卷的嘔吐題只有區間。分不出幾天時從嚴，用區間裡最多的天數去比 LIMITS。
+OLD_VOMITING_DAYS = {"zero": 0, "one": 1, "few": 3, "many": 7}
 
 # 眼睛照片的特徵代碼 → 理由。標準取自夥伴舊版眼睛模組的急症分流
 # （commit 3b02d21 的 eye-tcvm-knowledge.json，triage.urgent_photo_signs），Alan 2026-12-24 同意採用。
@@ -42,7 +53,7 @@ PHOTO_RULES: dict[str, str] = {
     "injury_or_bleeding": "照片看到眼睛有外傷或出血的樣子",
 }
 
-# 問卷三題所有已知的代碼。收到清單外的代碼會記 warning，避免對方改名後紅旗悄悄失效。
+# 問卷選項題所有已知的代碼（vomiting 是舊問卷的題目）。收到清單外的代碼會記 warning，避免對方改名後紅旗悄悄失效。
 KNOWN_CODES: dict[str, set[str]] = {
     "stool": {"formed", "hard", "soft", "liquid", "mucus", "blood", "black", "none"},
     "vomiting": {"zero", "one", "few", "many"},
@@ -91,11 +102,35 @@ def _code_flags(species: str, intake: dict[str, Any]) -> list[str]:
             if code in chosen[question] and only in (None, species)]
 
 
+def _age_group(pet: PetInfo) -> str:
+    """年齡層的分法和商品篩選相同；不知道年齡時用成年的標準。"""
+    stage = (life_stage(pet["species"], pet.get("age_years"), pet.get("weight_kg"))
+             or group_stage(pet["species"], pet.get("age_group")) or "adult")
+    return "young" if stage in ("kitten", "puppy") else stage
+
+
+def _limit_flags(pet: PetInfo, intake: dict[str, Any]) -> list[str]:
+    group = _age_group(pet)
+    values = {q: intake[q] for q in LIMITS if q in intake}
+    if "vomiting_days" not in values and intake.get("vomiting") in OLD_VOMITING_DAYS:
+        values["vomiting_days"] = OLD_VOMITING_DAYS[intake["vomiting"]]
+    reasons = []
+    for question, value in values.items():
+        limit = LIMITS[question][group]
+        if value >= limit:
+            reasons.append({
+                "vomiting_days": f"過去 7 天有 {limit} 天以上嘔吐",
+                "vomiting_24h": f"24 小時內嘔吐 {limit} 次以上",
+            }[question])
+    return reasons
+
+
 def red_flags(profile: PetProfile) -> list[str]:
     species = profile["pet"]["species"]
     current = {k: v for k, v in profile.get("owner_report", {}).items() if k != "history"}
     text = "\n".join(_texts(current) + _texts(profile.get("observations", {})))
     reasons = _code_flags(species, profile.get("intake", {}))
+    reasons += _limit_flags(profile["pet"], profile.get("intake", {}))
     reasons += [reason for keywords, reason in RULES if any(k in text for k in keywords)]
     reasons += [reason for sign, reason in PHOTO_RULES.items() if sign in profile.get("photo_signs", [])]
     if species == "cat" and all(any(k in text for k in group) for group in CAT_LITTER_BOX):

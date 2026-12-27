@@ -35,7 +35,7 @@ def coded(species="cat", **intake):
 
 @pytest.mark.parametrize("intake,word", [
     ({"stool": ["soft", "blood"]}, "糞便"), ({"stool": ["black"]}, "糞便"),
-    ({"vomiting": "many"}, "嘔吐"), ({"urination": ["effort"]}, "排尿"),
+    ({"vomiting": "many"}, "嘔吐"), ({"vomiting": "few"}, "嘔吐"), ({"urination": ["effort"]}, "排尿"),
     ({"urination": ["drops"]}, "排尿"), ({"urination": ["pink"]}, "血尿"),
 ])
 @pytest.mark.parametrize("species", ["cat", "dog"])
@@ -51,11 +51,47 @@ def test_litter_box_code_only_for_cats():
 
 @pytest.mark.parametrize("intake", [
     {}, {"stool": ["formed"], "urination": ["none"], "vomiting": "zero"},
-    {"stool": ["soft", "mucus"], "urination": ["leak", "outside"], "vomiting": "few"},
+    {"stool": ["soft", "mucus"], "urination": ["leak", "outside"], "vomiting": "one"},
     {"stool": None, "urination": []},
 ])
 def test_codes_without_flags(intake):
     assert red_flags(coded(**intake)) == []
+
+
+# ---------- 天數、次數 ----------
+
+@pytest.mark.parametrize("question,age,limit", [
+    ("vomiting_days", 0.5, 2), ("vomiting_days", 3, 2), ("vomiting_days", 12, 2),
+    ("vomiting_24h", 0.5, 2), ("vomiting_24h", 3, 2), ("vomiting_24h", 12, 2),
+    ("vomiting_days", None, 2),          # 不知道年齡：用成年的標準
+])
+def test_limits_by_age(question, age, limit):
+    def flags(value):
+        profile = coded(**{question: value})
+        if age is not None:
+            profile["pet"]["age_years"] = age
+        return red_flags(profile)
+    assert flags(0) == flags(limit - 1) == []
+    assert len(flags(limit)) == 1 and str(limit) in flags(limit)[0]
+
+
+def test_age_group_and_dog_size_pick_the_limit(monkeypatch):
+    from petrag import red_flags as module
+    monkeypatch.setitem(module.LIMITS, "vomiting_24h", {"young": 1, "adult": 9, "senior": 5})
+    profile = coded("dog", vomiting_24h=5)
+    profile["pet"].update(age_years=6, weight_kg=30)      # 大型犬 5 歲起算熟齡
+    assert red_flags(profile) == ["24 小時內嘔吐 5 次以上"]
+    profile["pet"]["weight_kg"] = 5
+    assert red_flags(profile) == []
+    profile["pet"] = {"species": "dog", "age_group": "young"}      # 舊問卷只有年齡層
+    assert red_flags(profile) == ["24 小時內嘔吐 1 次以上"]
+
+
+def test_changing_a_limit_also_applies_to_old_answers(monkeypatch):
+    from petrag import red_flags as module
+    monkeypatch.setitem(module.LIMITS, "vomiting_days", {"young": 4, "adult": 4, "senior": 4})
+    assert red_flags(coded(vomiting_days=3)) == red_flags(coded(vomiting="few")) == []
+    assert red_flags(coded(vomiting="many")) == ["過去 7 天有 4 天以上嘔吐"]
 
 
 def test_unknown_code_is_logged_not_silent(caplog):

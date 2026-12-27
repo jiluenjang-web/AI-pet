@@ -1,9 +1,9 @@
-import { groups } from '../../integration/intake/questions.mjs';
+import { groups, retired } from '../../integration/intake/questions.mjs';
 import { assert } from '../validation.mjs';
 
 export const intakeVersion = 'general-intake-v1';
 export const required =
-  'species age sex neutered purpose temperature_preference diet appetite water_intake stool urine_volume vomiting energy sleep history medications'.split(
+  'species age sex neutered purpose temperature_preference diet appetite water_intake stool urine_volume vomiting_days energy sleep history medications'.split(
     ' ',
   );
 const auto = new Set(['species', 'pet_name', 'breed', 'sex']);
@@ -17,6 +17,7 @@ const depends = {
   medication_notes: 'medications',
   reaction_notes: 'reactions',
   vaccine_notes: 'vaccination',
+  vomiting_24h: 'vomiting_days',
 };
 const fields = groups.flatMap(([title, items], page) =>
   items.map((q) => ({
@@ -28,13 +29,21 @@ const fields = groups.flatMap(([title, items], page) =>
     prefill: auto.has(q.id) ? 'auto' : confirm.has(q.id) ? 'confirm' : 'none',
   })),
 );
-export const intakeLayout = fields.map(({ id, title, page, required, parent, prefill }) => ({
+export const intakeLayout = fields.map(({ id, title, page, required, parent, prefill, hint }) => ({
   id,
   title,
   page,
   required,
   parent,
   prefill,
+  hint,
+}));
+const optionsOf = (q) => Object.entries(q.choices).map(([value, label]) => ({ value, label }));
+// Only for showing answers saved before a question was replaced. Not part of any contract.
+export const retiredQuestions = retired.map((q) => ({
+  question_id: q.id,
+  text: q.label,
+  options: optionsOf(q),
 }));
 export function intakeQuestions(s) {
   return fields.map((q) => ({
@@ -43,9 +52,10 @@ export function intakeQuestions(s) {
     related_image_ids: [],
     text: q.label,
     answer_type: q.type === 'age' ? 'text' : q.type,
-    ...(q.choices ? { options: Object.entries(q.choices).map(([value, label]) => ({ value, label })) } : {}),
+    ...(q.choices ? { options: optionsOf(q) } : {}),
     ...(q.type === 'text' ? { constraints: { maxLength: 500 } } : {}),
     ...(q.id === 'weight_kg' ? { constraints: { minimum: 0.001 }, unit: 'kg' } : {}),
+    ...(q.max ? { constraints: { type: 'integer', minimum: 0, maximum: q.max }, unit: q.unit } : {}),
     ...(q.id === 'age'
       ? { constraints: { pattern: '^(0|[1-9][0-9]?)y(0|[1-9]|1[01])m:(exact|estimated)$' } }
       : {}),
@@ -56,7 +66,9 @@ export function visible(field, answers) {
   const parent = answers.find((a) => a.question_id === field.parent);
   return (
     parent?.answer_state === 'answered' &&
-    (parent.value === 'yes' || (Array.isArray(parent.value) && !parent.value.includes('none')))
+    (parent.value === 'yes' ||
+      parent.value > 0 ||
+      (Array.isArray(parent.value) && !parent.value.includes('none')))
   );
 }
 export function missing(s) {

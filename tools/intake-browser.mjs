@@ -119,11 +119,27 @@ try {
   for (const group of [
     ['purpose', 'temperature_preference'],
     ['diet', 'appetite', 'water_intake'],
-    ['stool', 'urine_volume', 'vomiting'],
+    ['stool', 'urine_volume', 'vomiting_days'],
     ['energy', 'sleep'],
     ['history', 'medications'],
   ]) {
     for (const q of group) await click('#field-' + q + ' .intake-actions button');
+    if (group[0] === 'stool') {
+      // Steppers start empty; the first press gives 0 and the 24-hour question follows from day 1.
+      const value = () => page.inputValue('#field-vomiting_days input');
+      const plus = '#field-vomiting_days [aria-label="增加"]';
+      assert.equal(await value(), '');
+      await click(plus);
+      assert.equal(await value(), '0');
+      assert.equal(await page.isVisible('#field-vomiting_24h'), false);
+      for (let n = 0; n < 9; n++) await click(plus);
+      assert.equal(await value(), '7');
+      await click('#field-vomiting_24h [aria-label="減少"]');
+      await saved();
+      assert.equal(await page.inputValue('#field-vomiting_24h input'), '0');
+      await page.fill('#field-vomiting_days input', '0');
+      assert.equal(await page.isVisible('#field-vomiting_24h'), false);
+    }
     if (group[0] !== 'history') await click('#general-continue');
   }
   await saved();

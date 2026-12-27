@@ -1,10 +1,11 @@
 # 夥伴資料 → PetProfile 對照
 
-2026-12-25，對照 `integration/vision-questionnaire-intake`（0dddcd8）的 `general-intake-v1`（46 題）和 `followup-v0.1`（照片追問）。
-程式在 `src/petrag/sources/session_package.py` 與 `intake_v1.py`，夥伴的契約和程式沒有更動。
+2026-12-27，對照本分支的 `general-intake-v1`（47 題）和 `followup-v0.1`（照片追問）。
+程式在 `src/petrag/sources/session_package.py` 與 `intake_v1.py`。
+問卷原本是夥伴 `integration/vision-questionnaire-intake`（0dddcd8）的 46 題，我們在 2026-12-27 改了嘔吐題，見「嘔吐兩題」。
 舊版 11 題（`general-v0.1`）仍然讀得懂，已建立的舊紀錄可以照樣送。
 
-## 46 題放到哪裡
+## 47 題放到哪裡
 
 | PetProfile 欄位 | 夥伴的題目 | 說明 |
 | --- | --- | --- |
@@ -18,9 +19,31 @@
 | `owner_report.allergies` | `reactions`、`reaction_notes` | ⚠️ 見下方「過敏原」 |
 | `owner_report.history`（新增） | 病史、用藥、不良反應、疫苗 | 過去的事；就醫紅旗的關鍵字不看這一欄 |
 | `owner_report.notes` | 其餘題目和照片追問 | 一題一行 |
-| `intake`（就醫紅旗） | `stool`、`vomiting`、`urination` | 原始代碼，直接判斷 |
+| `intake`（就醫紅旗） | `stool`、`urination`、`vomiting_days`、`vomiting_24h` | 原始答案，直接判斷；舊紀錄的 `vomiting` 也讀 |
 | `observations.tongue`、`observations.eyes` | 舌頭 19 項、眼睛 8 項特徵 | 代碼轉成中文 |
 | 不使用 | `pet_name` | 和建議無關，也不送給 LLM |
+
+## 嘔吐兩題（2026-12-27）
+
+獸醫系看過就醫標準後的調整，由 Alan 同意在整合分支修改。
+
+| `question_id` | 題目 | 值 | 顯示時機 |
+| --- | --- | --- | --- |
+| `vomiting_days` | 過去 7 天內，有幾天出現嘔吐？ | 整數 0～7，單位天 | 必答（可選不確定），取代 `vomiting` |
+| `vomiting_24h` | 最近 24 小時內吐了幾次？ | 整數 0～99，單位次 | 選填，`vomiting_days` 為 1 以上才出現 |
+
+- 兩題都是既有的 `number` 題型，畫面用 －／＋ 按鈕，一開始留空。不確定是 `answer_state: "unknown"`、`value: null`。JSON Schema 和 `general-intake-v1` 版本名稱沒有改。
+- 舊紀錄的 `vomiting`（`zero`／`one`／`few`／`many`）仍讀得懂；分不出幾天時用區間裡最多的天數判斷。同一份資料兩題都有時只看 `vomiting_days`。
+- 還沒送出的舊草稿會被要求補答 `vomiting_days`。
+
+就醫標準在 `src/petrag/red_flags.py` 的 `LIMITS`，達到數字（含）就只提示就醫，改標準不用改問卷：
+
+| | 幼年 | 成年 | 老年 |
+| --- | --- | --- | --- |
+| 過去 7 天嘔吐天數 | 2 | 2 | 2 |
+| 24 小時嘔吐次數 | 2 | 2 | 2 |
+
+獸醫系的表寫範圍時取較嚴的一端。年齡層的分法和商品篩選相同（貓 1 歲、7 歲；犬依體型）；不知道年齡時用成年的標準。
 
 ## 過敏原
 

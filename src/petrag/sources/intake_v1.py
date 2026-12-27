@@ -1,4 +1,4 @@
-"""夥伴 46 題問卷（general-intake-v1）→ PetProfile 的中文對照。
+"""夥伴 47 題問卷（general-intake-v1）→ PetProfile 的中文對照。
 
 題目與選項代碼對應 integration/intake/questions.mjs。
 tests/test_session_package.py 會直接讀那個檔案比對，對方改題目時測試會失敗。
@@ -12,8 +12,14 @@ VERSION = "general-intake-v1"
 _CHANGE = {"same": "和平常一樣", "more": "增加", "less": "減少", "variable": "忽多忽少"}
 _YES_NO = {"yes": "有", "no": "沒有"}
 TEXT = None      # 自由填寫的題目，沒有選項代碼
+NUMBER = None    # 填數字的題目，單位在 UNITS
 
-# question_id → (owner_report 的欄位, 標題, {選項代碼: 中文} 或 TEXT)
+# 填數字的題目 → 單位
+UNITS = {"vomiting_days": "天", "vomiting_24h": "次"}
+# 夥伴已經拿掉、但舊紀錄裡還有的題目 → 取代它的題目。兩個都有答案時只看新的
+RETIRED = {"vomiting": "vomiting_days"}
+
+# question_id → (owner_report 的欄位, 標題, {選項代碼: 中文}、TEXT 或 NUMBER)
 # 同一欄位的題目依這裡的順序排列；標題是空字串的是該欄位的主要答案。
 FIELDS: dict[str, tuple[str, str, dict[str, str] | None]] = {
     "appetite": ("appetite", "", _CHANGE),
@@ -61,6 +67,8 @@ FIELDS: dict[str, tuple[str, str, dict[str, str] | None]] = {
                                     "outside": "在平常地點以外排尿", "pink": "尿液呈粉紅或紅色",
                                     "none": "以上皆未見"}),
     "vomiting": ("notes", "過去 7 天嘔吐", {"zero": "沒有", "one": "1 天", "few": "2～3 天", "many": "4～7 天"}),
+    "vomiting_days": ("notes", "過去 7 天嘔吐", NUMBER),
+    "vomiting_24h": ("notes", "最近 24 小時嘔吐", NUMBER),
     "sleep": ("notes", "睡眠總時間", _CHANGE),
     "behavior": ("notes", "行為變化", {"night": "夜間醒來或叫喚", "hide": "較常躲藏", "restless": "較難安定",
                                    "groom": "理毛習慣改變", "stiff": "起身較慢或僵硬", "jump": "較少跳上跳下",

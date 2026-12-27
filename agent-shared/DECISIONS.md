@@ -6,6 +6,10 @@
 
 見[規劃、來源與驗收案例](../docs/VISION-INTAKE-HANDOFF.md)。已確認沿用共用服務與資料庫，採用 46 題、16 題必須回應及分階段填寫。新介面已接入 general-intake-v1，保留舊客戶端與已建立的 v0.1 檢查。自動儲存、逐題修改時間、離線續填、智慧帶入和歷史快照見[驗收紀錄](../docs/INTAKE-REVIEW.md)。
 
+## 2026-12-27：嘔吐改填數字
+
+獸醫系看過就醫標準後，使用者 Alan 同意在整合分支修改問卷：`vomiting` 換成 `vomiting_days`（0～7 天，必答），新增 `vomiting_24h`（有嘔吐才問），皆預設留空並保留不確定。問卷共 47 題，必答仍 16 題；Schema 與版本名稱不變，舊答案仍可讀。欄位與就醫標準見 [intake-mapping](../doc/intake-mapping.md)。待確認：嘔吐 2 天以上就提示就醫這個門檻。「多久沒吃」怎麼問還在討論，尚未加入。
+
 ## 2026-12-25：Python 端讀取 general-intake-v1 並回傳文字報告
 
 Python 端（`src/petrag/`）已能讀 46 題問卷，並在 completed 附上純文字 `report`，由使用者 Alan 確認。契約沒有更動；欄位對照與待確認事項見 [intake-mapping](../doc/intake-mapping.md)。

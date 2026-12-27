@@ -46,7 +46,7 @@ def test_offline_pipeline_cat_and_dog():
 def test_offline_llm_ignores_question_titles():
     """問卷題目本身有「體重」「尿」，回答正常時不能因此選出體重控制或泌尿道。"""
     profile = from_session_package(package([
-        answer("weight_trend", "stable"), answer("urine_volume", "same"), answer("vomiting", "zero")],
+        answer("weight_trend", "stable"), answer("urine_volume", "same"), answer("vomiting_days", 0)],
         version="general-intake-v1"))
     out = backend.build_pipeline({}, offline=True)[0].run(profile)
     assert out["debug"]["plan"]["needs"] == []

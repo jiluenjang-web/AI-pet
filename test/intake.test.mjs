@@ -30,13 +30,13 @@ async function fixture(t) {
   return { db, view, session, edit, save };
 }
 const answer = (s, id) => s.general_response.answers.find((a) => a.question_id === id);
-test('46 fields, six pages, prefill rules, distinct drafts and required responses', async (t) => {
+test('47 fields, six pages, prefill rules, distinct drafts and required responses', async (t) => {
   const { view, edit, save, session } = await fixture(t);
-  assert.equal(view.layout.length, 46);
-  assert.equal(new Set(view.layout.map((f) => f.id)).size, 46);
+  assert.equal(view.layout.length, 47);
+  assert.equal(new Set(view.layout.map((f) => f.id)).size, 47);
   assert.deepEqual(
     ['auto', 'confirm', 'none'].map((k) => view.layout.filter((f) => f.prefill === k).length),
-    [4, 20, 22],
+    [4, 20, 23],
   );
   assert.equal(new Set(view.layout.map((f) => f.page)).size, 6);
   assert.equal(required.length, 16);
@@ -70,6 +70,45 @@ test('parent changes discard hidden details, even for late offline submissions',
   await save(edit('history', 'no', 300));
   const next = await save(edit('history', 'yes', 400), edit('history_notes', '舊答案', 200));
   assert.equal(answer(next, 'history_notes'), undefined);
+});
+test('day and time counts are bounded whole numbers and never default to zero', async (t) => {
+  const { view, edit, save } = await fixture(t);
+  assert.equal(view.missing.includes('過去 7 天內，有幾天出現嘔吐？'), true);
+  for (const [id, max, unit] of [
+    ['vomiting_days', 7, '天'],
+    ['vomiting_24h', 99, '次'],
+  ]) {
+    const q = view.general_questions.questions.find((q) => q.question_id === id);
+    assert.equal(q.unit, unit);
+    for (const bad of [-1, 1.5, max + 1, '2']) await assert.rejects(save(edit(id, bad)));
+  }
+  let s = await save(edit('vomiting_days', 7), edit('vomiting_24h', 2));
+  assert.deepEqual(
+    ['vomiting_days', 'vomiting_24h'].map((id) => answer(s, id).value),
+    [7, 2],
+  );
+  // Follow-up only makes sense when vomiting was seen.
+  s = await save(edit('vomiting_days', 0, 200));
+  assert.equal(answer(s, 'vomiting_24h'), undefined);
+  s = await save(edit('vomiting_days', null, 300), edit('vomiting_24h', 3, 300));
+  assert.equal(answer(s, 'vomiting_24h'), undefined);
+  assert.equal(answer(s, 'vomiting_days').answer_state, 'unknown');
+});
+test('a draft holding the old vomiting range stays readable and is asked the new question', async (t) => {
+  const { db, session, edit, save } = await fixture(t);
+  await db.run(session.session_id, (s) => {
+    s.general_response.answers.push({
+      question_id: 'vomiting',
+      question_instance_id: 'general-' + s.session_id + '-vomiting',
+      answer_state: 'answered',
+      value: 'few',
+    });
+  });
+  const s = await save(edit('breed', '米克斯'));
+  assert.equal(answer(s, 'vomiting').value, 'few');
+  const view = publicSession(s);
+  assert.equal(view.missing.includes('過去 7 天內，有幾天出現嘔吐？'), true);
+  assert.equal(view.retired_questions[0].options.find((o) => o.value === 'few').label, '2～3 天');
 });
 test('unclear blurred eyes require retake without a second provider call', async () => {
   let calls = 0;

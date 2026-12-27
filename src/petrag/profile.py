@@ -39,9 +39,9 @@ class Observations(TypedDict, total=False):
     eyes: str
 
 
-# 夥伴問卷的原始代碼：question_id → 選項代碼（單選是 str，複選是 list）。
-# 例如 {"stool": ["soft", "blood"], "vomiting": "many"}。就醫紅旗用它做精準判斷。
-IntakeCodes = dict[str, str | list[str]]
+# 夥伴問卷的原始答案：question_id → 選項代碼（單選是 str，複選是 list）或數字。
+# 例如 {"stool": ["soft", "blood"], "vomiting_days": 3}。就醫紅旗用它做精準判斷。
+IntakeCodes = dict[str, str | list[str] | float]
 
 
 class PetProfile(TypedDict):

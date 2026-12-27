@@ -3,6 +3,8 @@ const single = (id, label, choices) => ({id,label,type:"single_choice",choices})
 const multi = (...args) => ({...single(...args),type:"multiple_choice"});
 const note = (id,label) => ({id,label,type:"text"});
 const change = (id,label) => single(id,label,{same:"和平常一樣",more:"增加",less:"減少",variable:"忽多忽少"});
+// Whole numbers with − / ＋ buttons. The box starts empty: a skipped question is not a zero.
+const count = (id,label,unit,max,hint) => ({id,label,type:"number",unit,max,hint});
 const yesNo = {yes:"有",no:"沒有"};
 export const groups = [
   ["基本資料", [
@@ -42,7 +44,8 @@ export const groups = [
     change("urine_frequency","近期每天排尿次數"),
     change("urine_volume","近期每日總尿量或貓砂尿塊總量"),
     multi("urination","近期曾注意到哪些排尿情況？",{effort:"反覆擺姿勢或用力",drops:"每次只有幾滴",leak:"漏尿",outside:"在平常地點以外排尿",pink:"尿液呈粉紅或紅色",none:"以上皆未見"}),
-    single("vomiting","過去 7 天有幾天看到嘔吐？",{zero:"沒有",one:"1 天",few:"2～3 天",many:"4～7 天"})
+    count("vomiting_days","過去 7 天內，有幾天出現嘔吐？","天",7,"請填天數，不是次數。沒有嘔吐請填 0。"),
+    count("vomiting_24h","最近 24 小時內吐了幾次？","次",99,"最近 24 小時沒有吐請填 0。")
   ]],
   ["活動、睡眠與日常行為", [
     single("activity_baseline","平常每天主動散步、玩耍或奔跑多久？",{short:"少於 15 分鐘",medium:"15～29 分鐘",long:"30～59 分鐘",extended:"至少 60 分鐘"}),
@@ -63,4 +66,8 @@ export const groups = [
     note("vaccine_notes","若知道，請記錄最近接種日期及疫苗名稱"),
     note("notes","其他希望補充的日常觀察或照護紀錄")
   ]]
+];
+// Replaced by vomiting_days on 2026-12-27. No longer asked, kept so that old answers stay readable.
+export const retired = [
+  single("vomiting","過去 7 天有幾天看到嘔吐？",{zero:"沒有",one:"1 天",few:"2～3 天",many:"4～7 天"})
 ];

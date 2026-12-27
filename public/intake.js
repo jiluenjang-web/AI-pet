@@ -228,7 +228,11 @@ export function intakeUI({ get, api, apply, notice, photos }) {
       const value = fields.find((x) => x.id === f.parent).a?.value;
       const box = document.getElementById('field-' + f.id);
       if (box)
-        box.hidden = !(value === 'yes' || (Array.isArray(value) && !value.includes('none') && value.length));
+        box.hidden = !(
+          value === 'yes' ||
+          value > 0 ||
+          (Array.isArray(value) && !value.includes('none') && value.length)
+        );
     }
   }
   function card(q, f, a) {
@@ -320,12 +324,35 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     } else {
       const numeric = q.answer_type === 'number',
         n = el(numeric ? 'input' : 'textarea');
-      if (numeric) Object.assign(n, { type: 'number', min: 0.001, step: 'any', placeholder: '公斤' });
+      const stepper = numeric && q.constraints.type === 'integer';
+      if (stepper)
+        Object.assign(n, {
+          type: 'number',
+          inputMode: 'numeric',
+          min: q.constraints.minimum,
+          max: q.constraints.maximum,
+          step: 1,
+        });
+      else if (numeric) Object.assign(n, { type: 'number', min: 0.001, step: 'any', placeholder: '公斤' });
       else n.maxLength = 500;
       n.setAttribute('aria-label', q.text);
       n.value = value ?? '';
       n.oninput = () => save(!n.value.trim() ? null : numeric ? Number(n.value) : n.value, !n.validity.valid);
-      controls.append(n);
+      if (stepper) {
+        controls.classList.add('stepper');
+        // The first press on an empty box gives 0, so "none" also takes one press.
+        const move = (text, label, delta) => {
+          const b = button(text, () => {
+            const next = n.value === '' ? 0 : Math.round(Number(n.value)) + delta;
+            n.value = Math.min(Math.max(next, n.min), n.max);
+            n.oninput();
+          });
+          b.setAttribute('aria-label', label);
+          return b;
+        };
+        controls.append(move('−', '減少', -1), n, move('＋', '增加', 1), el('span', q.unit));
+        if (f.hint) box.append(el('small', f.hint));
+      } else controls.append(n);
     }
     box.append(controls);
     const actions = el('div', undefined, 'intake-actions');
@@ -534,7 +561,9 @@ export function intakeUI({ get, api, apply, notice, photos }) {
         ),
       );
       for (const a of data.answers) {
-        const q = s.general_questions.questions.find((x) => x.question_id === a.question_id);
+        const q = [...s.general_questions.questions, ...s.retired_questions].find(
+          (x) => x.question_id === a.question_id,
+        );
         if (q) d.append(el('p', q.text + ' · ' + format(q, a)));
       }
       d.append(el('pre', JSON.stringify(row.package, null, 2)));
