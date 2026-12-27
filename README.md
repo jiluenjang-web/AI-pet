@@ -1,169 +1,225 @@
 # AI-pet
 
-這個 repo 有兩個各自啟動的程式：
+幫飼主把貓狗的眼睛、舌頭照片和日常問卷，整理成一份看得懂的健康與飲食建議。
 
-| 部分 | 負責 | 程式 | 文件 | 測試 |
-| --- | --- | --- | --- | --- |
-| 視覺辨識與問卷（Node 22.13+） | 照片、問卷、保存、送出健康建議請求 | `src/server.mjs`、`src/vision`、`src/questionnaire`、`src/session`、`src/health-advice`、`public/`、`contracts/` | [docs/](docs/README.md)、[contracts/](contracts/README.md) | `npm test`、`npm run test:python`（`test/`） |
-| 推理與輸出（Python 3.11+） | Prompt 組裝、LLM、商品篩選、輸出檢查、Demo 頁 | `src/petrag/`、`viewer/`、`scripts/` | [doc/](doc/) | `python -m pytest`（`tests/`） |
+- **輸入**：左眼、右眼、舌頭照片，加上一份問卷。
+- **輸出**：可能的中獸醫證型、飲食建議，以及適合的法國皇家商品。
+- **安全**：看起來緊急時不給建議，直接請飼主帶去看獸醫。
 
-### 兩邊一起跑
+> 本作品只供參考，不取代獸醫診斷。知識庫的內容還在等獸醫審核。
 
-開三個 terminal，都在 repo 根目錄，PowerShell 和 Git Bash 的指令相同：
+<img src="doc/report-example.png" alt="一份報告的範例：健康狀態、飲食建議、推薦商品、注意事項和看診提醒" width="560">
 
-```bash
-python scripts/run_handoff.py   # 健康建議服務，127.0.0.1:8767；沒有金鑰或加 --offline 時用離線示範
-```
+這份範例的文字由 Gemini 產生，照片用的是固定的示範資料。
 
-```bash
-npm start                       # 問卷與照片，127.0.0.1:8766（不要用 npm run demo，它不會送資料給我們）
-```
+**目錄**：[怎麼使用](#怎麼使用)｜[一次檢查怎麼走完](#一次檢查怎麼走完)｜[安全設計](#安全設計)｜[目前限制](#目前限制)｜[給開發者](#給開發者)
 
-```bash
-streamlit run viewer/app.py     # 看報告，localhost:8501
-```
+## 怎麼使用
 
-開啟 <http://127.0.0.1:8766/>，完成問卷和照片後按「完成並送出」，報告會以純文字顯示在同一頁，也會出現在 demo 頁的「夥伴頁面送出的報告」（有商品連結、出處和候選商品）。流程：Node 通知請求 ID → `petrag` 向 Node 讀固定快照 → 轉成 `PetProfile` → 跑 pipeline → 存報告 → 把狀態和純文字報告回報 Node。
+網站由兩個程式組成，所以要開兩個 terminal。Node 程式是飼主看到的網頁，負責照片和問卷。Python 程式在背後產生建議。
 
-- 夥伴的頁面只收純文字（最多 20,000 字），由 `src/petrag/handoff/report_text.py` 產生。原始 JSON 在 `http://127.0.0.1:8767/api/health-advice-requests/<請求 ID>/report`。
-- 我們的資料庫 `data/petrag.sqlite` 只存請求狀態和報告；問卷和照片結果由 Node 的 `data/ai-pet.sqlite` 保存，不重複存一份。
-- 欄位對照與缺的資料見 [doc/intake-mapping.md](doc/intake-mapping.md)。
-- 就醫提示的驗收步驟見 [doc/acceptance.md](doc/acceptance.md)。
-- 不要和 `tools/mock-health-advice.py` 同時開，兩者用同一個 port。
+### 1. 安裝
 
-`.env` 兩邊共用（範例見 `.env.example`）；`config.yaml` 只給 Python 用。
+需要 Git、Node.js 22.13 以上、Python 3.11 以上。程式目前在 `feature/connect-intake-to-petrag` 分支，還沒併進 `main`。
 
-## 視覺辨識與問卷（Node，`src/server.mjs`）
-
-**基本資料 → 拍照 → 辨識期間填問卷 → 補充追問 → 送出與檢視版本**。一般問卷 50 題，分成六頁。16 題必須回應，支援自動儲存、離線續填與同一台裝置的智慧帶入。
-
-首次展示使用 `npm run demo`，可直接完成本機測試。正式串接使用 `npm start` 搭配下游服務。見[實際操作、測試紀錄和待確認事項](docs/INTAKE-REVIEW.md)。
-
-### 快速開始
-
-需要 Node.js 22.13 以上，在 repository 根目錄執行。
-
-#### PowerShell
-
-```powershell
-npm install
-npm run demo
-```
-
-#### Git Bash
+PowerShell 和 Git Bash 的指令相同：
 
 ```bash
-npm install
-npm run demo
-```
-
-開啟 [本機 App](http://127.0.0.1:8766/)。預設示範模式不需金鑰，產生固定測試觀察，**不判讀照片真實內容**。Gemini／Groq 真實分析需先設定各自金鑰與模型名稱，見 [開發與設定](docs/DEVELOPMENT.md)。
-
-### 最小操作
-
-1. 確認物種，建立本次檢查。
-2. 選左右眼各一張並指定側別，或先選一張舌照。
-3. 執行分析；有問題的照片可單張更新，另一張結果保留。
-4. 填寫一般問卷和依照片產生的補充問卷。確認送出後，可返回修改並查看歷史版本。
-5. 下載 JSON。重新開頁可恢復本機紀錄；原圖已保存於本機；失敗照片可直接用保存原圖重試，不必重新選圖。
-
-### 文件入口
-
-- [全部文件與閱讀順序](docs/README.md)
-- [模組架構與交接圖](docs/ARCHITECTURE.md)
-- [操作與狀態流程](docs/WORKFLOW.md)
-- [資料契約與完整範例](contracts/README.md)
-- [資料來源與照片管理](research/README.md)
-- [測試與驗證範圍](docs/TESTING.md)
-- [尚未完成與待決事項](docs/ROADMAP.md)
-
-本機 session 位於 `data/ai-pet.sqlite`，原圖位於 `data/images/`，均不進 Git；目前沒有帳號或雲端同步。程式測試不代表模型辨識準確率已驗證。Agent 開始工作前讀 [AGENTS](AGENTS.md)。
-
-第一階段已完成 SQLite、資料版本、原圖保存／讀取續期及到期清理，詳見 [保存實作](docs/STORAGE.md)。健康建議交接已於第三階段接入；既有舊 session JSON 不匯入，啟動時依既定規則移除。
-
-第二階段已完成單張照片重試、狀態恢復、並行填答及 60 秒逾時；詳見 [照片辨識與恢復](docs/PHOTO-ANALYSIS.md)。第三階段已完成固定快照、Python HTTP 交接、送達重試、SSE 與中斷／恢復 UI；啟動兩個服務及契約見 [健康建議交接實作](docs/HEALTH-ADVICE.md)。附 Python 流程測試工具，不產生真正健康建議。
-
-視覺辨識支援手動選擇 Gemini 或 Groq。Groq 設定為 GROQ_API_KEY 與 GROQ_VISION_MODEL，未設定時選項停用；失敗照片可切換供應商後用保存原圖重試。詳見 [設定](docs/DEVELOPMENT.md)。
-
-新版操作見 [問卷整合交接](docs/VISION-INTAKE-HANDOFF.md)。
-
-## 推理與輸出（Python，`src/petrag/`）
-
-分工與共用約定見 [doc/](doc/)。
-
-### 開發
-
-```bash
+git clone https://github.com/jiluenjang-web/ai-pet
+cd ai-pet
+git switch feature/connect-intake-to-petrag
+npm ci
 pip install -r requirements.txt
+```
+
+PowerShell 如果說 `npm.ps1` 無法載入，把 `npm` 改成 `npm.cmd`。
+
+### 2. 設定 Gemini 金鑰
+
+只想看流程可以跳過這一步，程式會用離線示範，建議由簡單規則產生，不是 AI 寫的。
+
+1. 複製設定檔。已經有 `.env` 就不要再複製，免得蓋掉原本的設定。
+
+   PowerShell：
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   Git Bash：
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. 在 [Google AI Studio](https://aistudio.google.com/apikey) 建立金鑰，填進 `.env` 的 `GEMINI_API_KEY=`。不要把金鑰放進 Git 或傳給別人。
+
+### 3. 啟動
+
+PowerShell 和 Git Bash 的指令相同，都在 repo 根目錄執行。
+
+第一個 terminal：
+
+```bash
+python scripts/run_handoff.py
+```
+
+第二個 terminal：
+
+```bash
+npm start
+```
+
+用瀏覽器開 <http://127.0.0.1:8766/>。結束時在兩個 terminal 按 Ctrl+C。
+
+第一個 terminal 會顯示 `LLM：gemini`。如果顯示「離線示範」，表示沒有讀到金鑰。
+
+### 4. 在網頁上操作
+
+1. 輸入寵物 ID、選狗或貓，開始檢查。
+2. 填第一頁的基本資料，再按「前往拍照」。
+3. 選「分析方式」，上傳眼睛或舌頭照片。要真的分析照片，請選 Gemini；「示範模式」只會給固定結果。
+4. 辨識時可以繼續填問卷。問卷共 50 題、分六頁，其中 16 題必須回應，可以選「不確定」。
+5. 回答依照片出現的補充問題。
+6. 按「完成並送出健康建議分析」。至少要有一張可判讀的照片才能送出。
+7. 報告會顯示在同一頁，通常要等 20 秒到 3 分鐘。之後可以從「查看本次歷史版本與報告」再看。
+
+### 常見問題
+
+| 狀況 | 怎麼辦 |
+| --- | --- |
+| 送出後顯示還沒送達 | 確認第一個 terminal 的 `run_handoff.py` 還開著，再按「再通知一次」 |
+| 用 `npm run demo` 看不到建議 | 這個指令只展示介面，不會呼叫 Python 程式，請改用 `npm start` |
+| 「分析方式」不能選 Gemini | `.env` 沒有金鑰，或填完後沒有重新啟動 `npm start` |
+| 顯示「健康建議分析失敗」 | Gemini 忙碌或免費額度用完，稍後再按「重試健康建議分析」 |
+| 畫面沒有更新 | 按 Ctrl+F5 |
+
+Gemini 免費版有每日上限，`gemini-3.6-flash` 是每天 20 次（2026-12-23 實測）。一份報告通常用 5 次：照片 3 次、文字 2 次。照片和文字用不同的模型，額度分開算。
+
+## 一次檢查怎麼走完
+
+一次檢查分十步，其中三步（藍框）用生成式 AI，其他都是固定規則的程式。
+
+<img src="doc/check-flow.svg" alt="一次檢查的十步流程：網頁負責問卷、照片和快照，Python 負責就醫檢查、檢索、選商品和寫建議" width="760">
+
+### 1. 填寫問卷
+
+- **做什麼**：收集年齡、體重、食慾、排便、皮膚、耳朵、飲食、病史等資料，邊填邊存。只問給建議需要的事，飼主也可以用自己的話補充。
+- **為什麼**：照片看不出食慾和排便，要靠飼主描述。
+- **技術**：網頁用 JavaScript，後端用 Node.js，資料存在本機的 SQLite 資料庫。斷線時答案先暫存在瀏覽器。
+
+### 2. 辨識照片（AI）
+
+- **做什麼**：AI 看照片，逐項回答「有看到、沒看到、無法判斷」。眼睛 8 項，舌頭 19 項。看到特定外觀時，會從固定題庫多問幾題。例如舌頭看起來偏紫或蒼白，會請飼主在自然光下再看一次，並問有沒有很喘或沒精神。
+- **為什麼**：只請 AI 描述外觀，不請它判斷疾病，結果比較好檢查。照片太模糊會請飼主重拍。光線會讓照片偏色，所以舌頭顏色要再問過飼主。
+- **技術**：Gemini 看圖，也可以手動改用 Groq。用 JSON Schema（事先規定好的欄位格式）限制 AI 只能照格式回答。
+
+### 3. 存成固定快照並通知
+
+- **做什麼**：按下送出時，把當時的答案和照片結果存成一份不會再變的副本，再把編號通知 Python 程式。
+- **為什麼**：之後改答案，也不會影響正在進行的分析，舊報告也對得回當時的資料。
+- **技術**：兩個程式用 HTTP 互相溝通。通知只帶編號，內容由 Python 自己回來拿，沒送到會自動重試。網頁用 SSE（伺服器主動推送）更新進度。
+
+### 4. 讀快照，轉成統一格式
+
+- **做什麼**：把問卷代碼轉成一份中文的寵物資料，程式裡叫 PetProfile。
+- **為什麼**：後面的步驟只認識 PetProfile。問卷改版時，只要改這個轉換，不用動後面的程式。
+- **技術**：Python 轉接程式。沒回答就當作沒有資料，不會猜成「沒有這個症狀」。
+
+### 5. 檢查就醫紅旗
+
+- **做什麼**：把需要看獸醫的狀況分成兩級。
+  - **立刻就醫**，例如血便、排尿困難、吃到有毒的東西、7 天內有 2 天以上嘔吐、太久沒進食。會停止分析，只提示就醫。
+  - **近期看診**，例如軟便、皮膚癢、口臭。照常給建議和商品，報告最後會提醒安排看診。
+- **為什麼**：緊急狀況不能等 AI 判斷，也不該推薦飼料。
+- **技術**：寫死的規則，看問卷答案、照片特徵和飼主描述裡的關鍵字。多久沒進食的標準依年齡不同：幼年 8 小時、老年 12 小時、成年 24 小時。
+
+### 6. 規劃要查什麼（AI）
+
+- **做什麼**：AI 讀寵物資料，推測 1 到 3 個可能的證型，寫出 4 到 6 句搜尋問句，再選出商品需求，例如「泌尿道」。
+- **為什麼**：飼主說「尿很少」，書上寫的是「膀胱濕熱」。先把日常描述換成書上的說法，才查得準。
+- **技術**：Gemini 文字模型。每次呼叫前，都由 Prompt 組裝程式把資料填進固定模板。證型只能從清單裡選。
+
+### 7. 檢索知識
+
+- **做什麼**：用上一步的問句一次查完兩個知識庫。A 庫是中獸醫理論，B 庫是飲食與保健，共 376 段。先多拿一些段落，去掉只適用另一個物種的，再留下最多 8 段。
+- **為什麼**：讓 AI 根據找到的書面資料回答，而不是憑印象。這種做法叫 RAG（檢索增強生成）。
+- **技術**：有兩種找法，在設定檔切換。
+  - **離線比對**（預設）：看問句和段落有多少相同的字詞，不用金鑰。
+  - **向量搜尋**：Embedding 把文字轉成 768 個數字，意思相近的文字，數字也相近，再由 Chroma 向量資料庫找出最接近的段落。要先[建索引](doc/acceptance.md#gemini-版真的看照片真的寫建議)。
+
+### 8. 篩選商品
+
+- **做什麼**：從 71 個商品排除物種、年齡、體型不合或含過敏原的，再依需求排序，留下最多 8 個。
+- **為什麼**：過敏原不能出錯，所以由程式判斷，不交給 AI。
+- **技術**：一般的 Python 規則。主打需求 2 分，附帶需求 1 分。
+
+### 9. 寫出建議（AI）
+
+- **做什麼**：程式先遮住段落裡的過敏食材，再請 AI 用寵物資料、段落和候選商品，寫出健康狀態、飲食建議，並推薦最多 3 個商品。
+- **為什麼**：規則擅長排除，AI 擅長把很多資料寫成飼主看得懂的話。只遮食材、不丟整段，是為了保留其他能用的食材和飲食原則。
+- **技術**：Gemini 文字模型。每個證型和飲食建議都要附上段落編號，當作出處。
+
+### 10. 檢查並回傳
+
+- **做什麼**：程式檢查出處是不是真的存在、商品是不是在候選名單、商品和飲食建議有沒有過敏原。不合格就把錯誤告訴 AI 重寫 1 次，還是不行就拿掉有問題的部分。
+- **為什麼**：AI 可能編造來源或商品，要有一道不靠 AI 的關卡。
+- **技術**：檢查程式叫 OutputGuard。最後固定加上免責聲明和過敏提醒，再把報告轉成純文字送回網頁。
+
+## 安全設計
+
+| 風險 | 怎麼處理 | 在哪一步 |
+| --- | --- | --- |
+| 緊急狀況被當成一般保健 | 固定規則先檢查，立刻就醫時不給飲食建議和商品 | 5 |
+| 推薦到會過敏的東西 | 含過敏原的商品先排除，段落裡的過敏食材先遮住，寫完再檢查一次 | 8、9、10 |
+| AI 編造內容 | 證型和飲食建議要有真的存在的出處，商品只能從候選名單選 | 9、10 |
+| 照片看錯 | 看不清楚就標「無法判斷」或請飼主重拍，舌頭顏色再問過飼主 | 2 |
+| 飼主把報告當成診斷 | 每份報告都附免責聲明，缺少哪些資料也會寫出來 | 10 |
+
+完整的就醫規則，以及哪些來自獸醫系、哪些是我們自己的判斷，寫在[兩級就醫提示](doc/intake-mapping.md#兩級就醫提示)。
+
+## 目前限制
+
+- **知識還沒審核**：知識庫的 376 段全部待獸醫審核。
+- **照片準確率還沒驗證**：還沒有用真的貓狗照片試過整條流程，也沒有測過辨識準確率。
+- **急症可能漏掉**：問卷沒有專門問中暑、中毒、撞傷這類急症，飼主沒寫到就抓不到。
+- **過敏資料可能不完整**：問卷沒有專門的過敏題，只從飼主寫的不良反應說明找食材。食材靠詞表辨認，詞表沒有的寫法可能漏掉。
+- **只能在自己的電腦使用**：沒有帳號和雲端同步。問卷和原始照片存在本機。選 Gemini 或 Groq 時，照片會傳給該公司；用 Gemini 寫建議時，問卷內容也會傳給 Google，但不包含寵物名稱那一欄。
+
+## 給開發者
+
+### 資料夾
+
+| 要找什麼 | 在哪裡 |
+| --- | --- |
+| 網頁畫面 | `public/` |
+| 照片辨識、問卷、資料保存、送出（第 1 到 3 步） | `src/vision/`、`src/questionnaire/`、`src/session/`、`src/health-advice/`；題目在 `integration/intake/questions.mjs` |
+| 兩個程式交換的資料格式 | `contracts/` |
+| 建議流程（第 4 到 10 步） | `src/petrag/`，從 `pipeline.py` 看起 |
+| 知識庫和商品表 | `data/kb/`、`data/products/` |
+| 看報告出處的 Demo 頁 | `viewer/` |
+| 啟動、評估、建表的指令 | `scripts/` |
+| 測試 | Node 在 `test/`，Python 在 `tests/` |
+
+### 執行測試
+
+PowerShell 和 Git Bash 的指令相同，不會呼叫 Gemini：
+
+```bash
+npm test
+npm run test:python
 python -m pytest
 ```
 
-### Prompt 組裝（乙）
+### 詳細文件
 
-每次呼叫 LLM 前都先經過 `src/petrag/prompts/builder.py`：
-
-| 模板 | 用在 | 放進 prompt 的資料 |
-| --- | --- | --- |
-| `templates/plan.md` | ① 規劃（LLM 第 1 次呼叫前） | PetProfile、證型清單 `vocab/patterns.txt`、需求標籤 `vocab/needs.txt` |
-| `templates/generate.md` | ⑤ 生成（LLM 第 2 次呼叫前） | PetProfile、檢索段落（附 `chunk_id`）、證型清單、候選商品（只放名稱、needs、needs_minor、主要成分、熱量、summary） |
-| `templates/retry.md` | OutputGuard 不通過時 | 錯誤訊息，接在原模板後面重組 |
-
-```python
-from petrag.prompts import PromptBuilder
-
-p = PromptBuilder().build("plan", profile=profile)
-plan = llm.generate_json(p.system, p.messages, schema=p.schema)
-```
-
-### 寵物資料來源
-
-問卷不做。正式資料由 `scripts/run_handoff.py` 接收，經 `sources/session_package.py` 轉成 PetProfile；下面是開發和 Demo 頁用的來源：
-
-- `sources/file_source.py`：開發時讀 `data/pets/<pet_id>.json`
-- `sources/http_source.py`：之後向 server 拿
-- `sources/adapter.py`：原始 JSON → PetProfile。格式定了只要改 `FIELD_MAP`
-
-用 `config.yaml` 的 `source.impl: file | http` 切換。
-
-### LLM 與 Planner
-
-- `llm/base.py`：`LLMClient` 介面（`generate`、`generate_json`）
-- `llm/gemini.py`：Gemini 實作，模型名稱讀 `config.llm.model`，金鑰讀 `.env` 的 `GEMINI_API_KEY`
-- `llm/fake.py`：測試用的假 LLM，不打 API
-- `planner.py`：① 組 plan prompt → ② 呼叫 LLM → 檢查 QueryPlan（證型、needs 在清單內、queries 句數與字數），不合規就帶錯誤重試 1 次
-
-`fixtures/query_plans.json` 是交給甲測檢索用的 8 個 QueryPlan。
-
-### 整條查詢流程（`pipeline.py`）
-
-紅旗檢查（`red_flags.py`）→ Planner → Retriever（甲）→ ProductFilter → Generator → OutputGuard
-
-- `red_flags.py`：看問卷代碼（PetProfile 的選填欄位 `intake`，例如 `{"stool": ["blood"]}`）、嘔吐天數與次數、拒食時多久沒進食（標準依年齡層，在 `LIMITS` 調整）、眼睛照片的急症特徵（`photo_signs`：瞇眼、混濁、外傷或出血）和飼主描述的關鍵字，分成「立刻就醫」（只提示就醫）和「近期看診」（照常給建議，報告最後提醒）兩級，完整規則見 [doc/intake-mapping.md](doc/intake-mapping.md)。範例：`data/pets/sample-cat-referral.json`
-- `product_filter.py`：物種、年齡層、商品名稱標示的歲數（例如 11+ 歲）、官網年齡上限、犬隻體型、過敏原硬篩，再依需求計分排序（主打 `needs` 2 分、附帶 `needs_minor` 1 分）
-- 商品表 `data/products/products.json`：法國皇家台灣官網 71 個零售商品（貓 38、狗 33，2026-12-12 抓取），由 `scripts/build_products.py` 從 `royalcanin_tw.tsv` 產生。needs、needs_minor、年齡層和年齡上限已對照官網核對，並由 Alan 確認（2026-12-25）；過敏原已用官網完整成分核對，並由 Alan 確認（2026-12-23，`allergens_verified: true`），新增商品時請先填 0。成分有未標明來源的項目（例如「肉及相關產品」「動物脂肪」「穀物」）的商品（`allergens_uncertain`）不排除，但飼主有過敏原時 caution 一定會加上確認提醒
-- 測試用的假商品表在 `tests/data/products_sample.json`
-- `output_guard.py`：檢查欄位、商品在候選內、過敏原、引用的 chunk_id；不通過由 pipeline 帶錯誤重試 1 次，仍失敗就拿掉有問題的部分
-- 回傳的 `status`：`ok`、`referral`（紅旗，只提示就醫）、`error`（檢索或 LLM 失敗）
-- 串接測試在 `tests/test_pipeline.py`，用假 LLM 和 `tests/stub_retriever.py`（等甲的 FakeRetriever）
-
-### Demo 頁面（`viewer/`）
-
-```bash
-streamlit run viewer/app.py
-```
-
-沒有 `GEMINI_API_KEY` 時會用離線示範模式，詳見 [viewer/README.md](viewer/README.md)。
-
-### 評估建議品質（`scripts/eval_llm.py`）
-
-```bash
-cp config.example.yaml config.yaml     # 第一次才需要；金鑰放 .env 的 GEMINI_API_KEY
-python scripts/eval_llm.py             # data/pets 全部各跑 1 輪
-python scripts/eval_llm.py --offline   # 不打 API，只確認流程
-```
-
-- 每隻寵物一輪 2–4 次 LLM 呼叫，`--max-calls`（預設 10）是上限，避免用完免費額度（2026-12-23 實測：免費版每個模型一天 20 次，失敗的重試看起來也會算）
-- 設定的模型忙碌（503）時可用 `--model` 換一個；`--all-chunks` 不檢索、給全部測試段落，用來單獨看生成的品質
-- 輸出在 `eval_runs/<時間>/`（不進 git）：`report.md` 給人看，`runs.json` 有完整 prompt 與原始輸出
-- 自動檢查只挑出要看一眼的地方，建議好不好仍由人判斷
-- 甲的知識庫還沒交之前用的是測試段落，只能評估「有沒有照段落寫、語氣、格式、就醫提醒」，不能評估中獸醫內容對不對
+| 想做什麼 | 看哪一份 |
+| --- | --- |
+| 單獨測試某個模組，或找出結果不好的原因 | [模組測試教學](doc/module-testing.md) |
+| 驗收就醫提示 | [就醫提示驗收步驟](doc/acceptance.md) |
+| 改 Python 的建議流程 | [Python 開發說明](doc/development.md) |
+| 看問卷答案怎麼對應，或查就醫規則 | [資料對照](doc/intake-mapping.md) |
+| 改知識庫 | [知識庫說明](data/kb/README.md) |
+| 改網頁、照片或問卷 | [Node 文件導航](docs/README.md) |
+| 查兩個程式的資料契約 | [契約說明](contracts/README.md) |
+| 用 AI Agent 開發 | [Agent 工作指引](AGENTS.md) |
