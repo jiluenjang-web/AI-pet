@@ -10,18 +10,26 @@ import copy
 from typing import Any
 
 from petrag.contracts import RetrievedChunk
+from petrag.food_allergens import MASK, find_foods
 from petrag.product_filter import (Product, product_allergy_problems,
                                    uncertain_allergen_note)
 from petrag.profile import PetProfile
 
 DISCLAIMER = "本結果僅供參考，不取代獸醫診斷。如有疑慮或症狀持續，請帶寵物就醫。"
 NO_ALLERGY_DATA_NOTE = "這次沒有過敏資料，推薦的商品沒有排除任何過敏原。如果寵物對食物過敏，購買前請先核對成分。"
+ALLERGY_NOTE = "飼主填寫對{allergies}過敏，請不要餵食這些或同類的食材。"
 MAX_PRODUCTS = 3
 CONFIDENCE = ("高", "中", "低")
 
 
 def _allergies(profile: PetProfile) -> list[str]:
     return profile.get("owner_report", {}).get("allergies", [])
+
+
+def _allergy_words(advice: dict[str, Any], allergies: list[str]) -> list[str]:
+    """這條飲食建議寫到的過敏食材，包括沒刪掉的遮蔽記號。"""
+    text = f"{advice.get('advice', '')}\n{advice.get('reason', '')}"
+    return find_foods(text, allergies) + ([MASK] if MASK in text else [])
 
 
 def validate(result: Any, chunks: list[RetrievedChunk], products: list[Product],
@@ -65,6 +73,10 @@ def validate(result: Any, chunks: list[RetrievedChunk], products: list[Product],
             errors.append(f"證型「{name}」不在證型清單中，每一項只能照抄清單裡的一個證型")
     for i, a in enumerate(result["diet_advice"], 1):
         check_sources(a, f"第 {i} 條飲食建議")
+        words = _allergy_words(a, _allergies(profile)) if isinstance(a, dict) else []
+        if words:
+            errors.append(f"第 {i} 條飲食建議提到過敏食材（{'、'.join(words)}）：改用同一段落的其他食材，"
+                          "沒有就刪掉這一條。連「避開」也不要寫，系統會另外提醒飼主")
 
     # 3. 商品在候選內、不重複、最多 3 個、不含過敏原
     recs = result["products"]
@@ -107,7 +119,8 @@ def sanitize(result: Any, chunks: list[RetrievedChunk], products: list[Product],
                 if p.get("confidence") in CONFIDENCE
                 and (not patterns or p.get("name") in patterns)]
     summary = hs.get("summary") if isinstance(hs.get("summary"), str) else ""
-    advice = clean_sources(r.get("diet_advice"))
+    advice = [a for a in clean_sources(r.get("diet_advice"))
+              if not _allergy_words(a, _allergies(profile))]
 
     recs, seen = [], set()
     for it in r.get("products") if isinstance(r.get("products"), list) else []:
@@ -127,7 +140,7 @@ def sanitize(result: Any, chunks: list[RetrievedChunk], products: list[Product],
 def finalize(result: dict[str, Any], products: list[Product],
              profile: PetProfile | None = None) -> dict[str, Any]:
     """加上免責聲明、補上商品名稱；成分不明確的商品一律在 caution 加上確認提醒；
-    沒問到過敏原（不是「沒有過敏」）時在 warnings 說明。
+    有過敏原時在 warnings 提醒不要餵食；沒問到過敏原（不是「沒有過敏」）時也在 warnings 說明。
 
     提醒由程式加，不靠 LLM 記得寫。
     """
@@ -145,7 +158,11 @@ def finalize(result: dict[str, Any], products: list[Product],
             rec["url"] = p["url"]
         recs.append(rec)
     out["products"] = recs
+    warnings = list(result.get("warnings", []))
+    if named := [a.strip() for a in allergies if a.strip()]:
+        warnings.append(ALLERGY_NOTE.format(allergies="、".join(named)))
     if recs and profile and "allergies" not in profile.get("owner_report", {}):
-        out["warnings"] = [*result.get("warnings", []), NO_ALLERGY_DATA_NOTE]
+        warnings.append(NO_ALLERGY_DATA_NOTE)
+    out["warnings"] = warnings
     out["disclaimer"] = DISCLAIMER
     return out

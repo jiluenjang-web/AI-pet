@@ -52,7 +52,7 @@ def test_check_result_flags_problems(cat_profile):
         warnings=[])
     notes = "\n".join(ev.check_result(r, cat_profile, PATTERNS))
     for expected in ("不在清單中：自創證型", "沒寫進結果的證型：脾虛濕盛", "沒有引用 B",
-                     "過敏原（家禽）", "簡體字：虚", "確診", "warnings 是空的"):
+                     "簡體字：虚", "確診", "warnings 是空的"):
         assert expected in notes
 
 

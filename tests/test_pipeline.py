@@ -129,6 +129,29 @@ def test_drops_chunks_for_other_species(cat_profile, builder):
     assert [s["chunk_id"] for s in pipe.run(cat_profile)["sources"]] == ["A-cat-001", "B-any-001"]
 
 
+def test_allergen_foods_hidden_from_llm_and_dropped_from_advice(cat_profile, builder):
+    """對雞肉過敏：LLM 看不到段落裡的雞肉；自己寫出來的話重試一次，還有就刪掉。"""
+    class Diet:
+        def retrieve(self, queries, top_n=8):
+            return [{"chunk_id": "B-x-001", "kb": "B", "source": "s", "section": "x", "lang": "zh-TW",
+                     "text": "溫性食物能幫助脾：雞肉、羊肉。", "score": 0.9}]
+    seen = []
+
+    def respond(system, messages):
+        if "查詢規劃" in system:
+            return copy.deepcopy(PLAN)
+        seen.append(messages)
+        return {"health_status": {"summary": "s", "patterns": []}, "products": [], "warnings": [],
+                "diet_advice": [{"advice": a, "reason": "r", "sources": ["B-x-001"]} for a in ("羊肉", "雞肉")]}
+
+    assert cat_profile["owner_report"]["allergies"] == ["雞肉"]
+    out = Pipeline(FakeLLM(respond), Diet(), load_products(SAMPLE_PRODUCTS), builder=builder).run(cat_profile)
+    assert "溫性食物能幫助脾：（過敏原，已隱藏）、羊肉。" in seen[0][0]["content"]
+    assert len(seen) == 2 and "提到過敏食材（雞肉）" in seen[1][-1]["content"]
+    assert [a["advice"] for a in out["diet_advice"]] == ["羊肉"]
+    assert "請不要餵食" in out["warnings"][-1]
+
+
 def test_red_flag_skips_llm(cat_profile, builder):
     cat_profile["owner_report"]["notes"] = "今天開始呼吸困難"
     llm = smart_llm()

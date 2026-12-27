@@ -28,7 +28,7 @@ import demo_backend as backend  # noqa: E402
 from petrag import vocab  # noqa: E402
 from petrag.llm import LLMError  # noqa: E402
 from petrag.pipeline import Pipeline  # noqa: E402
-from petrag.product_filter import allergen_groups, load_products  # noqa: E402
+from petrag.product_filter import load_products  # noqa: E402
 from petrag.prompts import PromptBuilder  # noqa: E402
 from petrag.retrieval.fake import load_chunks  # noqa: E402
 from petrag.sources import FileSource, load_profile  # noqa: E402
@@ -101,13 +101,6 @@ def check_result(result: dict[str, Any], profile: dict[str, Any],
     for i, a in enumerate(result["diet_advice"], 1):
         if not any(kb.get(s) == "B" for s in a["sources"]):
             notes.append(f"第 {i} 條飲食建議沒有引用 B（飲食）段落")
-
-    groups = {g for t in profile["owner_report"].get("allergies", []) for g in allergen_groups(t)}
-    for i, a in enumerate(result["diet_advice"], 1):
-        hits = groups & allergen_groups(a["advice"])
-        if hits:
-            notes.append(f"第 {i} 條飲食建議提到飼主的過敏原（{'、'.join(sorted(hits))}），"
-                         "確認是叫飼主避開還是推薦")
 
     text = json.dumps({k: result[k] for k in ("health_status", "diet_advice", "warnings")}
                       | {"products": [{k: p.get(k) for k in ("reason", "caution")}
