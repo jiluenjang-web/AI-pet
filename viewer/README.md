@@ -15,4 +15,6 @@ streamlit run viewer/app.py
 - 有 `GEMINI_API_KEY`（放 `.env`）就呼叫 Gemini；沒有就自動用「離線示範模式」，結果是規則產生的，只用來看畫面
 - 檢索：用甲的 `petrag.retrieval`，由 `config.yaml` 的 `retrieval.impl` 決定
   - `fake`（預設）：離線字面比對 `fixtures/chunks.jsonl`，不用金鑰
-  - `chroma`：向量檢索。要先執行 `python -m petrag.indexing.build_index` 建索引（需要 `GEMINI_API_KEY`，免費版約 5 分鐘），輸出在 `chroma/`，不進 git
+  - `chroma`：向量檢索。要先建索引（需要 `GEMINI_API_KEY`，免費版約 5 分鐘），輸出在 `chroma/`，不進 git
+    - PowerShell：`$env:PYTHONPATH="src"; python -m petrag.indexing.build_index`
+    - Git Bash：`PYTHONPATH=src python -m petrag.indexing.build_index`

@@ -114,6 +114,21 @@ def test_guard_sanitizes_when_retry_also_fails(cat_profile, builder):
     assert out["debug"]["guard_errors"]
 
 
+def test_drops_chunks_for_other_species(cat_profile, builder):
+    """只適用狗的段落不能拿來回答貓；沒標 species 的當作都適用。"""
+    def chunk(cid, score, **extra):
+        return {"chunk_id": cid, "kb": cid[0], "source": "s", "section": "x", "lang": "zh-TW",
+                "text": "t", "score": score, **extra}
+
+    class Mixed:
+        def retrieve(self, queries, top_n=8):
+            return [chunk("A-dog-001", 0.9, species=["dog"]), chunk("A-cat-001", 0.8, species=["cat"]),
+                    chunk("B-any-001", 0.7), chunk("B-both-001", 0.6, species=["dog", "cat"])][:top_n]
+
+    pipe = Pipeline(smart_llm(), Mixed(), load_products(SAMPLE_PRODUCTS), builder=builder, top_n=2)
+    assert [s["chunk_id"] for s in pipe.run(cat_profile)["sources"]] == ["A-cat-001", "B-any-001"]
+
+
 def test_red_flag_skips_llm(cat_profile, builder):
     cat_profile["owner_report"]["notes"] = "今天開始呼吸困難"
     llm = smart_llm()

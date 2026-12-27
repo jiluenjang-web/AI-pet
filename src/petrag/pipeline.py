@@ -14,7 +14,7 @@ import logging
 from typing import Any
 
 from petrag import output_guard
-from petrag.contracts import RetrievalError, Retriever
+from petrag.contracts import RetrievalError, RetrievalQuery, RetrievedChunk, Retriever
 from petrag.generator import Generator
 from petrag.llm.base import LLMClient, LLMError
 from petrag.planner import Planner, PlanError
@@ -22,6 +22,7 @@ from petrag.product_filter import Product, ProductFilter
 from petrag.profile import PetProfile
 from petrag.prompts import PromptBuilder
 from petrag.red_flags import red_flags, referral_result
+from petrag.retrieval.merge import merge_results
 
 log = logging.getLogger(__name__)
 
@@ -45,13 +46,24 @@ class Pipeline:
         self.product_limit = product_limit
         self.guard_retries = guard_retries
 
+    def _retrieve(self, profile: PetProfile,
+                  queries: list[RetrievalQuery]) -> list[RetrievedChunk]:
+        """多拿一些段落，去掉只適用另一個物種的，再取前 top_n 段。
+
+        retrieve() 的約定沒有物種參數，所以在這裡過濾；沒標 species 當作貓狗都適用。
+        """
+        species = profile["pet"]["species"]
+        found = self.retriever.retrieve(queries, top_n=self.top_n * 3)
+        fits = [(c, c["score"]) for c in found if species in (c.get("species") or [species])]
+        return merge_results(queries, fits, self.top_n)
+
     def run(self, profile: PetProfile) -> dict[str, Any]:
         reasons = red_flags(profile)
         if reasons:
             return referral_result(reasons)
         try:
             plan = self.planner.plan(profile)                                      # ① ②
-            chunks = self.retriever.retrieve(plan["queries"], top_n=self.top_n)    # ③
+            chunks = self._retrieve(profile, plan["queries"])                      # ③
             products = self.product_filter.filter(profile, plan["needs"],
                                                   limit=self.product_limit)        # ④
             result = self.generator.generate(profile, chunks, products)            # ⑤ ⑥
