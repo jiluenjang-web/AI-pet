@@ -1,0 +1,51 @@
+flowchart TB
+  subgraph NODE["Node 服務 8766（夥伴）：網頁、照片、問卷、資料庫"]
+    PH[/"飼主上傳照片<br/>舌頭、眼睛"/] --> N1["N1 照片檢查<br/>validatePhoto"]
+    N1 -->|"通過檢查的照片"| N2["N2 照片判讀<br/>analyzeImage"]
+    QA[/"飼主填問卷<br/>50 題，16 題必答"/] --> N3["N3 問卷與追問<br/>acceptAnswers<br/>pendingQuestions"]
+    N2 -->|"看到的徵狀，例如舌淡白"| N3
+    N2 -->|"判讀結果"| N4["N4 資料包<br/>packageOf"]
+    N3 -->|"一般回答＋追問回答"| N4
+    N4 -->|"session_package"| N5["N5 送出請求<br/>SQLite 存一份固定的資料包"]
+  end
+
+  subgraph PY["Python 服務 8767（我們）：每次送出跑一次"]
+    KB[/"知識庫 A、B<br/>376 段"/] -->|"建索引"| VS[("向量庫 Chroma")]
+    PC[/"商品資料 C<br/>71 項"/]
+    P1["P1 問卷轉寵物資料<br/>from_session_package"] -->|"PetProfile"| P2{{"P2 就醫攔截<br/>red_flags"}}
+    P2 -->|"沒有緊急狀況"| P3["P3 第一次 prompt<br/>PromptBuilder（plan）"]
+    P3 -->|"system＋messages"| P4["P4 查詢規劃<br/>LLM 第 1 次"]
+    P4 -->|"問句 queries<br/>A、B 分開"| P5["P5 檢索<br/>找段落、去重<br/>去掉別的物種"]
+    P4 -->|"需求標籤 needs"| P6["P6 商品篩選<br/>先硬篩<br/>再依標籤排序"]
+    P5 -->|"最多 8 段<br/>過敏食材先遮住"| P7["P7 第二次 prompt<br/>PromptBuilder（generate）"]
+    P6 -->|"候選商品最多 8 個"| P7
+    P7 -->|"system＋messages"| P8["P8 寫報告<br/>LLM 第 2 次"]
+    P8 -->|"報告 JSON"| P9{{"P9 輸出檢查<br/>validate"}}
+    P9 -.->|"不通過：附錯誤重寫 1 次<br/>還是不行就刪掉錯的部分"| P7
+    P9 -->|"通過，補上提醒和連結"| P10["P10 轉成純文字<br/>report_text"]
+    P2 -->|"有緊急狀況：只回就醫建議<br/>不呼叫 LLM"| P10
+  end
+
+  N5 ==>|"只送請求 ID<br/>Python 再用 ID 取 session_package"| P1
+  P10 ==>|"狀態＋純文字報告"| WEB["回到 Node 8766<br/>存進 SQLite，網頁顯示報告"]
+  P1 -.->|"物種、年齡、體重、過敏原"| P6
+  KB -->|"離線：比對字面"| P5
+  VS -->|"向量：比對意思"| P5
+  PC --> P6
+
+  classDef plain fill:#ffffff,stroke:#334155;
+  classDef store fill:#dbeafe,stroke:#2563eb,stroke-width:2px;
+  classDef llm fill:#fef3c7,stroke:#d97706,stroke-width:2px;
+  classDef prompt fill:#ede9fe,stroke:#7c3aed,stroke-width:2px;
+  classDef data fill:#f3f4f6,stroke:#6b7280,stroke-dasharray:4 3;
+  classDef check fill:#fee2e2,stroke:#dc2626;
+  classDef out fill:#dcfce7,stroke:#16a34a,stroke-width:2px;
+  class VS,N5,WEB store;
+  class N2,P4,P8 llm;
+  class P3,P7 prompt;
+  class PH,QA,KB,PC data;
+  class P2,P9 check;
+  class P10 out;
+  class N1,N3,N4,P1,P5,P6 plain;
+  style NODE fill:#f8fafc,stroke:#94a3b8
+  style PY fill:#f0fdf9,stroke:#94a3b8
