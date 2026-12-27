@@ -1,6 +1,5 @@
 // Stable values are separate from the wording shown to owners.
 const single = (id, label, choices, hint) => ({id,label,type:"single_choice",choices,hint});
-// alert.all is shown as soon as any listed state is chosen, before the rest is answered.
 const multi = (...args) => ({...single(...args),type:"multiple_choice"});
 const note = (id,label) => ({id,label,type:"text"});
 const change = (id,label) => single(id,label,{same:"和平常一樣",more:"增加",less:"減少",variable:"忽多忽少"});
@@ -9,20 +8,6 @@ const count = (id,label,unit,max,hint) => ({id,label,type:"number",unit,max,hint
 const yesNo = {yes:"有",no:"沒有"};
 export const groups = [
   ["基本資料", [
-    {...multi("emergency","牠現在有沒有以下緊急狀況？（可複選）",{
-      gdv:"一直乾嘔但吐不出東西，或肚子突然鼓脹變硬",
-      heatstroke:"在高溫環境後狂喘、流濃稠口水、走路不穩，或體溫超過 40°C",
-      blue_tongue:"舌頭突然變藍紫色",
-      toxic:"最近吃到或舔到有毒的東西，例如巧克力、葡萄、洋蔥、百合、木糖醇、人用藥、老鼠藥、清潔劑",
-      foreign_body:"最近吞下不能吃的東西，例如骨頭、線、襪子、玩具碎片、塑膠袋",
-      trauma:"被車撞、從高處摔下或受到重擊",
-      chemical:"清潔劑、農藥等化學品沾到眼睛或皮膚",
-      lameness:"腳不敢著地、拖行，或走路痛到叫",
-      none:"以上都沒有"}),
-      alert:{
-        all:"這些狀況可能有生命危險。請立刻帶牠去看獸醫，不用先填完問卷。",
-        toxic:"請帶著包裝，並告訴獸醫吃了什麼、吃多少、何時吃的。",
-        foreign_body:"請告訴獸醫吞了什麼、多大、何時吞的。看到線頭露出來，不要自己拉。"}},
     single("species","物種（必答）",{dog:"狗",cat:"貓"}),
     {id:"age",label:"目前年齡（必答，可估計）",type:"age"},
     note("pet_name","寵物稱呼"),
@@ -64,12 +49,14 @@ export const groups = [
     count("vomiting_days","過去 7 天內，有幾天出現嘔吐？","天",7,"請填天數，不是次數。沒有嘔吐請填 0。"),
     count("vomiting_24h","最近 24 小時內吐了幾次？","次",99,"最近 24 小時沒有吐請填 0。")
   ]],
-  ["活動、睡眠與日常行為", [
+  ["活動、行為與身體狀況", [
     single("activity_baseline","平常每天主動散步、玩耍或奔跑多久？",{short:"少於 15 分鐘",medium:"15～29 分鐘",long:"30～59 分鐘",extended:"至少 60 分鐘"}),
     change("energy","近期精神與互動意願"),
     change("activity","近期活動量"),
     change("sleep","近期睡眠總時間"),
-    multi("behavior","近期與平常相比，有哪些行為變化？",{night:"夜間醒來或叫喚",hide:"較常躲藏",restless:"較難安定",groom:"理毛習慣改變",stiff:"起身較慢或僵硬",jump:"較少跳上跳下",tire:"容易停下休息",none:"沒有以上變化"}),
+    multi("behavior","近期與平常相比，有哪些行為變化？",{night:"夜間醒來或叫喚",hide:"較常躲藏",restless:"較難安定",groom:"理毛習慣改變",stiff:"起身較慢或僵硬",jump:"較少跳上跳下",tire:"容易停下休息",irritable:"易怒或有攻擊性",fearful:"變得膽小、怕聲音",limp:"走路一跛一跛",none:"沒有以上變化"}),
+    multi("skin_coat","近期皮膚與毛髮有哪些狀況？",{itchy:"很癢",red:"發紅或流膿",greasy:"毛油膩或有異味",flaky:"毛乾、有細屑",shedding:"掉毛變多",none:"都沒有"},"換毛期的正常掉毛不用選。"),
+    multi("ear_airway","近期耳朵、口鼻與呼吸有哪些狀況？",{ear_discharge:"耳朵分泌物多或有臭味",ear_dry:"耳朵乾、發紅或脫屑",bad_breath:"口臭",sneeze:"流鼻涕或常打噴嚏",dry_cough:"乾咳",wet_cough:"有痰的濕咳",none:"都沒有"}),
     note("patterns","若有變化，常出現在何時？可記錄早晚、氣溫、潮濕或活動前後的差異")
   ]],
   ["既往病史與照護", [

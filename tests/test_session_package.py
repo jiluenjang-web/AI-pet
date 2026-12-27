@@ -100,9 +100,9 @@ def test_red_flag_questions_go_to_intake():
 
 
 def eye_images(**findings):
-    """範例裡左眼可判讀、右眼要重拍；只改左眼的觀察。"""
+    """範例裡左眼可判讀、右眼要重拍；只改左眼的觀察。範例的左眼有發紅，先拿掉。"""
     images = copy.deepcopy(EXAMPLE["image_results"])
-    images[0]["images"][0]["observations"].update(findings)
+    images[0]["images"][0]["observations"].update({"redness": "not_observed"} | findings)
     return images
 
 
@@ -149,7 +149,8 @@ def test_bad_package_is_rejected(change, message):
 
 def test_labels_do_not_trigger_keyword_red_flags():
     """問卷選項的中文不能剛好撞到紅旗關鍵字，否則一般回答也會變成叫飼主就醫。"""
-    pages = [answer(q, list(labels)) for q, (_, labels) in sp.CHOICES.items() if q not in KNOWN_CODES]
+    pages = [answer(q, list(labels)) for q, (_, labels) in sp.CHOICES.items()
+             if q not in KNOWN_CODES and q != "eye_discomfort"]      # 照片看到瞇眼才會問，回答瞇眼本來就要就醫
     every = {k: {"finding": "observed", "regions": []} for k in sp.TONGUE_FEATURES if k not in TONGUE_COLORS}
     images = copy.deepcopy(EXAMPLE["image_results"])
     images[1]["images"][0]["observations"] = every
@@ -170,7 +171,7 @@ def test_data_notes_tell_what_is_missing():
     assert "年齡" not in notes and "體重" not in notes
 
 
-# ---------- 49 題問卷 ----------
+# ---------- 50 題問卷 ----------
 
 def test_intake_answers_map_to_profile(caplog):
     p = from_session_package(intake(
@@ -216,17 +217,27 @@ def test_refusing_food_and_hours_reach_the_red_flags():
     assert red_flags(from_session_package(intake(age="3y0m:exact", hours_since_meal=9, appetite="refuse"))) == []
 
 
+def test_wellness_answers_reach_the_ai_and_the_reminder(builder):
+    chosen = {q: [c for c in intake_v1.FIELDS[q][2] if c != "none"] for q in ("skin_coat", "ear_airway", "behavior")}
+    p = from_session_package(intake(images=eye_images(), **chosen))
+    assert red_flags(p) == []
+    assert visit_soon(p) == ["皮膚紅腫、搔癢或有皮屑", "脫毛", "耳朵不適，可能是外耳炎", "口臭、牙結石或口腔發炎",
+                             "打噴嚏或鼻子有分泌物", "走路跛行"]
+    prompt = json.dumps(builder.build("plan", profile=p).messages, ensure_ascii=False)
+    for word in ("毛油膩或有異味", "有痰的濕咳", "變得膽小、怕聲音"):
+        assert word in prompt
+
+
 def test_unsure_answers_become_reminders_not_flags():
-    p = from_session_package(package([answer(q, None, "unknown") for q in ("appetite", "emergency", "sleep")],
-                                     version=intake_v1.VERSION))
+    p = from_session_package(package([answer(q, None, "unknown") for q in ("appetite", "sleep")],
+                                     images=eye_images(), version=intake_v1.VERSION))
     assert red_flags(p) == visit_soon(p) == []
-    first, second = reminders(p)
-    assert "緊急狀況" in first and "單獨餵食" in second
-    assert reminders(from_session_package(intake(appetite="less", emergency=["none"]))) == []
+    assert len(reminders(p)) == 1 and "單獨餵食" in reminders(p)[0]
+    assert reminders(from_session_package(intake(appetite="less"))) == []
 
 
 def tongue_images(**findings):
-    images = copy.deepcopy(EXAMPLE["image_results"])
+    images = eye_images()
     for feature, finding in findings.items():
         images[1]["images"][0]["observations"][feature] = {"finding": finding, "regions": []}
     return images
@@ -247,12 +258,16 @@ def test_tongue_color_uses_photo_and_followup_together():
     assert red_flags(from_session_package(intake(images=unclear))) == []
 
 
-def test_bloody_discharge_in_either_eye_is_a_flag():
+def test_eye_discharge_and_redness_are_visit_soon():
     answers = [answer("eye_discharge_type", "watery"), answer("eye_discharge_type", "bloody")]
     images = eye_images(discharge="observed")
-    assert red_flags(from_session_package(intake(images=images, followup=answers))) == ["眼睛分泌物帶血"]
+    p = from_session_package(intake(images=images, followup=answers))
+    assert red_flags(p) == [] and visit_soon(p) == ["眼睛分泌物帶血"]
     p = from_session_package(intake(images=images, followup=answers[:1]))
     assert red_flags(p) == [] and visit_soon(p) == ["眼睛有分泌物"]
+    for sign in ("redness", "eyelid_swelling"):
+        p = from_session_package(intake(images=eye_images(**{sign: "observed"})))
+        assert red_flags(p) == [] and visit_soon(p) == ["眼睛發紅或腫脹"]
 
 
 def test_count_must_be_a_number():
@@ -370,7 +385,7 @@ def test_codes_match_partner_source():
             assert set(codes) == set(sp.AGE_GROUPS)
     assert set(sp.CHOICES) <= seen, "我們有、但夥伴已經拿掉的題目"
 
-    # 49 題問卷
+    # 50 題問卷
     assert intake_v1.VERSION == theirs["intakeVersion"]
     questions = {q["question_id"]: q for q in theirs["intake"]}
     retired = {q["question_id"]: q for q in theirs["retired"]}

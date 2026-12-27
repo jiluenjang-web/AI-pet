@@ -6,13 +6,19 @@
 
 見[規劃、來源與驗收案例](../docs/VISION-INTAKE-HANDOFF.md)。已確認沿用共用服務與資料庫，採用 46 題、16 題必須回應及分階段填寫。新介面已接入 general-intake-v1，保留舊客戶端與已建立的 v0.1 檢查。自動儲存、逐題修改時間、離線續填、智慧帶入和歷史快照見[驗收紀錄](../docs/INTAKE-REVIEW.md)。
 
-## 2026-12-27：緊急狀況題、舌頭追問與兩級就醫提示
+## 2026-12-27：問卷只問療養需要的資訊，兩級就醫提示
 
-依獸醫系意見，使用者 Alan 同意：問卷第一題新增可複選、必答的 `emergency`；舌頭照片偏藍紫或偏淡白時追問 `tongue_color_change`、`tongue_color_signs`，並修正追問規則的特徵名稱；就醫提示分成「立刻就醫」與「近期看診」。問卷共 49 題、17 題必答；Schema 與版本名稱不變。規則表見 [intake-mapping](../doc/intake-mapping.md)。待確認：水樣便、撞擊、化學品、眼睛分泌物帶血的分級先照我們的建議，等獸醫系回覆。
+使用者 Alan 決定：問卷以中獸醫療養建議為主，不為了篩急症另外開題；答案、飼主文字或照片剛好看得出來時才提示就醫。先前加的 `emergency` 題當天拿掉，改看飼主文字。
+
+- 為療養分析新增選填的 `skin_coat`、`ear_airway`，`behavior` 加 `irritable`、`fearful`、`limp`。問卷共 50 題、16 題必答；Schema 與版本名稱不變。
+- 舌頭照片偏藍紫或偏淡白時追問 `tongue_color_change`、`tongue_color_signs`，並修正追問規則的特徵名稱。
+- 就醫提示分成「立刻就醫」（只提示就醫）與「近期看診」（照常給建議，報告最後提醒）。
+
+規則與每一項的依據見 [intake-mapping](../doc/intake-mapping.md)。待獸醫系確認：水樣便、碰撞、化學品、眼睛紅腫、眼睛分泌物帶血的分級。
 
 ## 2026-12-27：嘔吐改填數字，拒食分兩步問
 
-獸醫系看過就醫標準後，使用者 Alan 同意在整合分支修改問卷：`vomiting` 換成 `vomiting_days`（0～7 天，必答），新增 `vomiting_24h`（有嘔吐才問）；`appetite` 加選項 `refuse`（給牠食物也完全不吃），選了才問 `hours_since_meal`。數字題皆預設留空並保留不確定。當時共 48 題，必答 16 題；Schema 與版本名稱不變，舊答案仍可讀。欄位與就醫標準見 [intake-mapping](../doc/intake-mapping.md)。門檻先取獸醫系表格較嚴的一端，由 Alan 同意；拒食從何時算起與時數，待獸醫系回覆後調整 `LIMITS`。
+獸醫系看過就醫標準後，使用者 Alan 同意在整合分支修改問卷：`vomiting` 換成 `vomiting_days`（0～7 天，必答），新增 `vomiting_24h`（有嘔吐才問）；`appetite` 加選項 `refuse`（給牠食物也完全不吃），選了才問 `hours_since_meal`。數字題皆預設留空並保留不確定。當時共 48 題，必答 16 題；Schema 與版本名稱不變，舊答案仍可讀。欄位與就醫標準見 [intake-mapping](../doc/intake-mapping.md)。門檻先取獸醫系表格較嚴的一端，由 Alan 同意；拒食從上次有吃東西算起，獸醫系同日確認；時數維持不變，要調整時改 `LIMITS`。
 
 ## 2026-12-25：Python 端讀取 general-intake-v1 並回傳文字報告
 

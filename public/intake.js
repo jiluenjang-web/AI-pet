@@ -262,19 +262,10 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     if (f.hint) box.append(el('small', f.hint));
     const controls = el('div', undefined, 'controls');
     const summary = el('small', format(q, a), 'recorded');
-    const alert = el('p', undefined, 'notice error');
-    alert.setAttribute('role', 'alert');
-    const showAlert = (chosen) => {
-      const states = f.alert && Array.isArray(chosen) ? chosen.filter((x) => x !== 'none') : [];
-      alert.hidden = !states.length;
-      alert.textContent = states.length ? [f.alert.all, ...states.map((x) => f.alert[x] ?? '')].join('') : '';
-    };
-    showAlert(a?.value);
     const save = (value, invalid = false) => {
       const empty = value === null || value === '' || (Array.isArray(value) && !value.length);
       enqueue(q, empty ? 'cleared' : 'answered', empty ? null : value, invalid);
       box.querySelector('.previous')?.remove();
-      showAlert(value);
       summary.textContent = invalid ? '請填完整並確認範圍' : empty ? '尚未填寫' : '已填寫';
       for (const child of get().layout.filter((x) => x.parent === f.id)) {
         const field = get().general_questions.questions.find((x) => x.question_id === child.id);
@@ -371,7 +362,6 @@ export function intakeUI({ get, api, apply, notice, photos }) {
       } else controls.append(n);
     }
     box.append(controls);
-    if (f.alert) box.append(alert);
     const actions = el('div', undefined, 'intake-actions');
     const choose = (state) => {
       enqueue(q, state, null);

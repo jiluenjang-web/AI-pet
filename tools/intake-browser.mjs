@@ -40,11 +40,6 @@ try {
   assert.equal(await page.locator('#field-age input').first().inputValue(), '3');
   await page.locator('#field-age input').nth(1).fill('5');
   await page.selectOption('#field-age select', 'estimated');
-  // The emergency question comes first and warns before anything else is answered.
-  await click('#field-emergency input[value=toxic]');
-  assert.match(await page.textContent('#field-emergency [role=alert]'), /立刻.*包裝/);
-  await click('#field-emergency input[value=none]');
-  assert.equal(await page.isVisible('#field-emergency [role=alert]'), false);
   await page.fill('#field-pet_name textarea', '小黑');
   await click('#field-neutered input');
   await saved();

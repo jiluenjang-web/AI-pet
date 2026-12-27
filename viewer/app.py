@@ -91,8 +91,6 @@ def show_result(result: dict[str, Any], parts: dict[str, str] | None = None) -> 
     else:
         for note in result.get("reminders", []):
             st.error(f"**請先再確認**　{note}")
-        if result.get("vet_visit"):
-            st.warning(f"**建議近期安排看診**　{VISIT_SOON}\n\n" + "\n".join(f"- {r}" for r in result["vet_visit"]))
         hs = result["health_status"]
         st.subheader("健康狀態")
         st.info(hs["summary"])
@@ -125,6 +123,8 @@ def show_result(result: dict[str, Any], parts: dict[str, str] | None = None) -> 
             st.subheader("注意事項")
             for w in result["warnings"]:
                 st.write(f"- {w}")
+        if result.get("vet_visit"):
+            st.warning(f"**建議近期安排看診**　{VISIT_SOON}\n\n" + "\n".join(f"- {r}" for r in result["vet_visit"]))
 
         with st.expander("參考段落出處"):
             for s in result.get("sources", []):

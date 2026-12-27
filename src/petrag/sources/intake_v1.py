@@ -1,4 +1,4 @@
-"""夥伴 49 題問卷（general-intake-v1）→ PetProfile 的中文對照。
+"""夥伴 50 題問卷（general-intake-v1）→ PetProfile 的中文對照。
 
 題目與選項代碼對應 integration/intake/questions.mjs。
 tests/test_session_package.py 會直接讀那個檔案比對，對方改題目時測試會失敗。
@@ -54,14 +54,6 @@ FIELDS: dict[str, tuple[str, str, dict[str, str] | None]] = {
     "vaccination": ("history", "接種過疫苗", _YES_NO),
     "vaccine_notes": ("history", "疫苗說明", TEXT),
     # 其餘放 notes
-    "emergency": ("notes", "現在的緊急狀況", {
-        "gdv": "一直乾嘔但吐不出東西，或肚子突然鼓脹變硬",
-        "heatstroke": "在高溫環境後狂喘、流濃稠口水、走路不穩，或體溫超過 40°C",
-        "blue_tongue": "舌頭突然變藍紫色",
-        "toxic": "最近吃到或舔到有毒的東西，例如巧克力、葡萄、洋蔥、百合、木糖醇、人用藥、老鼠藥、清潔劑",
-        "foreign_body": "最近吞下不能吃的東西，例如骨頭、線、襪子、玩具碎片、塑膠袋",
-        "trauma": "被車撞、從高處摔下或受到重擊", "chemical": "清潔劑、農藥等化學品沾到眼睛或皮膚",
-        "lameness": "腳不敢著地、拖行，或走路痛到叫", "none": "以上都沒有"}),
     "concern": ("notes", "這次最想記錄", TEXT),
     "purpose": ("notes", "拍照原因", {"routine": "日常紀錄", "change": "注意到變化", "review": "持續追蹤",
                                   "other": "其他"}),
@@ -81,7 +73,13 @@ FIELDS: dict[str, tuple[str, str, dict[str, str] | None]] = {
     "sleep": ("notes", "睡眠總時間", _CHANGE),
     "behavior": ("notes", "行為變化", {"night": "夜間醒來或叫喚", "hide": "較常躲藏", "restless": "較難安定",
                                    "groom": "理毛習慣改變", "stiff": "起身較慢或僵硬", "jump": "較少跳上跳下",
-                                   "tire": "容易停下休息", "none": "沒有以上變化"}),
+                                   "tire": "容易停下休息", "irritable": "易怒或有攻擊性", "fearful": "變得膽小、怕聲音",
+                                   "limp": "走路一跛一跛", "none": "沒有以上變化"}),
+    "skin_coat": ("notes", "皮膚與毛髮", {"itchy": "很癢", "red": "發紅或流膿", "greasy": "毛油膩或有異味",
+                                     "flaky": "毛乾、有細屑", "shedding": "掉毛變多", "none": "都沒有"}),
+    "ear_airway": ("notes", "耳朵、口鼻與呼吸", {
+        "ear_discharge": "耳朵分泌物多或有臭味", "ear_dry": "耳朵乾、發紅或脫屑", "bad_breath": "口臭",
+        "sneeze": "流鼻涕或常打噴嚏", "dry_cough": "乾咳", "wet_cough": "有痰的濕咳", "none": "都沒有"}),
     "patterns": ("notes", "變化出現的時機", TEXT),
     "temperature_preference": ("notes", "常休息的地方", {"cool": "陰涼處或涼地板", "warm": "陽光下或溫暖處",
                                                    "neutral": "無明顯偏好", "season": "依季節而變",

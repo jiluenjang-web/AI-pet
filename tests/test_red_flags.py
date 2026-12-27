@@ -143,16 +143,10 @@ def test_referral_sample_reads_intake_through_adapter():
     assert any("貓砂盆" in r for r in reasons)
 
 
-# ---------- 緊急狀況題與對應的文字 ----------
-
-def test_every_emergency_option_is_a_flag():
-    for code in KNOWN_CODES["emergency"] - {"none"}:
-        assert len(red_flags(coded(emergency=[code]))) == 1, code
-    assert red_flags(coded(emergency=["none"])) == []
-
+# ---------- 飼主文字提到的急症 ----------
 
 def test_swallowed_things_have_their_own_advice():
-    toxic, foreign = referral_result(red_flags(coded(emergency=["toxic", "foreign_body"])))["warnings"]
+    toxic, foreign = referral_result(red_flags(p("吃了巧克力，還吞了襪子")))["warnings"]
     assert "包裝" in toxic and "線頭" in foreign and set(ADVICE) == {TOXIC, FOREIGN_BODY}
 
 
@@ -165,7 +159,14 @@ def test_swallowed_things_have_their_own_advice():
     ("早上被車撞到", TRAUMA), ("從陽台摔下來", TRAUMA),
     ("清潔劑噴到眼睛", CHEMICAL), ("皮膚沾到漂白水", CHEMICAL),
     ("後腳不敢著地", LAMENESS), ("走路痛到叫", LAMENESS), ("拖著後腿走", LAMENESS),
-    ("沒有精神、乾嘔", GDV), ("好像誤食了什麼", "可能誤食不該吃的東西")])
+    ("沒有精神、乾嘔", GDV), ("有點乾嘔，吐不出東西", GDV), ("肚子有點變硬", GDV),
+    ("大熱天散步回來走不穩", HEATSTROKE), ("悶在車上之後一直喘", HEATSTROKE), ("在太陽下玩，現在搖搖晃晃", HEATSTROKE),
+    ("昨天吃巧克力", TOXIC), ("洋蔥被牠吃掉了", TOXIC), ("把老鼠藥吃下去", TOXIC), ("好像中毒了", TOXIC),
+    ("把襪子吞下去了", FOREIGN_BODY), ("玩具被牠吞掉一塊", FOREIGN_BODY),
+    ("被門撞到", TRAUMA), ("撞到頭", TRAUMA), ("從沙發上摔下來", TRAUMA), ("昨天發生碰撞", TRAUMA),
+    ("接觸到農藥", CHEMICAL), ("後腳一直懸空", LAMENESS), ("前腳不著地", LAMENESS),
+    ("半年前被車撞，後腳現在不敢著地", LAMENESS), ("三個月前開始乾嘔", GDV), ("沒有睡好、乾嘔", GDV), ("想吐又吐不出來", GDV),
+    ("天氣熱，散步後喘得很厲害", HEATSTROKE), ("踩到漂白水", CHEMICAL), ("吃了不知名的菇，會不會中毒", TOXIC), ("好像誤食了什麼", "可能誤食不該吃的東西")])
 def test_urgent_text(text, reason):
     assert red_flags(p(text)) == [reason]
 
@@ -173,22 +174,57 @@ def test_urgent_text(text, reason):
 @pytest.mark.parametrize("text", [
     "平常吃的零食裡沒有巧克力", "沒有吃到巧克力", "吃了葡萄糖胺", "吃了線蟲藥", "吃了布丁口味的零食",
     "沒有乾嘔", "肚子沒有脹", "肚子有點脹氣", "舌頭沒有發紫", "舌體偏藍紫", "舌色偏紫暗", "體溫 38.5",
-    "家裡用漂白水拖地", "吃了潔牙骨", "喜歡玩具，吃了飯就玩", "眼睛有血絲", "眼睛沒有流血"])
+    "家裡用漂白水拖地", "吃了潔牙骨", "喜歡玩具，吃了飯就玩", "眼睛有血絲", "眼睛沒有流血",
+    "沒有誤食", "沒有誤食、碰撞或接觸化學品", "沒有被車撞、摔下來、中暑", "差點被車撞", "不讓牠吃巧克力", "牠不能吃洋蔥",
+    "避免接觸清潔劑", "兩年前誤食巧克力", "小時候被車撞過", "偶爾乾嘔", "乾嘔後吐出毛球", "肚子有點脹", "玩到狂喘",
+    "喜歡曬太陽", "怕熱，運動後會喘", "吃飽後肚子脹脹的", "聽說狗吃洋蔥會中毒", "坐車會流口水", "體重從5公斤跌到4公斤"])
 def test_ordinary_text_is_not_urgent(text):
     assert red_flags(p(text)) == []
+
+
+# ---------- 眼睛 ----------
+
+@pytest.mark.parametrize("text", ["左眼一直瞇著", "瞇著一隻眼", "眼睛睜不開", "眼睛有點混濁", "右眼霧霧的", "有分泌物，一直瞇眼",
+                                  "眼睛流血"])
+def test_urgent_eye_text(text):
+    assert len(red_flags(p(text))) == 1 and "眼睛" in red_flags(p(text))[0]
+
+
+@pytest.mark.parametrize("text", [
+    "眼睛沒有混濁", "沒有瞇眼", "摸頭時會瞇眼", "瞇眼很享受", "曬太陽時瞇著眼", "尿液混濁", "眼睛分泌物混濁", "眼藥水有點混濁"])
+def test_ordinary_eye_text_is_not_urgent(text):
+    assert red_flags(p(text)) == []
+
+
+def test_eye_text_ignores_photo_wording_and_does_not_repeat_the_photo():
+    profile = p()
+    profile["observations"] = {"eyes": "左眼：發紅；看不清楚：混濁、瞇眼"}
+    assert red_flags(profile) == visit_soon(profile) == []
+    profile = p("眼睛一直瞇著，紅紅的")
+    profile["photo_signs"] = ["squinting", "redness"]
+    assert len(red_flags(profile)) == len(visit_soon(profile)) == 1
 
 
 # ---------- 近期看診 ----------
 
 @pytest.mark.parametrize("text,word", [
     ("皮膚紅紅的一直抓癢", "皮膚"), ("背上局部脫毛", "脫毛"), ("一直甩頭，耳朵很臭", "耳朵"), ("有口臭", "口臭"),
-    ("偶爾打噴嚏", "噴嚏"), ("後腳有點跛", "跛行"), ("偶爾軟便", "軟便"), ("眼屎變多", "眼睛")])
+    ("偶爾打噴嚏", "噴嚏"), ("後腳有點跛", "跛行"), ("偶爾軟便", "軟便"), ("眼屎變多", "眼睛"),
+    ("眼睛紅紅的", "發紅"), ("眼皮腫起來", "腫脹"), ("眼屎帶血", "帶血"), ("眼睛分泌物有血", "帶血")])
 def test_visit_soon_text(text, word):
     assert red_flags(p(text)) == []
     assert len(visit_soon(p(text))) == 1 and word in visit_soon(p(text))[0]
 
 
-@pytest.mark.parametrize("text", ["沒有口臭", "沒有脫毛、口臭或打噴嚏", "換毛期掉毛", "皮膚沒有紅腫"])
+def test_wellness_questions_only_suggest_a_visit():
+    for question, soon in [("skin_coat", {"itchy", "red", "flaky", "shedding"}), ("behavior", {"limp"}),
+                           ("ear_airway", {"ear_discharge", "ear_dry", "bad_breath", "sneeze"})]:
+        for code in KNOWN_CODES[question]:
+            profile = coded(**{question: [code]})
+            assert red_flags(profile) == [] and len(visit_soon(profile)) == (code in soon), code
+
+
+@pytest.mark.parametrize("text", ["沒有口臭", "沒有脫毛、口臭或打噴嚏", "換毛期掉毛", "皮膚沒有紅腫", "眼睛沒有紅腫", "眼下的毛紅紅的"])
 def test_nothing_to_visit_for(text):
     assert visit_soon(p(text)) == []
 

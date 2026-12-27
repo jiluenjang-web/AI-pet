@@ -206,8 +206,8 @@ def test_real_products_dog(builder):
 def test_visit_soon_keeps_the_advice_and_is_reported(cat_profile, builder):
     profile = copy.deepcopy(cat_profile)
     profile["owner_report"]["notes"] = "有口臭"
-    profile["unsure"] = ["emergency"]
+    profile["unsure"] = ["appetite"]
     pipe = Pipeline(smart_llm(), StubRetriever(), load_products(SAMPLE_PRODUCTS), builder=builder)
     out = pipe.run(profile)
     assert out["status"] == "ok" and out["products"] and out["diet_advice"]
-    assert any("口臭" in r for r in out["vet_visit"]) and "緊急狀況" in out["reminders"][0]
+    assert any("口臭" in r for r in out["vet_visit"]) and "單獨餵食" in out["reminders"][0]

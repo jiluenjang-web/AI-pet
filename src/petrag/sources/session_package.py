@@ -1,7 +1,7 @@
 """夥伴的 session_package → PetProfile。
 
 資料格式以 contracts/schemas/session-package.schema.json 為準；
-一般問卷有兩版：49 題的 general-intake-v1（對照在 intake_v1.py），和舊的 11 題 general-v0.1；
+一般問卷有兩版：50 題的 general-intake-v1（對照在 intake_v1.py），和舊的 11 題 general-v0.1；
 舊版和照片追問的對照在下面的 CHOICES，對應 src/questionnaire/templates.mjs。
 照片特徵對應 src/vision/{eye,tongue}.mjs。
 資料包只帶代碼、不帶題目文字，所以我們要放一份中文對照。

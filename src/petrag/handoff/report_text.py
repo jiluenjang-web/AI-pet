@@ -38,10 +38,8 @@ def report_text(report: dict[str, Any]) -> str:
         for p in health["patterns"]:
             why = f"，依據：{'、'.join(p['evidence'])}" if p.get("evidence") else ""
             patterns.append(f"・{p['name']}（可能性：{p['confidence']}{why}）")
-        visit = [f"・{r}" for r in result.get("vet_visit", [])]
         parts = [
             *_section("請先再確認", [f"・{r}" for r in result.get("reminders", [])]),
-            *_section("建議近期安排看診", [VISIT_SOON, *visit] if visit else []),
             *_section("健康狀態", [health["summary"], *patterns]),
             *_section("飲食建議", [f"・{a['advice']}\n　原因：{a['reason']}" for a in result["diet_advice"]]
                       or ["這次沒有可引用的飲食建議。"]),
@@ -49,7 +47,9 @@ def report_text(report: dict[str, Any]) -> str:
             *_section("注意事項", warnings),
         ]
     parts += _section("這份報告的限制", [f"・{n}" for n in report["data_notes"]])
-    text, end = "\n\n".join(parts), f"\n\n{result['disclaimer']}"
-    if len(text) + len(end) > MAX_CHARS:           # 免責聲明一定要留著
+    visit = [f"・{r}" for r in result.get("vet_visit", [])]
+    last = [*_section("建議近期安排看診", [VISIT_SOON, *visit] if visit else []), result["disclaimer"]]
+    text, end = "\n\n".join(parts), "\n\n" + "\n\n".join(last)
+    if len(text) + len(end) > MAX_CHARS:           # 看診提醒和免責聲明一定要留著
         text = text[:MAX_CHARS - len(end) - len(_CUT)] + _CUT
     return text + end

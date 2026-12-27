@@ -1,11 +1,11 @@
 # 夥伴資料 → PetProfile 對照
 
-2026-12-27，對照本分支的 `general-intake-v1`（49 題）和 `followup-v0.1`（照片追問）。
+2026-12-27，對照本分支的 `general-intake-v1`（50 題）和 `followup-v0.1`（照片追問）。
 程式在 `src/petrag/sources/session_package.py` 與 `intake_v1.py`。
-問卷原本是夥伴 `integration/vision-questionnaire-intake`（0dddcd8）的 46 題，我們在 2026-12-27 改了嘔吐和食慾的問法、加上緊急狀況題和舌頭追問，見「嘔吐與拒食」「緊急狀況與舌頭追問」。
+問卷原本是夥伴 `integration/vision-questionnaire-intake`（0dddcd8）的 46 題，我們在 2026-12-27 改了嘔吐和食慾的問法、加上皮膚、耳朵口鼻兩題和舌頭追問，見「嘔吐與拒食」「皮膚、耳朵口鼻與行為」「舌頭追問」。
 舊版 11 題（`general-v0.1`）仍然讀得懂，已建立的舊紀錄可以照樣送。
 
-## 49 題放到哪裡
+## 50 題放到哪裡
 
 | PetProfile 欄位 | 夥伴的題目 | 說明 |
 | --- | --- | --- |
@@ -19,9 +19,9 @@
 | `owner_report.allergies` | `reactions`、`reaction_notes` | ⚠️ 見下方「過敏原」 |
 | `owner_report.history`（新增） | 病史、用藥、不良反應、疫苗 | 過去的事；就醫紅旗的關鍵字不看這一欄 |
 | `owner_report.notes` | 其餘題目和照片追問 | 一題一行 |
-| `intake`（就醫提示） | `emergency`、`energy`、`stool`、`urination`、`vomiting_days`、`vomiting_24h`、`appetite`、`hours_since_meal` | 原始答案，直接判斷；舊紀錄的 `vomiting` 也讀。照片追問的 `eye_discharge_type`、`tongue_color_change`、`tongue_color_signs` 也放這裡 |
-| `photo_signs`（就醫提示） | 眼睛的瞇眼、混濁、外傷出血、分泌物；舌頭的偏藍紫、偏淡白 | 特徵代碼 |
-| `unsure` | `emergency`、`appetite` 選了不確定 | 報告最上面提醒再確認 |
+| `intake`（就醫提示） | `energy`、`stool`、`urination`、`vomiting_days`、`vomiting_24h`、`appetite`、`hours_since_meal`、`skin_coat`、`ear_airway`、`behavior` | 原始答案，直接判斷；舊紀錄的 `vomiting` 也讀。照片追問的 `eye_discharge_type`、`tongue_color_change`、`tongue_color_signs` 也放這裡 |
+| `photo_signs`（就醫提示） | 眼睛的瞇眼、混濁、外傷出血、分泌物、發紅、眼皮腫脹；舌頭的偏藍紫、偏淡白 | 特徵代碼 |
+| `unsure` | `appetite` 選了不確定 | 報告最上面提醒再確認 |
 | `observations.tongue`、`observations.eyes` | 舌頭 19 項、眼睛 8 項特徵 | 代碼轉成中文 |
 | 不使用 | `pet_name` | 和建議無關，也不送給 LLM |
 
@@ -53,30 +53,26 @@
 拒食的判斷：
 
 - 選了 `refuse` 才看時數。只是還沒到用餐時間，隔再久也不算。
-- 從「上次有吃東西」算起，睡覺的時間也算。算法和時數還在請獸醫系確認。
+- 從「上次有吃東西」算起，睡覺的時間也算。獸醫系 2026-12-27 確認：從上次有吃東西開始算；給食物不吃是發現症狀的時間點，不等於空腹時間。
 - 選了 `refuse`，但時數是不確定、跳過或沒填：從嚴，直接提示就醫。
 - `appetite` 選不確定：不攔，報告最上面提醒先隔開單獨餵食、觀察。
 - 飼主自己寫「兩天不吃了」「昨晚到現在都沒吃」等一天左右以上的說法，也會提示就醫（`FASTING_TEXT`，不分年齡）；「整天沒吃零食」「兩天沒吃藥」不算。
 
-## 緊急狀況與舌頭追問（2026-12-27）
+## 皮膚、耳朵口鼻與行為（2026-12-27）
 
-**`emergency`**：問卷第一題，可複選，必答。選了任一種狀況，頁面立刻提醒就醫，報告也只提示就醫。
+為了療養分析加的選填題，答案放進 `owner_report.notes` 給 AI 推測證型和搜尋。不確定用既有的「不確定」按鈕。
 
-| 選項代碼 | 狀況 |
+| `question_id` | 選項代碼 |
 | --- | --- |
-| `gdv` | 一直乾嘔但吐不出東西，或肚子突然鼓脹變硬 |
-| `heatstroke` | 在高溫環境後狂喘、流濃稠口水、走路不穩，或體溫超過 40°C |
-| `blue_tongue` | 舌頭突然變藍紫色 |
-| `toxic` | 吃到或舔到有毒的東西 |
-| `foreign_body` | 吞下不能吃的東西 |
-| `trauma` | 被車撞、從高處摔下或受到重擊 |
-| `chemical` | 化學品沾到眼睛或皮膚 |
-| `lameness` | 腳不敢著地、拖行，或走路痛到叫 |
-| `none` | 以上都沒有，不可和其他選項並選 |
+| `skin_coat`（可複選） | `itchy` 很癢、`red` 發紅或流膿、`greasy` 毛油膩或有異味、`flaky` 毛乾有細屑、`shedding` 掉毛變多、`none` |
+| `ear_airway`（可複選） | `ear_discharge` 耳朵分泌物多或有臭味、`ear_dry` 耳朵乾、發紅或脫屑、`bad_breath` 口臭、`sneeze` 流鼻涕或常打噴嚏、`dry_cough` 乾咳、`wet_cough` 有痰的濕咳、`none` |
+| `behavior` 新增選項 | `irritable` 易怒或有攻擊性、`fearful` 變得膽小、怕聲音、`limp` 走路一跛一跛 |
 
-不確定用既有的「不確定」按鈕（`answer_state: "unknown"`），不攔，報告最上面請飼主再確認。
+這一頁的標題從「活動、睡眠與日常行為」改成「活動、行為與身體狀況」。
 
-**舌頭追問**：照片的 `blue_purple_tongue` 或 `pale_tongue` 是 `observed` 時，問 `tongue_color_change`（`usual`／`sudden`／`pink`）和 `tongue_color_signs`（可複選 `breathing`／`weak`／`none`）。兩種顏色都看到時只問一次，照偏紫判斷。原本的 `tongue_pallor_onset` 因為名稱對不上，從來沒有出現過，由這兩題取代；`tongue_redness_onset` 改成由 `red_tongue` 觸發。
+## 舌頭追問（2026-12-27）
+
+照片的 `blue_purple_tongue` 或 `pale_tongue` 是 `observed` 時，問 `tongue_color_change`（`usual`／`sudden`／`pink`）和 `tongue_color_signs`（可複選 `breathing`／`weak`／`none`）。兩種顏色都看到時只問一次，照偏紫判斷。原本的 `tongue_pallor_onset` 因為名稱對不上，從來沒有出現過，由這兩題取代；`tongue_redness_onset` 改成由 `red_tongue` 觸發。
 
 | 飼主回答 | 偏紫 | 蒼白 |
 | --- | --- | --- |
@@ -91,18 +87,42 @@
 
 ## 兩級就醫提示
 
+問卷只問療養建議需要的資訊，不為了篩急症另外開題（Alan，2026-12-27）。答案、飼主文字或照片剛好看得出來時才提示，飼主沒提到的就抓不到。
+
 - **立刻就醫**（`red_flags()`）：`status` 是 `referral`，不給飲食建議和商品。
-- **近期看診**（`visit_soon()`）：照常給建議和商品，結果多一個 `vet_visit` 清單，報告最上面提醒安排看診。
+- **近期看診**（`visit_soon()`）：照常給建議和商品，結果多一個 `vet_visit` 清單，報告最後提醒安排看診。
 
-| 近期看診的狀況 | 從哪裡知道 |
-| --- | --- |
-| 軟便 | 問卷 `stool` 選 `soft`，或飼主文字 |
-| 水樣便 | 問卷 `stool` 選 `liquid`，或飼主文字；未滿 1 歲、同時嘔吐或 `energy` 選 `less` 時是立刻就醫 |
-| 眼睛有分泌物 | 眼睛照片 `discharge`，或飼主文字；追問 `eye_discharge_type` 回答 `bloody` 時是立刻就醫 |
-| 舌頭偏紫或蒼白 | 見上表 |
-| 皮膚紅腫搔癢、脫毛、耳朵不適、口臭牙結石、打噴嚏或鼻涕、輕度跛行 | **問卷沒有題目問**，只有飼主自己寫到才抓得到（口臭在舌頭有潰瘍時會追問） |
+| 立刻就醫 | 從哪裡知道 | 分級依據 |
+| --- | --- | --- |
+| 糞便帶血或黑色、排尿費力、只有幾滴、尿液粉紅或紅色 | 問卷 `stool`、`urination`；血便、尿不出來等也看文字 | 獸醫系 |
+| 貓反覆進出貓砂盆但尿量少 | 飼主文字 | 獸醫系 |
+| 嘔吐、拒食達到標準 | 問卷，標準見「嘔吐與拒食」；也看文字 | 獸醫系，範圍取較嚴的一端 |
+| 吐血、呼吸困難、抽搐、昏迷癱軟 | 飼主文字 | 獸醫系 |
+| 吃到有毒的東西、吞下異物 | 飼主文字 | 獸醫系；有毒食物和異物的例子多半是我們補的 |
+| 胃扭轉：乾嘔吐不出東西，或肚子鼓脹變硬 | 飼主文字描述的症狀 | 獸醫系 |
+| 中暑：高溫後狂喘、走不穩，或體溫 40°C 以上 | 飼主文字描述的症狀 | 獸醫系 |
+| 腳不敢著地、拖行、痛到叫 | 飼主文字 | 獸醫系 |
+| 舌頭突然變藍紫，或偏紫、蒼白且有其他症狀 | 舌頭照片加追問；也看文字 | 獸醫系，各種組合的分級是我們的判斷 |
+| 眼睛瞇眼、混濁、外傷或出血 | 眼睛照片或飼主文字 | 照片是獸醫系看過的；文字比照照片是我們的判斷 |
+| 碰撞、從高處摔下、接觸化學品 | 飼主文字 | 我們的判斷 |
+| 水樣便，而且未滿 1 歲、同時嘔吐或精神變差 | 問卷，水樣便也看文字 | 我們的判斷 |
 
-飼主文字的規則在 `red_flags.py` 的 `URGENT_TEXT` 和 `SOON_TEXT`，不看病史欄位。
+| 近期看診 | 從哪裡知道 | 分級依據 |
+| --- | --- | --- |
+| 軟便 | 問卷 `stool` 或飼主文字 | 獸醫系 |
+| 皮膚紅腫、搔癢、皮屑 | 問卷 `skin_coat` 的 `itchy`、`red`、`flaky`，或飼主文字 | 獸醫系 |
+| 脫毛 | 問卷 `skin_coat` 的 `shedding`，或飼主文字 | 獸醫系寫的是局部脫毛；「掉毛變多」也算是我們的判斷 |
+| 耳朵不適、口臭、打噴嚏或鼻涕 | 問卷 `ear_airway`，或飼主文字 | 獸醫系 |
+| 輕度跛行 | 問卷 `behavior` 的 `limp`，或飼主文字 | 獸醫系 |
+| 眼睛有分泌物 | 眼睛照片或飼主文字 | 獸醫系 |
+| 眼睛發紅或腫脹 | 眼睛照片或飼主文字 | 我們的判斷，待問獸醫系 |
+| 眼睛分泌物帶血 | 照片追問或飼主文字 | 我們的判斷，待問獸醫系 |
+| 水樣便，沒有上面的加重狀況 | 問卷 `stool` 或飼主文字 | 我們的判斷，待問獸醫系 |
+| 舌頭偏紫或蒼白的部分組合 | 見「舌頭追問」 | 我們的判斷 |
+
+毛油膩和咳嗽沒有明寫在獸醫系的清單上，只給療養分析用。
+
+飼主文字不看病史欄位。「沒有乾嘔」「差點被車撞」「不讓牠吃巧克力」「兩年前誤食」不算；「有點脹」「吃飽脹脹的」「偶爾乾嘔」「玩到狂喘」「摸頭時瞇眼」也不攔。文字規則在 `red_flags.py` 的 `URGENT_TEXT`、`EYE_TEXT`、`SOON_TEXT`。
 
 ## 過敏原
 
