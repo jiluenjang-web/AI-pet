@@ -170,7 +170,7 @@ def test_data_notes_tell_what_is_missing():
     assert "年齡" not in notes and "體重" not in notes
 
 
-# ---------- 47 題問卷 ----------
+# ---------- 48 題問卷 ----------
 
 def test_intake_answers_map_to_profile(caplog):
     p = from_session_package(intake(
@@ -188,7 +188,7 @@ def test_intake_answers_map_to_profile(caplog):
         "current_food": "乾糧、罐頭或濕糧；主食內容與份量：雞肉乾糧 每餐 30 公克",
         "history": "確診疾病、重大外傷或手術：有\n病史說明：慢性腎病\n目前或過去 30 天用過：營養補充品",
         "notes": "性別：公\n過去 7 天嘔吐：1 天\n最近 24 小時嘔吐：1 次"}
-    assert p["intake"] == {"stool": ["soft", "mucus"], "vomiting_days": 1, "vomiting_24h": 1}
+    assert p["intake"] == {"appetite": "less", "stool": ["soft", "mucus"], "vomiting_days": 1, "vomiting_24h": 1}
     assert red_flags(p) == [] and "咪咪" not in json.dumps(p, ensure_ascii=False)
     assert caplog.text == ""
 
@@ -207,6 +207,20 @@ def test_old_vomiting_range_is_still_read():
     assert red_flags(p) == ["過去 7 天有 2 天以上嘔吐"]
     p = from_session_package(intake(vomiting="many", vomiting_days=1))      # 補答新題後只看新的
     assert p["owner_report"]["notes"] == "過去 7 天嘔吐：1 天" and red_flags(p) == []
+
+
+def test_refusing_food_and_hours_reach_the_red_flags():
+    p = from_session_package(intake(age="0y6m:exact", hours_since_meal=9, appetite="refuse", food_intake="less"))
+    assert p["owner_report"]["appetite"] == "給牠食物也完全不吃；上次看到牠吃東西：9 小時前；實際吃下的食量：減少"
+    assert red_flags(p) == ["給食物也完全不吃，距離上次進食已經 8 小時以上"]
+    assert red_flags(from_session_package(intake(age="3y0m:exact", hours_since_meal=9, appetite="refuse"))) == []
+
+
+def test_unsure_whether_it_ate_is_a_note_not_a_flag():
+    p = package([answer("appetite", None, "unknown")], version=intake_v1.VERSION)
+    assert red_flags(from_session_package(p)) == []
+    assert any("單獨餵食" in n for n in notes_of(p))
+    assert not any("單獨餵食" in n for n in notes_of(intake(appetite="less")))
 
 
 def test_count_must_be_a_number():
@@ -327,7 +341,7 @@ def test_codes_match_partner_source():
             assert set(codes) == set(sp.AGE_GROUPS)
     assert set(sp.CHOICES) <= seen, "我們有、但夥伴已經拿掉的題目"
 
-    # 47 題問卷
+    # 48 題問卷
     assert intake_v1.VERSION == theirs["intakeVersion"]
     questions = {q["question_id"]: q for q in theirs["intake"]}
     retired = {q["question_id"]: q for q in theirs["retired"]}

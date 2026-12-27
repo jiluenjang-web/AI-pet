@@ -124,6 +124,18 @@ try {
     ['history', 'medications'],
   ]) {
     for (const q of group) await click('#field-' + q + ' .intake-actions button');
+    if (group[0] === 'diet') {
+      // The hours follow-up belongs to refusing food only, and leaves with it.
+      const hours = '#field-hours_since_meal';
+      assert.equal(await page.isVisible(hours), false);
+      await click('#field-appetite input[value=refuse]');
+      await click(hours + ' [aria-label="增加"]');
+      await saved();
+      assert.equal(await page.inputValue(hours + ' input'), '0');
+      await click('#field-appetite input[value=less]');
+      assert.equal(await page.isVisible(hours), false);
+      await saved();
+    }
     if (group[0] === 'stool') {
       // Steppers start empty; the first press gives 0 and the 24-hour question follows from day 1.
       const value = () => page.inputValue('#field-vomiting_days input');

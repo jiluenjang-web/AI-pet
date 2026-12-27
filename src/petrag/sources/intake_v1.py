@@ -1,4 +1,4 @@
-"""夥伴 47 題問卷（general-intake-v1）→ PetProfile 的中文對照。
+"""夥伴 48 題問卷（general-intake-v1）→ PetProfile 的中文對照。
 
 題目與選項代碼對應 integration/intake/questions.mjs。
 tests/test_session_package.py 會直接讀那個檔案比對，對方改題目時測試會失敗。
@@ -15,14 +15,15 @@ TEXT = None      # 自由填寫的題目，沒有選項代碼
 NUMBER = None    # 填數字的題目，單位在 UNITS
 
 # 填數字的題目 → 單位
-UNITS = {"vomiting_days": "天", "vomiting_24h": "次"}
+UNITS = {"vomiting_days": "天", "vomiting_24h": "次", "hours_since_meal": "小時前"}
 # 夥伴已經拿掉、但舊紀錄裡還有的題目 → 取代它的題目。兩個都有答案時只看新的
 RETIRED = {"vomiting": "vomiting_days"}
 
 # question_id → (owner_report 的欄位, 標題, {選項代碼: 中文}、TEXT 或 NUMBER)
 # 同一欄位的題目依這裡的順序排列；標題是空字串的是該欄位的主要答案。
 FIELDS: dict[str, tuple[str, str, dict[str, str] | None]] = {
-    "appetite": ("appetite", "", _CHANGE),
+    "appetite": ("appetite", "", _CHANGE | {"refuse": "給牠食物也完全不吃"}),
+    "hours_since_meal": ("appetite", "上次看到牠吃東西", NUMBER),
     "food_intake": ("appetite", "實際吃下的食量", _CHANGE),
     "stool": ("stool", "", {"formed": "成形", "hard": "乾硬", "soft": "偏軟", "liquid": "水樣", "mucus": "有黏液",
                             "blood": "可見血色", "black": "黑色", "none": "未看到糞便"}),

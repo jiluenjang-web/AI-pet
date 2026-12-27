@@ -18,7 +18,10 @@ const depends = {
   reaction_notes: 'reactions',
   vaccine_notes: 'vaccination',
   vomiting_24h: 'vomiting_days',
+  hours_since_meal: 'appetite',
 };
+// Shown only for this parent answer, instead of the usual yes / any / more than zero.
+const dependsOn = { hours_since_meal: 'refuse' };
 const fields = groups.flatMap(([title, items], page) =>
   items.map((q) => ({
     ...q,
@@ -26,15 +29,17 @@ const fields = groups.flatMap(([title, items], page) =>
     page,
     required: required.includes(q.id),
     parent: depends[q.id],
+    parent_value: dependsOn[q.id],
     prefill: auto.has(q.id) ? 'auto' : confirm.has(q.id) ? 'confirm' : 'none',
   })),
 );
-export const intakeLayout = fields.map(({ id, title, page, required, parent, prefill, hint }) => ({
+export const intakeLayout = fields.map(({ id, title, page, required, parent, parent_value, prefill, hint }) => ({
   id,
   title,
   page,
   required,
   parent,
+  parent_value,
   prefill,
   hint,
 }));
@@ -64,11 +69,12 @@ export function intakeQuestions(s) {
 export function visible(field, answers) {
   if (!field.parent) return true;
   const parent = answers.find((a) => a.question_id === field.parent);
+  if (parent?.answer_state !== 'answered') return false;
+  if (field.parent_value) return parent.value === field.parent_value;
   return (
-    parent?.answer_state === 'answered' &&
-    (parent.value === 'yes' ||
-      parent.value > 0 ||
-      (Array.isArray(parent.value) && !parent.value.includes('none')))
+    parent.value === 'yes' ||
+    parent.value > 0 ||
+    (Array.isArray(parent.value) && !parent.value.includes('none'))
   );
 }
 export function missing(s) {

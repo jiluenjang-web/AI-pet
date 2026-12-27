@@ -228,11 +228,11 @@ export function intakeUI({ get, api, apply, notice, photos }) {
       const value = fields.find((x) => x.id === f.parent).a?.value;
       const box = document.getElementById('field-' + f.id);
       if (box)
-        box.hidden = !(
-          value === 'yes' ||
-          value > 0 ||
-          (Array.isArray(value) && !value.includes('none') && value.length)
-        );
+        box.hidden = !(f.parent_value
+          ? value === f.parent_value
+          : value === 'yes' ||
+            value > 0 ||
+            (Array.isArray(value) && !value.includes('none') && value.length));
     }
   }
   function card(q, f, a) {
@@ -252,6 +252,7 @@ export function intakeUI({ get, api, apply, notice, photos }) {
       );
       box.append(hint);
     }
+    if (f.hint) box.append(el('small', f.hint));
     const controls = el('div', undefined, 'controls');
     const summary = el('small', format(q, a), 'recorded');
     const save = (value, invalid = false) => {
@@ -351,7 +352,6 @@ export function intakeUI({ get, api, apply, notice, photos }) {
           return b;
         };
         controls.append(move('−', '減少', -1), n, move('＋', '增加', 1), el('span', q.unit));
-        if (f.hint) box.append(el('small', f.hint));
       } else controls.append(n);
     }
     box.append(controls);

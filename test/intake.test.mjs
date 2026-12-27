@@ -30,13 +30,13 @@ async function fixture(t) {
   return { db, view, session, edit, save };
 }
 const answer = (s, id) => s.general_response.answers.find((a) => a.question_id === id);
-test('47 fields, six pages, prefill rules, distinct drafts and required responses', async (t) => {
+test('48 fields, six pages, prefill rules, distinct drafts and required responses', async (t) => {
   const { view, edit, save, session } = await fixture(t);
-  assert.equal(view.layout.length, 47);
-  assert.equal(new Set(view.layout.map((f) => f.id)).size, 47);
+  assert.equal(view.layout.length, 48);
+  assert.equal(new Set(view.layout.map((f) => f.id)).size, 48);
   assert.deepEqual(
     ['auto', 'confirm', 'none'].map((k) => view.layout.filter((f) => f.prefill === k).length),
-    [4, 20, 23],
+    [4, 20, 24],
   );
   assert.equal(new Set(view.layout.map((f) => f.page)).size, 6);
   assert.equal(required.length, 16);
@@ -77,6 +77,7 @@ test('day and time counts are bounded whole numbers and never default to zero', 
   for (const [id, max, unit] of [
     ['vomiting_days', 7, '天'],
     ['vomiting_24h', 99, '次'],
+    ['hours_since_meal', 168, '小時前'],
   ]) {
     const q = view.general_questions.questions.find((q) => q.question_id === id);
     assert.equal(q.unit, unit);
@@ -93,6 +94,17 @@ test('day and time counts are bounded whole numbers and never default to zero', 
   s = await save(edit('vomiting_days', null, 300), edit('vomiting_24h', 3, 300));
   assert.equal(answer(s, 'vomiting_24h'), undefined);
   assert.equal(answer(s, 'vomiting_days').answer_state, 'unknown');
+});
+test('hours since the last meal are kept only while the pet refuses food', async (t) => {
+  const { edit, save } = await fixture(t);
+  let s = await save(edit('appetite', 'refuse'), edit('hours_since_meal', 9));
+  assert.equal(answer(s, 'hours_since_meal').value, 9);
+  s = await save(edit('appetite', 'less', 200));
+  assert.equal(answer(s, 'hours_since_meal'), undefined);
+  s = await save(edit('appetite', null, 300), edit('hours_since_meal', 9, 300));
+  assert.equal(answer(s, 'hours_since_meal'), undefined);
+  s = await save(edit('appetite', 'refuse', 400), edit('hours_since_meal', null, 400));
+  assert.equal(answer(s, 'hours_since_meal').answer_state, 'unknown');
 });
 test('a draft holding the old vomiting range stays readable and is asked the new question', async (t) => {
   const { db, session, edit, save } = await fixture(t);

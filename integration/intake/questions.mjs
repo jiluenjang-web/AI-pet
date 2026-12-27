@@ -1,5 +1,5 @@
 // Stable values are separate from the wording shown to owners.
-const single = (id, label, choices) => ({id,label,type:"single_choice",choices});
+const single = (id, label, choices, hint) => ({id,label,type:"single_choice",choices,hint});
 const multi = (...args) => ({...single(...args),type:"multiple_choice"});
 const note = (id,label) => ({id,label,type:"text"});
 const change = (id,label) => single(id,label,{same:"和平常一樣",more:"增加",less:"減少",variable:"忽多忽少"});
@@ -32,7 +32,9 @@ export const groups = [
     note("ration","主食名稱、主要食材、每餐份量與單位、每天餐數、已吃多久"),
     note("extras","平常的零食、潔牙骨、人食或包藥食物，請寫種類、份量及頻率"),
     single("feeding","平常如何餵食？",{meals:"定時分餐",free:"自由取食",mixed:"兩者都有",other:"其他"}),
-    change("appetite","近期食慾"),
+    single("appetite","近期食慾",{same:"和平常一樣",more:"增加",less:"減少",variable:"忽多忽少",refuse:"給牠食物也完全不吃"},
+      "還沒到用餐時間不算不吃。不確定牠有沒有吃到，請選「不確定」。"),
+    count("hours_since_meal","你上次親眼看到牠吃東西，大約是幾小時前？","小時前",168,"睡覺的時間也算進去。記不清楚請選「不確定」，超過 7 天請填 168。"),
     change("food_intake","近期實際吃下的食量"),
     change("water_intake","近期主動喝水的量"),
     single("water_source","如何觀察飲水量？",{measured:"單獨量過",estimated:"單獨飲水，目測估計",shared:"多隻共用或有其他水源",unseen:"未觀察"}),

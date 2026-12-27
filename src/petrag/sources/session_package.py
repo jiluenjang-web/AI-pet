@@ -1,7 +1,7 @@
 """夥伴的 session_package → PetProfile。
 
 資料格式以 contracts/schemas/session-package.schema.json 為準；
-一般問卷有兩版：47 題的 general-intake-v1（對照在 intake_v1.py），和舊的 11 題 general-v0.1；
+一般問卷有兩版：48 題的 general-intake-v1（對照在 intake_v1.py），和舊的 11 題 general-v0.1；
 舊版和照片追問的對照在下面的 CHOICES，對應 src/questionnaire/templates.mjs。
 照片特徵對應 src/vision/{eye,tongue}.mjs。
 資料包只帶代碼、不帶題目文字，所以我們要放一份中文對照。
@@ -103,6 +103,13 @@ def _answers(package: dict[str, Any], intake: bool) -> list[tuple[str, Any]]:
             if (r.get("questionnaire_version") == intake_v1.VERSION) == intake
             for a in r.get("answers", [])
             if a.get("answer_state") == "answered" and a.get("value") not in (None, UNKNOWN)]
+
+
+def _unsure(package: dict[str, Any], question: str) -> bool:
+    """飼主在 general-intake-v1 這一題明確選了「不確定」。"""
+    return any(a.get("question_id") == question and a.get("answer_state") == "unknown"
+               for r in package["questionnaire_responses"]
+               if r.get("questionnaire_version") == intake_v1.VERSION for a in r.get("answers", []))
 
 
 def _codes(value: Any) -> list[str]:
@@ -283,6 +290,8 @@ def data_notes(package: dict[str, Any], profile: PetProfile) -> list[str]:
         notes.append("年齡是飼主估計的。")
     if "weight_kg" not in pet:
         notes.append("沒有體重資料。")
+    if _unsure(package, "appetite"):
+        notes.append("飼主不確定牠有沒有吃東西。請先隔開單獨餵食並觀察，如果給了食物也不吃，請盡快就醫。")
     allergies = profile["owner_report"].get("allergies")
     if allergies:
         notes.append(f"過敏原是從飼主寫的不良反應說明找出來的：{'、'.join(allergies)}，推薦商品時會排除，請再自行核對。")

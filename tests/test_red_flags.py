@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from petrag.red_flags import red_flags, referral_result
+from petrag.red_flags import FASTING, REFUSING_UNKNOWN_HOURS, red_flags, referral_result
 
 
 def p(notes="", **extra):
@@ -17,7 +17,7 @@ def test_no_flags_for_normal_case(cat_profile):
 def test_flags_found_in_any_field():
     assert "糞便帶血或呈黑色" in red_flags(p(stool="有血便"))
     assert any("無法排尿" in r for r in red_flags(p("公貓一直蹲砂盆但尿不出來")))
-    assert "拒食超過 24 小時" in red_flags(p("已經兩天沒吃東西"))
+    assert FASTING in red_flags(p("已經兩天沒吃東西"))
     assert len(red_flags(p("呼吸困難而且抽搐"))) == 2
 
 
@@ -63,16 +63,40 @@ def test_codes_without_flags(intake):
 @pytest.mark.parametrize("question,age,limit", [
     ("vomiting_days", 0.5, 2), ("vomiting_days", 3, 2), ("vomiting_days", 12, 2),
     ("vomiting_24h", 0.5, 2), ("vomiting_24h", 3, 2), ("vomiting_24h", 12, 2),
-    ("vomiting_days", None, 2),          # 不知道年齡：用成年的標準
+    ("hours_since_meal", 0.5, 8), ("hours_since_meal", 3, 24), ("hours_since_meal", 12, 12),
+    ("hours_since_meal", None, 24),      # 不知道年齡：用成年的標準
 ])
 def test_limits_by_age(question, age, limit):
     def flags(value):
-        profile = coded(**{question: value})
+        profile = coded(appetite="refuse", **{"hours_since_meal": 0, question: value})
         if age is not None:
             profile["pet"]["age_years"] = age
         return red_flags(profile)
     assert flags(0) == flags(limit - 1) == []
     assert len(flags(limit)) == 1 and str(limit) in flags(limit)[0]
+
+
+def test_long_gap_without_refusing_food_is_not_a_flag():
+    for appetite in ("same", "less"):
+        assert red_flags(coded(appetite=appetite, hours_since_meal=30)) == []
+
+
+def test_refusing_food_for_unknown_hours_is_a_flag():
+    assert red_flags(coded(appetite="refuse")) == [REFUSING_UNKNOWN_HOURS]
+
+
+@pytest.mark.parametrize("text", [
+    "已經兩天不吃了", "昨天晚上到現在都沒吃東西", "超過24小時沒進食", "整天沒吃", "三天前開始不吃飼料",
+    "不吃東西已經兩天了", "從昨晚到現在什麼都沒吃", "48 小時沒有進食", "拒食超過一天", "好幾天不吃不喝"])
+def test_fasting_text(text):
+    assert red_flags(p(text)) == [FASTING]
+
+
+@pytest.mark.parametrize("text", [
+    "整天沒吃零食，正餐都有吃完", "兩天沒吃藥", "這兩天飯都沒吃完", "一天吃兩餐，不挑食", "5 小時沒吃",
+    "124 公克，沒吃點心", "第一天不吃新飼料，現在正常", "換飼料兩天，不吃罐頭", "吃了三天，沒有不舒服"])
+def test_eating_text_is_not_fasting(text):
+    assert red_flags(p(text)) == []
 
 
 def test_age_group_and_dog_size_pick_the_limit(monkeypatch):
