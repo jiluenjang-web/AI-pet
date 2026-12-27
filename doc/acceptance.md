@@ -2,18 +2,31 @@
 
 對象：分支 `feature/connect-intake-to-petrag`。約 20 分鐘，用示範照片和離線模式，不會呼叫 Gemini，也不用金鑰。
 
-## 啟動
+## 啟動（Windows）
 
-在 repo 根目錄。第一次或更新後先安裝：
+需要 Git、Node.js 22.13 以上、Python 3.11 以上。除了特別標明的，PowerShell 和 Git Bash 的指令相同，都在 repo 根目錄執行。
+
+還沒下載過 repo：
+
+```bash
+git clone https://github.com/jiluenjang-web/ai-pet
+cd ai-pet
+```
+
+第一次，或程式更新後：
 
 ```bash
 git switch feature/connect-intake-to-petrag
 git pull
-npm install
+npm ci
 pip install -r requirements.txt
 ```
 
-開兩個 terminal，PowerShell 和 Git Bash 的指令相同：
+PowerShell 如果說 `npm.ps1` 無法載入，把 `npm` 改成 `npm.cmd`。
+
+### 離線版（不用金鑰，照下面的步驟驗收用這個）
+
+開兩個 terminal，各執行一個，不要關掉：
 
 ```bash
 python scripts/run_handoff.py --offline
@@ -23,7 +36,48 @@ python scripts/run_handoff.py --offline
 npm start
 ```
 
-開啟 <http://127.0.0.1:8766/>。
+開啟 <http://127.0.0.1:8766/>。頁面沒有更新時按 Ctrl+F5。結束時在兩個 terminal 按 Ctrl+C。
+
+### Gemini 版（真的看照片、真的寫建議）
+
+1. 複製兩個設定檔。已經有 `.env` 或 `config.yaml` 就跳過那一個，免得蓋掉原本的設定：
+
+   ```bash
+   cp .env.example .env
+   cp config.example.yaml config.yaml
+   ```
+
+2. 用記事本打開 `.env`，只要填 `GEMINI_API_KEY=`，其他維持原樣。金鑰在 [Google AI Studio](https://aistudio.google.com/apikey) 建立，不要放進 Git 或傳給別人。
+3. 先停掉離線版，再開兩個 terminal。這次不加 `--offline`：
+
+   ```bash
+   python scripts/run_handoff.py
+   ```
+
+   ```bash
+   npm start
+   ```
+
+   第一個 terminal 會顯示 `LLM：gemini`。如果顯示離線示範，表示沒有讀到金鑰。
+4. 拍照頁的「分析方式」選「Gemini：傳送照片並分析」。照片會傳到 Google，請用清楚的貓狗照片，不清楚的會被要求重拍。
+
+寫一份報告通常要 20 秒到 3 分鐘，看 Gemini 忙不忙。
+
+**向量搜尋是選用的。** 預設用關鍵字比對知識庫，不用先建索引。要用向量搜尋時，先建一次索引（免費版約 5 分鐘）：
+
+PowerShell：
+
+```powershell
+$env:PYTHONPATH="src"; python -m petrag.indexing.build_index
+```
+
+Git Bash：
+
+```bash
+PYTHONPATH=src python -m petrag.indexing.build_index
+```
+
+看到「完成」後，把 `config.yaml` 的 `retrieval` 底下 `impl: fake` 改成 `impl: chroma`，重新啟動 `run_handoff.py`。知識庫內容更新後要再建一次。
 
 ## 先建立一份正常的資料
 
