@@ -1,7 +1,7 @@
 """Pipeline：整條線上查詢流程，唯一知道呼叫順序的地方。
 
 紅旗檢查 → ①② Planner → ③ Retriever（甲）→ ④ ProductFilter
-→ ⑤⑥ Generator → ⑦ OutputGuard（不通過帶錯誤重試 1 次，仍失敗就清理）
+→ 遮住段落裡的過敏食材 → ⑤⑥ Generator → ⑦ OutputGuard（不通過帶錯誤重試 1 次，仍失敗就清理）
 
 回傳的 Result 多一個 status 欄位：
 - "ok"：正常結果
@@ -14,7 +14,8 @@ import logging
 from typing import Any
 
 from petrag import output_guard
-from petrag.contracts import RetrievalError, Retriever
+from petrag.contracts import RetrievalError, RetrievalQuery, RetrievedChunk, Retriever
+from petrag.food_allergens import mask_chunks
 from petrag.generator import Generator
 from petrag.llm.base import LLMClient, LLMError
 from petrag.planner import Planner, PlanError
@@ -22,6 +23,7 @@ from petrag.product_filter import Product, ProductFilter
 from petrag.profile import PetProfile
 from petrag.prompts import PromptBuilder
 from petrag.red_flags import red_flags, referral_result
+from petrag.retrieval.merge import merge_results
 
 log = logging.getLogger(__name__)
 
@@ -45,16 +47,29 @@ class Pipeline:
         self.product_limit = product_limit
         self.guard_retries = guard_retries
 
+    def _retrieve(self, profile: PetProfile,
+                  queries: list[RetrievalQuery]) -> list[RetrievedChunk]:
+        """多拿一些段落，去掉只適用另一個物種的，再取前 top_n 段。
+
+        retrieve() 的約定沒有物種參數，所以在這裡過濾；沒標 species 當作貓狗都適用。
+        """
+        species = profile["pet"]["species"]
+        found = self.retriever.retrieve(queries, top_n=self.top_n * 3)
+        fits = [(c, c["score"]) for c in found if species in (c.get("species") or [species])]
+        return merge_results(queries, fits, self.top_n)
+
     def run(self, profile: PetProfile) -> dict[str, Any]:
         reasons = red_flags(profile)
         if reasons:
             return referral_result(reasons)
         try:
             plan = self.planner.plan(profile)                                      # ① ②
-            chunks = self.retriever.retrieve(plan["queries"], top_n=self.top_n)    # ③
+            chunks = self._retrieve(profile, plan["queries"])                      # ③
             products = self.product_filter.filter(profile, plan["needs"],
                                                   limit=self.product_limit)        # ④
-            result = self.generator.generate(profile, chunks, products)            # ⑤ ⑥
+            # LLM 只看得到遮住過敏食材的段落；結果的出處仍用原本的段落
+            shown = mask_chunks(chunks, profile.get("owner_report", {}).get("allergies", []))
+            result = self.generator.generate(profile, shown, products)             # ⑤ ⑥
             errors = output_guard.validate(result, chunks, products, profile,
                                            self.patterns)                          # ⑦
             retried = False
@@ -63,7 +78,7 @@ class Pipeline:
                     break
                 log.info("Result 沒通過 OutputGuard，帶錯誤重試：%s", errors)
                 retried = True
-                result = self.generator.generate(profile, chunks, products,
+                result = self.generator.generate(profile, shown, products,
                                                  errors=errors, previous_output=result)
                 errors = output_guard.validate(result, chunks, products, profile,
                                                self.patterns)

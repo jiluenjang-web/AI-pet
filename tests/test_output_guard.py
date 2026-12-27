@@ -1,3 +1,5 @@
+import pytest
+
 from petrag import output_guard as og
 
 CHUNKS = [{"chunk_id": "A-1", "kb": "A", "source": "s", "section": "x", "lang": "zh-TW", "text": "t", "score": 0.9},
@@ -86,3 +88,29 @@ def test_pattern_names_must_be_in_list():
     assert len(errs) == 1 and "熱證與脾虛濕盛" in errs[0]
     clean = og.sanitize(r, CHUNKS, PRODUCTS, PROFILE, ["脾虛濕盛"])
     assert [p["name"] for p in clean["health_status"]["patterns"]] == ["脾虛濕盛"]
+
+
+@pytest.mark.parametrize("item", [
+    {"advice": "可以吃雞胸肉", "reason": "溫補"},
+    {"advice": "選溫性的肉", "reason": "鴨肉也適合"},
+    {"advice": "選（過敏原，已隱藏）", "reason": "溫補"},
+])
+def test_diet_advice_with_allergen_is_rejected_then_dropped(item):
+    kept = {"advice": "羊肉和地瓜", "reason": "溫補", "sources": [CHUNKS[0]["chunk_id"]]}
+    r = good()
+    r["diet_advice"] = [kept, {**item, "sources": kept["sources"]}]
+    errs = og.validate(r, CHUNKS, PRODUCTS, PROFILE)
+    assert len(errs) == 1 and "第 2 條飲食建議提到過敏食材" in errs[0]
+    assert og.sanitize(r, CHUNKS, PRODUCTS, PROFILE)["diet_advice"] == [kept]
+
+
+def test_finalize_always_reminds_allergy():
+    r = {"products": [], "warnings": ["a"], "diet_advice": []}
+    assert og.finalize(r, PRODUCTS, PROFILE)["warnings"] == ["a", "飼主填寫對雞肉過敏，請不要餵食這些或同類的食材。"]
+    assert og.finalize(r, PRODUCTS, {**PROFILE, "owner_report": {"allergies": []}})["warnings"] == ["a"]
+
+
+def test_foods_are_fine_without_allergy():
+    r = good()
+    r["diet_advice"][0]["advice"] = "可以吃雞胸肉"
+    assert og.validate(r, CHUNKS, PRODUCTS, {**PROFILE, "owner_report": {"allergies": []}}) == []

@@ -1,7 +1,7 @@
 """demo 頁面的後端組裝：把 pipeline 需要的零件依設定組起來。
 
 - 資料來源：config 的 source 區塊（file 或組員的 http server）
-- retriever：甲的模組還沒交之前，用 KeywordRetriever 讀本地段落檔
+- retriever：甲的 petrag.retrieval，用 config 的 retrieval.impl 選 fake（離線）或 chroma（向量索引）
 - LLM：有 GEMINI_API_KEY 就用 Gemini；沒有就用 OfflineLLM 產生「離線示範」結果
 """
 from __future__ import annotations
@@ -12,8 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from petrag import vocab
-from petrag.contracts import RetrievalError
+from petrag import retrieval
 from petrag.handoff import JobStore, NodeClient
 from petrag.pipeline import Pipeline
 from petrag.product_filter import load_products
@@ -22,58 +21,16 @@ from petrag.prompts import PromptBuilder
 from petrag.sources import from_session_package
 
 ROOT = Path(__file__).resolve().parents[1]
-CHUNK_CANDIDATES = [ROOT / "fixtures" / "chunks.jsonl", ROOT / "tests" / "data" / "chunks_sample.jsonl"]
 
 
-# ---------- retriever 替身 ----------
-
-class KeywordRetriever:
-    """用「問句與段落共有的字」打分數，不呼叫 API。甲的 FakeRetriever 交出來後可換掉。"""
-
-    def __init__(self, path: Path):
-        self.path = path
-        self.chunks = [json.loads(l) for l in path.read_text("utf-8").splitlines() if l.strip()]
-
-    def retrieve(self, queries, top_n: int = 8):
-        best: dict[str, dict] = {}
-        for q in queries:
-            words = set(q["q"].replace(" ", ""))
-            for c in self.chunks:
-                if c["kb"] != q["kb"]:
-                    continue
-                overlap = len(words & set(c["section"] + c["text"]))
-                if overlap:
-                    score = min(round(overlap / max(len(words), 1), 3), 1.0)
-                    if score > best.get(c["chunk_id"], {}).get("score", -1):
-                        best[c["chunk_id"]] = {**c, "score": score}
-        return sorted(best.values(), key=lambda c: -c["score"])[:top_n]
-
+# ---------- 檢索（甲的模組）----------
 
 def make_retriever(cfg: dict[str, Any]) -> tuple[Any, str]:
     """回傳 (retriever, 說明文字)。"""
-    impl = cfg.get("retrieval", {}).get("impl", "fake")
-    if impl == "chroma":
-        try:
-            from petrag.retrieval import ChromaRetriever  # 甲的模組
-            return ChromaRetriever.from_config(cfg), "Chroma 向量索引"
-        except ImportError as e:
-            raise RetrievalError("找不到甲的 petrag.retrieval 模組，請改用 retrieval.impl: fake") from e
-    for path in CHUNK_CANDIDATES:
-        if path.exists():
-            note = "甲的段落 fixtures/chunks.jsonl" if path.parent.name == "fixtures" \
-                else "測試用段落（tests/data，非真實書籍內容）"
-            return KeywordRetriever(path), note
-    raise RetrievalError("找不到任何段落檔")
-
-
-def demo_patterns() -> tuple[list[str], str]:
-    """證型清單：優先用甲的 vocab/patterns.txt，還沒交就用 fixtures/query_plans.json 裡的證型。"""
-    pats = vocab.load_list("patterns")
-    if pats:
-        return pats, "vocab/patterns.txt"
-    plans = json.loads((ROOT / "fixtures" / "query_plans.json").read_text("utf-8"))
-    pats = sorted({p for plan in plans for p in plan["candidate_patterns"]})
-    return pats, "暫用 fixtures/query_plans.json 的證型（甲的 patterns.txt 還沒交）"
+    retriever = retrieval.make_retriever(cfg)
+    if cfg.get("retrieval", {}).get("impl", "fake") == "chroma":
+        return retriever, "Chroma 向量索引"
+    return retriever, "離線字面比對（FakeRetriever，fixtures/chunks.jsonl）"
 
 
 # ---------- 離線示範 LLM ----------
@@ -213,7 +170,5 @@ def build_pipeline(cfg: dict[str, Any], offline: bool,
     if wrap_llm:
         llm = wrap_llm(llm)
     retriever, ret_note = make_retriever(cfg)
-    patterns, pat_note = demo_patterns()
-    pipe = Pipeline(llm, retriever, load_products(), builder=PromptBuilder(patterns=patterns),
-                    top_n=cfg.get("retrieval", {}).get("top_n", 8))
-    return pipe, {"LLM": llm_note, "檢索": ret_note, "證型清單": pat_note}
+    pipe = Pipeline(llm, retriever, load_products(), top_n=cfg.get("retrieval", {}).get("top_n", 8))
+    return pipe, {"LLM": llm_note, "檢索": ret_note}

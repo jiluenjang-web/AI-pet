@@ -52,7 +52,7 @@ def test_check_result_flags_problems(cat_profile):
         warnings=[])
     notes = "\n".join(ev.check_result(r, cat_profile, PATTERNS))
     for expected in ("不在清單中：自創證型", "沒寫進結果的證型：脾虛濕盛", "沒有引用 B",
-                     "過敏原（家禽）", "簡體字：虚", "確診", "warnings 是空的"):
+                     "簡體字：虚", "確診", "warnings 是空的"):
         assert expected in notes
 
 
@@ -73,7 +73,7 @@ def test_main_offline_writes_report(tmp_path):
     assert [r["pet_id"] for r in data["runs"]] == PETS
     assert all(c["messages"] and c["output"] for r in data["runs"] for c in r["calls"])
     report = (out / "report.md").read_text("utf-8")
-    assert "測試用段落" in report and "sample-dog-001" in report
+    assert "fixtures/chunks.jsonl" in report and "sample-dog-001" in report
 
 
 def test_main_stops_at_call_limit(tmp_path):

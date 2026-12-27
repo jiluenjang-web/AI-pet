@@ -5,13 +5,14 @@ llm:
   api_attempts: 3           # 429、5xx（例如模型忙碌）最多試幾次
 embedding:
   provider: gemini
-  model: TBD                # 甲決定，例如 gemini-embedding-001 或 gemini-embedding-2
+  model: gemini-embedding-001   # 甲選定；換模型要重建索引
   dim: 768
+  api_attempts: 9           # 免費版每分鐘只能送 100 段，重試太少時建索引會中途失敗
 chroma:
   path: ./chroma
   collection: tcvm_kb
 retrieval:
-  impl: fake                # fake | chroma
+  impl: fake                # fake（離線字面比對）| chroma（要先建索引）
   per_query_k: 5
   top_n: 8
 source:                     # 寵物資料從哪裡來（乙）
