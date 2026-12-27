@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from petrag.red_flags import VISIT_SOON
+
 MAX_CHARS = 20_000
 _CUT = "\n…（內容過長，後面省略）"
 
@@ -36,7 +38,10 @@ def report_text(report: dict[str, Any]) -> str:
         for p in health["patterns"]:
             why = f"，依據：{'、'.join(p['evidence'])}" if p.get("evidence") else ""
             patterns.append(f"・{p['name']}（可能性：{p['confidence']}{why}）")
+        visit = [f"・{r}" for r in result.get("vet_visit", [])]
         parts = [
+            *_section("請先再確認", [f"・{r}" for r in result.get("reminders", [])]),
+            *_section("建議近期安排看診", [VISIT_SOON, *visit] if visit else []),
             *_section("健康狀態", [health["summary"], *patterns]),
             *_section("飲食建議", [f"・{a['advice']}\n　原因：{a['reason']}" for a in result["diet_advice"]]
                       or ["這次沒有可引用的飲食建議。"]),

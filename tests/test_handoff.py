@@ -296,6 +296,13 @@ def test_report_text_has_everything_the_owner_needs():
     assert "A-1" not in text and "p1" not in text          # 內部代號不給飼主看
 
 
+def test_visit_soon_and_reminders_come_first():
+    text = report_text(full_report(vet_visit=["軟便"], reminders=["請再看一次"]))
+    assert text.startswith("【請先再確認】") and text.index("看診】") < text.index("【健康狀態】") < text.index("【飲食建議】")
+    assert "・軟便" in text and "【推薦商品】" in text
+    assert report_text(full_report(vet_visit=[], reminders=[])).startswith("【健康狀態】")
+
+
 def test_referral_text_only_tells_to_see_a_vet():
     text = report_text({"data_notes": [], "result": referral_result(["持續嘔吐"])})
     assert text.startswith("【建議盡快就醫】") and "持續嘔吐" in text

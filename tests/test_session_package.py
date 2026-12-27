@@ -9,7 +9,7 @@ import pytest
 
 from petrag import output_guard
 from petrag.product_filter import ProductFilter, life_stage, load_products, min_age_years
-from petrag.red_flags import KNOWN_CODES, LIMITS, PHOTO_RULES, red_flags
+from petrag.red_flags import KNOWN_CODES, LIMITS, PHOTO_RULES, TONGUE_COLORS, red_flags, reminders, visit_soon
 from petrag.sources import ProfileError, data_notes, from_session_package
 from petrag.sources import intake_v1
 from petrag.sources import session_package as sp
@@ -149,8 +149,8 @@ def test_bad_package_is_rejected(change, message):
 
 def test_labels_do_not_trigger_keyword_red_flags():
     """問卷選項的中文不能剛好撞到紅旗關鍵字，否則一般回答也會變成叫飼主就醫。"""
-    pages = [answer(q, list(labels)) for q, (_, labels) in sp.CHOICES.items()]
-    every = {k: {"finding": "observed", "regions": []} for k in sp.TONGUE_FEATURES}
+    pages = [answer(q, list(labels)) for q, (_, labels) in sp.CHOICES.items() if q not in KNOWN_CODES]
+    every = {k: {"finding": "observed", "regions": []} for k in sp.TONGUE_FEATURES if k not in TONGUE_COLORS}
     images = copy.deepcopy(EXAMPLE["image_results"])
     images[1]["images"][0]["observations"] = every
     images[0]["images"][0]["observations"] = {
@@ -170,7 +170,7 @@ def test_data_notes_tell_what_is_missing():
     assert "年齡" not in notes and "體重" not in notes
 
 
-# ---------- 48 題問卷 ----------
+# ---------- 49 題問卷 ----------
 
 def test_intake_answers_map_to_profile(caplog):
     p = from_session_package(intake(
@@ -188,7 +188,7 @@ def test_intake_answers_map_to_profile(caplog):
         "current_food": "乾糧、罐頭或濕糧；主食內容與份量：雞肉乾糧 每餐 30 公克",
         "history": "確診疾病、重大外傷或手術：有\n病史說明：慢性腎病\n目前或過去 30 天用過：營養補充品",
         "notes": "性別：公\n過去 7 天嘔吐：1 天\n最近 24 小時嘔吐：1 次"}
-    assert p["intake"] == {"appetite": "less", "stool": ["soft", "mucus"], "vomiting_days": 1, "vomiting_24h": 1}
+    assert p["intake"] == {"appetite": "less", "energy": "less", "stool": ["soft", "mucus"], "vomiting_days": 1, "vomiting_24h": 1}
     assert red_flags(p) == [] and "咪咪" not in json.dumps(p, ensure_ascii=False)
     assert caplog.text == ""
 
@@ -216,11 +216,43 @@ def test_refusing_food_and_hours_reach_the_red_flags():
     assert red_flags(from_session_package(intake(age="3y0m:exact", hours_since_meal=9, appetite="refuse"))) == []
 
 
-def test_unsure_whether_it_ate_is_a_note_not_a_flag():
-    p = package([answer("appetite", None, "unknown")], version=intake_v1.VERSION)
-    assert red_flags(from_session_package(p)) == []
-    assert any("單獨餵食" in n for n in notes_of(p))
-    assert not any("單獨餵食" in n for n in notes_of(intake(appetite="less")))
+def test_unsure_answers_become_reminders_not_flags():
+    p = from_session_package(package([answer(q, None, "unknown") for q in ("appetite", "emergency", "sleep")],
+                                     version=intake_v1.VERSION))
+    assert red_flags(p) == visit_soon(p) == []
+    first, second = reminders(p)
+    assert "緊急狀況" in first and "單獨餵食" in second
+    assert reminders(from_session_package(intake(appetite="less", emergency=["none"]))) == []
+
+
+def tongue_images(**findings):
+    images = copy.deepcopy(EXAMPLE["image_results"])
+    for feature, finding in findings.items():
+        images[1]["images"][0]["observations"][feature] = {"finding": finding, "regions": []}
+    return images
+
+
+def test_tongue_color_uses_photo_and_followup_together():
+    pale, purple = tongue_images(pale_tongue="observed"), tongue_images(blue_purple_tongue="observed")
+    usual = [answer("tongue_color_change", "usual"), answer("tongue_color_signs", ["none"])]
+    assert red_flags(from_session_package(intake(images=purple)))                  # 沒回答追問：從嚴
+    p = from_session_package(intake(images=pale))
+    assert red_flags(p) == [] and "蒼白" in visit_soon(p)[0]
+    for images in (pale, purple):
+        p = from_session_package(intake(images=images, followup=usual))
+        assert red_flags(p) == visit_soon(p) == []
+    both = tongue_images(pale_tongue="observed", blue_purple_tongue="observed")
+    assert "偏紫" in red_flags(from_session_package(intake(images=both)))[0]
+    unclear = tongue_images(blue_purple_tongue="unknown")
+    assert red_flags(from_session_package(intake(images=unclear))) == []
+
+
+def test_bloody_discharge_in_either_eye_is_a_flag():
+    answers = [answer("eye_discharge_type", "watery"), answer("eye_discharge_type", "bloody")]
+    images = eye_images(discharge="observed")
+    assert red_flags(from_session_package(intake(images=images, followup=answers))) == ["眼睛分泌物帶血"]
+    p = from_session_package(intake(images=images, followup=answers[:1]))
+    assert red_flags(p) == [] and visit_soon(p) == ["眼睛有分泌物"]
 
 
 def test_count_must_be_a_number():
@@ -313,10 +345,7 @@ const s = { session_id: 's' };
 const all = (fields, wrap) => Object.fromEntries(Object.keys(fields).map(k => [k, wrap('observed')]));
 const questions = [...generalQuestions(s),
   ...questionsForFinding(s, 'eye', { image_id: 'e', view: 'left', observations: all(eyeFields, x => x) }),
-  ...questionsForFinding(s, 'tongue', { image_id: 't', observations: { ...all(tongueFields, x => ({ finding: x })),
-    // 夥伴的舌頭追問規則用 redness、pallor，但特徵叫 red_tongue、pale_tongue，實際上不會觸發。
-    // 這裡直接給規則的名字，才讀得到這兩題。
-    redness: 'observed', pallor: 'observed' } })];
+  ...questionsForFinding(s, 'tongue', { image_id: 't', observations: all(tongueFields, x => ({ finding: x })) })];
 console.log(JSON.stringify({ questions, eyeFields, tongueFields, intakeVersion, intake: intakeQuestions(s), retired: retiredQuestions }));
 """
 
@@ -341,7 +370,7 @@ def test_codes_match_partner_source():
             assert set(codes) == set(sp.AGE_GROUPS)
     assert set(sp.CHOICES) <= seen, "我們有、但夥伴已經拿掉的題目"
 
-    # 48 題問卷
+    # 49 題問卷
     assert intake_v1.VERSION == theirs["intakeVersion"]
     questions = {q["question_id"]: q for q in theirs["intake"]}
     retired = {q["question_id"]: q for q in theirs["retired"]}
@@ -354,6 +383,8 @@ def test_codes_match_partner_source():
     for qid, (_, _, labels) in intake_v1.FIELDS.items():
         options = questions[qid].get("options")
         assert labels == (options and {o["value"]: o["label"] for o in options}), qid
+    followups = {q["question_id"]: q for q in theirs["questions"]}
     for qid, known in KNOWN_CODES.items():          # frequent_small 是我們提議、對方還沒加的選項
-        assert known - {"frequent_small"} == {o["value"] for o in questions[qid]["options"]}, qid
+        assert known - {"frequent_small"} == {
+            o["value"] for o in (questions.get(qid) or followups[qid])["options"]} - {sp.UNKNOWN}, qid
     assert {o["value"] for o in questions["neutered"]["options"]} == {"yes", "no"}

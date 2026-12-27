@@ -49,4 +49,5 @@ class PetProfile(TypedDict):
     owner_report: OwnerReport
     observations: Observations
     intake: NotRequired[IntakeCodes]
-    photo_signs: NotRequired[list[str]]   # 眼睛照片看到的急症特徵代碼，見 red_flags.PHOTO_RULES
+    photo_signs: NotRequired[list[str]]   # 和就醫提示有關的眼睛、舌頭照片特徵代碼，見 red_flags
+    unsure: NotRequired[list[str]]        # 飼主明確選「不確定」、要在報告提醒的題目，見 red_flags.UNSURE_NOTES

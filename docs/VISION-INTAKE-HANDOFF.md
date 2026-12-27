@@ -39,7 +39,7 @@
 
 **已確認**　以下規則適用於原有 46 題，不含影像辨識後的補充問卷。
 
-> 2026-12-27 更新：嘔吐題改為 `vomiting_days`（仍必答），`appetite` 加選項 `refuse`，新增選填的 `vomiting_24h` 和 `hours_since_meal`，共 48 題、16 題必答、32 題選填；三個數字題都是當次重新填寫。以下保留原分配。見 [嘔吐與拒食](../doc/intake-mapping.md)。
+> 2026-12-27 更新：嘔吐題改為 `vomiting_days`（仍必答），新增必答的 `emergency`，`appetite` 加選項 `refuse`，新增選填的 `vomiting_24h` 和 `hours_since_meal`，共 49 題、17 題必答、32 題選填；這些題都是當次重新填寫。以下保留原分配。見 [欄位對照](../doc/intake-mapping.md)。
 
 **16 題必須回應，30 題選填**。物種須選犬或貓，其餘 15 題可選「不確定」。不新增題目。
 

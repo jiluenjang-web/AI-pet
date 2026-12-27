@@ -1,4 +1,4 @@
-"""夥伴 48 題問卷（general-intake-v1）→ PetProfile 的中文對照。
+"""夥伴 49 題問卷（general-intake-v1）→ PetProfile 的中文對照。
 
 題目與選項代碼對應 integration/intake/questions.mjs。
 tests/test_session_package.py 會直接讀那個檔案比對，對方改題目時測試會失敗。
@@ -54,6 +54,14 @@ FIELDS: dict[str, tuple[str, str, dict[str, str] | None]] = {
     "vaccination": ("history", "接種過疫苗", _YES_NO),
     "vaccine_notes": ("history", "疫苗說明", TEXT),
     # 其餘放 notes
+    "emergency": ("notes", "現在的緊急狀況", {
+        "gdv": "一直乾嘔但吐不出東西，或肚子突然鼓脹變硬",
+        "heatstroke": "在高溫環境後狂喘、流濃稠口水、走路不穩，或體溫超過 40°C",
+        "blue_tongue": "舌頭突然變藍紫色",
+        "toxic": "最近吃到或舔到有毒的東西，例如巧克力、葡萄、洋蔥、百合、木糖醇、人用藥、老鼠藥、清潔劑",
+        "foreign_body": "最近吞下不能吃的東西，例如骨頭、線、襪子、玩具碎片、塑膠袋",
+        "trauma": "被車撞、從高處摔下或受到重擊", "chemical": "清潔劑、農藥等化學品沾到眼睛或皮膚",
+        "lameness": "腳不敢著地、拖行，或走路痛到叫", "none": "以上都沒有"}),
     "concern": ("notes", "這次最想記錄", TEXT),
     "purpose": ("notes", "拍照原因", {"routine": "日常紀錄", "change": "注意到變化", "review": "持續追蹤",
                                   "other": "其他"}),

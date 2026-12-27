@@ -4,7 +4,7 @@
 → 遮住段落裡的過敏食材 → ⑤⑥ Generator → ⑦ OutputGuard（不通過帶錯誤重試 1 次，仍失敗就清理）
 
 回傳的 Result 多一個 status 欄位：
-- "ok"：正常結果
+- "ok"：正常結果。vet_visit 是「近期看診」的理由，reminders 是要飼主再確認的事，沒有就是空清單
 - "referral"：紅旗命中，只提示就醫
 - "error"：檢索或 LLM 失敗，回友善訊息，不讓 app 當掉
 """
@@ -22,7 +22,7 @@ from petrag.planner import Planner, PlanError
 from petrag.product_filter import Product, ProductFilter
 from petrag.profile import PetProfile
 from petrag.prompts import PromptBuilder
-from petrag.red_flags import red_flags, referral_result
+from petrag.red_flags import red_flags, referral_result, reminders, visit_soon
 from petrag.retrieval.merge import merge_results
 
 log = logging.getLogger(__name__)
@@ -94,6 +94,8 @@ class Pipeline:
 
         out = output_guard.finalize(result, products, profile)
         out["status"] = "ok"
+        out["vet_visit"] = visit_soon(profile)
+        out["reminders"] = reminders(profile)
         out["sources"] = [{"chunk_id": c["chunk_id"], "source": c["source"],
                            "section": c["section"]} for c in chunks]
         out["debug"] = {"plan": plan, "candidate_ids": [p["product_id"] for p in products],

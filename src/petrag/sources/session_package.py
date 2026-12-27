@@ -1,7 +1,7 @@
 """夥伴的 session_package → PetProfile。
 
 資料格式以 contracts/schemas/session-package.schema.json 為準；
-一般問卷有兩版：48 題的 general-intake-v1（對照在 intake_v1.py），和舊的 11 題 general-v0.1；
+一般問卷有兩版：49 題的 general-intake-v1（對照在 intake_v1.py），和舊的 11 題 general-v0.1；
 舊版和照片追問的對照在下面的 CHOICES，對應 src/questionnaire/templates.mjs。
 照片特徵對應 src/vision/{eye,tongue}.mjs。
 資料包只帶代碼、不帶題目文字，所以我們要放一份中文對照。
@@ -17,7 +17,8 @@ from typing import Any
 
 from petrag.product_filter import ALLERGEN_GROUPS, allergen_groups
 from petrag.profile import PetProfile
-from petrag.red_flags import KNOWN_CODES, LIMITS, PHOTO_RULES
+from petrag.red_flags import (KNOWN_CODES, LIMITS, PHOTO_RULES, SOON_PHOTO_RULES, TONGUE_COLORS,
+                              UNSURE_NOTES)
 from petrag.sources import intake_v1
 from petrag.sources.adapter import ProfileError, normalize_species
 
@@ -56,7 +57,10 @@ CHOICES: dict[str, tuple[str, dict[str, str]]] = {
     # followup：舌頭
     "tongue_dark_area_onset": ("舌頭深色區何時注意到", _ONSET),
     "tongue_redness_onset": ("舌頭發紅何時開始", _ONSET),
-    "tongue_pallor_onset": ("舌頭顏色變淡何時注意到", _ONSET),
+    "tongue_color_change": ("照片看起來偏紫或偏白，飼主在自然光下再看舌頭的顏色", {
+        "usual": "平常就這樣（含天生黑斑）", "sudden": "最近突然變的", "pink": "再看一次其實是粉紅色"}),
+    "tongue_color_signs": ("舌頭顏色改變時的其他狀況", {"breathing": "很喘或張口呼吸", "weak": "沒精神或虛弱",
+                                            "none": "都沒有"}),
     "tongue_oral_discomfort": ("口腔不適表現", {"bad_breath": "口臭", "drooling": "流口水",
                                          "slow_eating": "吃東西變慢／不願吃", "none": "都沒有"}),
     "tongue_bleeding": ("舌頭或口腔出血", {"yes": "有", "no": "沒有"}),
@@ -141,6 +145,14 @@ def _feature_text(image: dict[str, Any], labels: dict[str, str]) -> str | None:
 def _images(package: dict[str, Any], body: str) -> list[dict[str, Any]]:
     return [i for r in package["image_results"] if r.get("body_part") == body
             for i in r.get("images", [])]
+
+
+def _observed(package: dict[str, Any], body: str, feature: str) -> bool:
+    for image in _images(package, body):
+        value = (image.get("observations") or {}).get(feature)
+        if image.get("status") == "ok" and (value.get("finding") if isinstance(value, dict) else value) == "observed":
+            return True
+    return False
 
 
 def _number(qid: str, value: Any) -> float:
@@ -233,6 +245,9 @@ def from_session_package(package: dict[str, Any]) -> PetProfile:
             else:
                 log.warning("age_group 有不認得的代碼：%s", value)
         elif qid in CHOICES:
+            if qid in KNOWN_CODES:
+                # 眼睛的追問左右眼可能各答一次，所以合成清單
+                intake[qid] = value if qid == "tongue_color_change" else intake.get(qid, []) + _codes(value)
             title, labels = CHOICES[qid]
             kept = notes.setdefault(title, [])
             kept += [t for t in _labels(qid, value, labels) if t not in kept]
@@ -259,11 +274,13 @@ def from_session_package(package: dict[str, Any]) -> PetProfile:
     if intake:
         out["intake"] = intake
     # 任一眼看到就算
-    signs = [s for s in PHOTO_RULES if any(
-        i.get("status") == "ok" and (i.get("observations") or {}).get(s) == "observed"
-        for i in _images(package, "eye"))]
+    signs = [s for s in (*PHOTO_RULES, *SOON_PHOTO_RULES) if _observed(package, "eye", s)]
+    signs += [s for s in TONGUE_COLORS if _observed(package, "tongue", s)]
     if signs:
         out["photo_signs"] = signs
+    unsure = [q for q in UNSURE_NOTES if _unsure(package, q)]
+    if unsure:
+        out["unsure"] = unsure
     return out  # type: ignore[return-value]
 
 
@@ -290,8 +307,6 @@ def data_notes(package: dict[str, Any], profile: PetProfile) -> list[str]:
         notes.append("年齡是飼主估計的。")
     if "weight_kg" not in pet:
         notes.append("沒有體重資料。")
-    if _unsure(package, "appetite"):
-        notes.append("飼主不確定牠有沒有吃東西。請先隔開單獨餵食並觀察，如果給了食物也不吃，請盡快就醫。")
     allergies = profile["owner_report"].get("allergies")
     if allergies:
         notes.append(f"過敏原是從飼主寫的不良反應說明找出來的：{'、'.join(allergies)}，推薦商品時會排除，請再自行核對。")

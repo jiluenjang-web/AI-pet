@@ -1,5 +1,6 @@
 // Stable values are separate from the wording shown to owners.
 const single = (id, label, choices, hint) => ({id,label,type:"single_choice",choices,hint});
+// alert.all is shown as soon as any listed state is chosen, before the rest is answered.
 const multi = (...args) => ({...single(...args),type:"multiple_choice"});
 const note = (id,label) => ({id,label,type:"text"});
 const change = (id,label) => single(id,label,{same:"和平常一樣",more:"增加",less:"減少",variable:"忽多忽少"});
@@ -8,6 +9,20 @@ const count = (id,label,unit,max,hint) => ({id,label,type:"number",unit,max,hint
 const yesNo = {yes:"有",no:"沒有"};
 export const groups = [
   ["基本資料", [
+    {...multi("emergency","牠現在有沒有以下緊急狀況？（可複選）",{
+      gdv:"一直乾嘔但吐不出東西，或肚子突然鼓脹變硬",
+      heatstroke:"在高溫環境後狂喘、流濃稠口水、走路不穩，或體溫超過 40°C",
+      blue_tongue:"舌頭突然變藍紫色",
+      toxic:"最近吃到或舔到有毒的東西，例如巧克力、葡萄、洋蔥、百合、木糖醇、人用藥、老鼠藥、清潔劑",
+      foreign_body:"最近吞下不能吃的東西，例如骨頭、線、襪子、玩具碎片、塑膠袋",
+      trauma:"被車撞、從高處摔下或受到重擊",
+      chemical:"清潔劑、農藥等化學品沾到眼睛或皮膚",
+      lameness:"腳不敢著地、拖行，或走路痛到叫",
+      none:"以上都沒有"}),
+      alert:{
+        all:"這些狀況可能有生命危險。請立刻帶牠去看獸醫，不用先填完問卷。",
+        toxic:"請帶著包裝，並告訴獸醫吃了什麼、吃多少、何時吃的。",
+        foreign_body:"請告訴獸醫吞了什麼、多大、何時吞的。看到線頭露出來，不要自己拉。"}},
     single("species","物種（必答）",{dog:"狗",cat:"貓"}),
     {id:"age",label:"目前年齡（必答，可估計）",type:"age"},
     note("pet_name","寵物稱呼"),

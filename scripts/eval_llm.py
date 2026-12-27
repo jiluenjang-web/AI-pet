@@ -131,6 +131,7 @@ def _run_md(run: dict[str, Any]) -> str:
     lines += ["**規劃**", "", f"- 候選證型：{'、'.join(plan['candidate_patterns'])}",
               f"- needs：{'、'.join(plan['needs']) or '（無）'}"]
     lines += [f"- 查 {q['kb']}：{q['q']}" for q in plan["queries"]]
+    lines += [f"- 近期看診：{v}" for v in r.get("vet_visit", [])]
     lines += ["", "**健康狀態**", "", r["health_status"]["summary"], ""]
     for p in r["health_status"]["patterns"]:
         lines.append(f"- {p['name']}（{p['confidence']}）：{'；'.join(p['evidence'])} "

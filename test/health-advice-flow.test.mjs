@@ -164,7 +164,7 @@ test('restart continues a saved cancellation without resending a start request',
   f.setCancel(({id})=>({status:200,data:{health_advice_request_id:id,status:'cancelled'}}));await f.restart();await until(()=>f.row('resume-cancel').status==='cancelled');assert.equal(f.calls.start.length,starts);assert.equal(f.calls.cancel.length,2);
 });
 
-test('intake requires 16 replies, freezes each version and persists the matching report through restart',async t=>{
+test('intake requires every reply, freezes each version and persists the matching report through restart',async t=>{
   const f=await fixture(t);
   const s=await (await fetch(f.base+'/api/sessions',json({pet_id:'dog',species:'dog',intake_version:'general-intake-v1'}))).json();
   f.s=s;

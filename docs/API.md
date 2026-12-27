@@ -9,8 +9,9 @@
 網頁建立檢查時新增 `"intake_version":"general-intake-v1"`。省略沿用 v0.1。回傳 layout（依題序對應 general_questions.questions）、edits（各題最後修改時間）、missing（尚缺的必答題）。pet_id 可重用，session_id 由伺服器建立。物種只在建檔時確認。
 
 - 新版的一般與補充問卷透過同一 answers 路徑分別送出，使用 [intake-edit](../contracts/schemas/intake-edit.schema.json) 與[範例](../contracts/examples/intake-edit.json)。從題目取得 question_instance_id。edited_at 為每次實際輸入的 Unix 毫秒，同題較新值勝出，相等時保留已存值，超前伺服器五分鐘以上會拒絕。清除用 cleared 配 null，伺服器保留時間，從答案中移除。時間與 cleared 都不進下游資料包。
+- `emergency` 是可複選的必答題，不確定用 unknown。layout 的 hint、alert 只供畫面顯示。
 - 數字題（`vomiting_days` 0～7 天、`vomiting_24h` 0～99 次、`hours_since_meal` 0～168 小時前）的 value 是整數，範圍寫在題目的 constraints，單位寫在 unit。0 是明確回答，沒填不會當成 0。`vomiting_24h` 只在 `vomiting_days` 為 1 以上時保留，`hours_since_meal` 只在 `appetite` 為 `refuse` 時保留（layout 的 parent_value）。session 檢視的 retired_questions 只供顯示已停用題目的舊答案。
-- 年齡字串格式為歲 y、月 m、冒號與 exact 或 estimated，例如 `3y5m:estimated`。不確定用 unknown 及 null。跳過選填題用 skipped。物種以外的 15 題必回應均接受 unknown。隱藏的補充細項不輸出。一般問卷由伺服器驗證，缺必答時建立健康建議請求回 422。同一份已完成快照重複送出回 409，網路重試請沿用原 request ID。
+- 年齡字串格式為歲 y、月 m、冒號與 exact 或 estimated，例如 `3y5m:estimated`。不確定用 unknown 及 null。跳過選填題用 skipped。物種以外的 16 題必回應均接受 unknown。隱藏的補充細項不輸出。一般問卷由伺服器驗證，缺必答時建立健康建議請求回 422。同一份已完成快照重複送出回 409，網路重試請沿用原 request ID。
 - GET /api/sessions/:id/history 由新到舊回傳陣列，每列包含 health_advice_request_id、created_at、status、report、package。report 可能為 null。POST /api/health-advice-requests/:id/status 在 completed 時可附最多 20,000 字純文字 [report](../contracts/examples/health-advice-report.json)，與快照配對並保存。既有只回報狀態的服務仍可使用。使用本機展示模式時，摘要不經下游服務。
 - 預設無登入權限管理。請限制在本機測試，不要對外公開。版本記錄由本機保存的 session_id 取得，沒有按 pet_id 枚舉所有使用者紀錄的端點。
 

@@ -7,6 +7,7 @@ import { createSessionStore } from '../src/session/storage.mjs';
 import { publicSession, packageOf } from '../src/session/aggregate.mjs';
 import { acceptAnswers } from '../src/questionnaire/answers.mjs';
 import { intakeVersion, required, requireComplete } from '../src/questionnaire/intake.mjs';
+import { questionsForFinding } from '../src/questionnaire/templates.mjs';
 import { analyzeImage } from '../src/vision/analyze.mjs';
 import { eyeFields } from '../src/vision/eye.mjs';
 import { photo } from './helpers.mjs';
@@ -30,16 +31,18 @@ async function fixture(t) {
   return { db, view, session, edit, save };
 }
 const answer = (s, id) => s.general_response.answers.find((a) => a.question_id === id);
-test('48 fields, six pages, prefill rules, distinct drafts and required responses', async (t) => {
+test('49 fields, six pages, prefill rules, distinct drafts and required responses', async (t) => {
   const { view, edit, save, session } = await fixture(t);
-  assert.equal(view.layout.length, 48);
-  assert.equal(new Set(view.layout.map((f) => f.id)).size, 48);
+  assert.equal(view.layout.length, 49);
+  assert.equal(new Set(view.layout.map((f) => f.id)).size, 49);
   assert.deepEqual(
     ['auto', 'confirm', 'none'].map((k) => view.layout.filter((f) => f.prefill === k).length),
-    [4, 20, 24],
+    [4, 20, 25],
   );
   assert.equal(new Set(view.layout.map((f) => f.page)).size, 6);
-  assert.equal(required.length, 16);
+  assert.equal(required.length, 17);
+  assert.equal(view.layout[0].id, 'emergency');
+  await assert.rejects(save(edit('emergency', ['none', 'gdv'])));
   assert.throws(() => requireComplete(session), { code: 'intake_incomplete' });
   await assert.rejects(save(edit('age', null, 123, 'skipped')));
   await assert.rejects(save(edit('species', 'cat')));
@@ -94,6 +97,18 @@ test('day and time counts are bounded whole numbers and never default to zero', 
   s = await save(edit('vomiting_days', null, 300), edit('vomiting_24h', 3, 300));
   assert.equal(answer(s, 'vomiting_24h'), undefined);
   assert.equal(answer(s, 'vomiting_days').answer_state, 'unknown');
+});
+test('tongue colour follow-ups match the photo feature names and are asked once', () => {
+  const ask = (...features) =>
+    questionsForFinding({ session_id: 's' }, 'tongue', {
+      image_id: 't',
+      observations: Object.fromEntries(features.map((k) => [k, { finding: 'observed', regions: [] }])),
+    }).map((q) => q.question_id);
+  const color = ['tongue_color_change', 'tongue_color_signs'];
+  assert.deepEqual(ask('pale_tongue'), color);
+  assert.deepEqual(ask('blue_purple_tongue', 'pale_tongue'), color);
+  assert.deepEqual(ask('red_tongue'), ['tongue_redness_onset']);
+  assert.deepEqual(ask('yellow_coating'), []);
 });
 test('hours since the last meal are kept only while the pet refuses food', async (t) => {
   const { edit, save } = await fixture(t);

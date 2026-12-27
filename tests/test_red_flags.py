@@ -2,7 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from petrag.red_flags import FASTING, REFUSING_UNKNOWN_HOURS, red_flags, referral_result
+from petrag.red_flags import (ADVICE, BLUE_TONGUE, CHEMICAL, FASTING, FOREIGN_BODY, GDV, HEATSTROKE,
+                              KNOWN_CODES, LAMENESS, REFUSING_UNKNOWN_HOURS, TOXIC, TRAUMA, red_flags,
+                              referral_result, visit_soon)
 
 
 def p(notes="", **extra):
@@ -139,3 +141,84 @@ def test_referral_sample_reads_intake_through_adapter():
     pets = Path(__file__).resolve().parents[1] / "data" / "pets"
     reasons = red_flags(load_profile(FileSource(pets), "sample-cat-referral"))
     assert any("貓砂盆" in r for r in reasons)
+
+
+# ---------- 緊急狀況題與對應的文字 ----------
+
+def test_every_emergency_option_is_a_flag():
+    for code in KNOWN_CODES["emergency"] - {"none"}:
+        assert len(red_flags(coded(emergency=[code]))) == 1, code
+    assert red_flags(coded(emergency=["none"])) == []
+
+
+def test_swallowed_things_have_their_own_advice():
+    toxic, foreign = referral_result(red_flags(coded(emergency=["toxic", "foreign_body"])))["warnings"]
+    assert "包裝" in toxic and "線頭" in foreign and set(ADVICE) == {TOXIC, FOREIGN_BODY}
+
+
+@pytest.mark.parametrize("text,reason", [
+    ("一直乾嘔", GDV), ("肚子突然鼓起來", GDV), ("肚子脹得很大", GDV),
+    ("散步回來狂喘", HEATSTROKE), ("疑似中暑", HEATSTROKE), ("體溫量到 40.5 度", HEATSTROKE),
+    ("舌頭突然發紫", BLUE_TONGUE), ("突然舌頭變成藍色", BLUE_TONGUE), ("舌頭變紫了", BLUE_TONGUE),
+    ("昨天吃了巧克力", TOXIC), ("吃到洋蔥", TOXIC), ("舔到清潔劑", TOXIC), ("偷吃葡萄乾", TOXIC),
+    ("吞了襪子", FOREIGN_BODY), ("誤食塑膠袋", FOREIGN_BODY), ("吃下一段毛線", FOREIGN_BODY),
+    ("早上被車撞到", TRAUMA), ("從陽台摔下來", TRAUMA),
+    ("清潔劑噴到眼睛", CHEMICAL), ("皮膚沾到漂白水", CHEMICAL),
+    ("後腳不敢著地", LAMENESS), ("走路痛到叫", LAMENESS), ("拖著後腿走", LAMENESS),
+    ("沒有精神、乾嘔", GDV), ("好像誤食了什麼", "可能誤食不該吃的東西")])
+def test_urgent_text(text, reason):
+    assert red_flags(p(text)) == [reason]
+
+
+@pytest.mark.parametrize("text", [
+    "平常吃的零食裡沒有巧克力", "沒有吃到巧克力", "吃了葡萄糖胺", "吃了線蟲藥", "吃了布丁口味的零食",
+    "沒有乾嘔", "肚子沒有脹", "肚子有點脹氣", "舌頭沒有發紫", "舌體偏藍紫", "舌色偏紫暗", "體溫 38.5",
+    "家裡用漂白水拖地", "吃了潔牙骨", "喜歡玩具，吃了飯就玩", "眼睛有血絲", "眼睛沒有流血"])
+def test_ordinary_text_is_not_urgent(text):
+    assert red_flags(p(text)) == []
+
+
+# ---------- 近期看診 ----------
+
+@pytest.mark.parametrize("text,word", [
+    ("皮膚紅紅的一直抓癢", "皮膚"), ("背上局部脫毛", "脫毛"), ("一直甩頭，耳朵很臭", "耳朵"), ("有口臭", "口臭"),
+    ("偶爾打噴嚏", "噴嚏"), ("後腳有點跛", "跛行"), ("偶爾軟便", "軟便"), ("眼屎變多", "眼睛")])
+def test_visit_soon_text(text, word):
+    assert red_flags(p(text)) == []
+    assert len(visit_soon(p(text))) == 1 and word in visit_soon(p(text))[0]
+
+
+@pytest.mark.parametrize("text", ["沒有口臭", "沒有脫毛、口臭或打噴嚏", "換毛期掉毛", "皮膚沒有紅腫"])
+def test_nothing_to_visit_for(text):
+    assert visit_soon(p(text)) == []
+
+
+def test_visit_soon_ignores_past_history(cat_profile):
+    assert visit_soon(p(history="去年有皮膚紅腫、口臭")) == []
+
+
+@pytest.mark.parametrize("extra,urgent", [
+    ({}, False), ({"energy": "less"}, True), ({"vomiting_days": 1}, True), ({"vomiting": "one"}, True),
+    ({"energy": "same", "vomiting_days": 0}, False)])
+def test_watery_stool_level(extra, urgent):
+    profile = coded(stool=["liquid"], **extra)
+    assert bool(red_flags(profile)) is urgent and bool(visit_soon(profile)) is not urgent
+    profile["pet"]["age_years"] = 0.9
+    assert "未滿 1 歲" in red_flags(profile)[0]
+
+
+U, S, N = "urgent", "soon", None      # 討論定案的表格：(顏色是, 其他狀況) → (偏紫, 蒼白)
+@pytest.mark.parametrize("change,signs,purple,pale", [
+    ("usual", ["breathing"], U, U), ("pink", ["breathing", "weak"], U, U), (None, ["breathing"], U, U),
+    ("sudden", ["weak"], U, U),
+    ("sudden", ["none"], U, S), ("usual", ["weak"], U, S), ("sudden", None, U, S),
+    (None, ["none"], U, S), (None, ["weak"], U, S), (None, None, U, S),
+    ("usual", ["none"], N, N), ("pink", ["none"], N, N),
+    ("usual", None, S, S), ("pink", None, S, S),          # 表格沒有這一格：我們先放近期看診
+])
+def test_tongue_table(change, signs, purple, pale):
+    for color, expected in (("blue_purple_tongue", purple), ("pale_tongue", pale)):
+        answers = {"tongue_color_change": change, "tongue_color_signs": signs}
+        profile = coded(**{k: v for k, v in answers.items() if v})
+        profile["photo_signs"] = [color]
+        assert (bool(red_flags(profile)), bool(visit_soon(profile))) == (expected == U, expected == S)

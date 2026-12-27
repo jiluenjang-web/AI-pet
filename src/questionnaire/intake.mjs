@@ -3,7 +3,7 @@ import { assert } from '../validation.mjs';
 
 export const intakeVersion = 'general-intake-v1';
 export const required =
-  'species age sex neutered purpose temperature_preference diet appetite water_intake stool urine_volume vomiting_days energy sleep history medications'.split(
+  'species emergency age sex neutered purpose temperature_preference diet appetite water_intake stool urine_volume vomiting_days energy sleep history medications'.split(
     ' ',
   );
 const auto = new Set(['species', 'pet_name', 'breed', 'sex']);
@@ -33,7 +33,7 @@ const fields = groups.flatMap(([title, items], page) =>
     prefill: auto.has(q.id) ? 'auto' : confirm.has(q.id) ? 'confirm' : 'none',
   })),
 );
-export const intakeLayout = fields.map(({ id, title, page, required, parent, parent_value, prefill, hint }) => ({
+export const intakeLayout = fields.map(({ id, title, page, required, parent, parent_value, prefill, hint, alert }) => ({
   id,
   title,
   page,
@@ -42,6 +42,7 @@ export const intakeLayout = fields.map(({ id, title, page, required, parent, par
   parent_value,
   prefill,
   hint,
+  alert,
 }));
 const optionsOf = (q) => Object.entries(q.choices).map(([value, label]) => ({ value, label }));
 // Only for showing answers saved before a question was replaced. Not part of any contract.

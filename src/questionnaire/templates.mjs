@@ -46,10 +46,16 @@ const eyeRules = {
   third_eyelid_protrusion: [onset('eye_third_eyelid_onset', '第三眼瞼露出大約何時開始？')],
   injury_or_bleeding: [choice('eye_incident', '拍照前是否有眼部外傷或刺激物接觸？', [{ value: 'trauma', label: '碰撞／抓傷' }, { value: 'chemical', label: '化學品' }, { value: 'foreign_body', label: '異物' }, { value: 'none', label: '沒有' }, { value: 'unknown', label: '不確定' }], 'multiple_choice')],
 };
+// Light can tint a photo, so the owner looks again before a colour counts as urgent.
+const tongueColor = [
+  choice('tongue_color_change', '看起來偏紫或偏白。請在自然光下再看一次舌頭，這個顏色是？', [{ value: 'usual', label: '平常就這樣（含天生黑斑）' }, { value: 'sudden', label: '最近突然變的' }, { value: 'pink', label: '再看一次其實是粉紅色' }, { value: 'unknown', label: '不確定' }]),
+  choice('tongue_color_signs', '牠現在有沒有以下狀況？（可複選）', [{ value: 'breathing', label: '很喘或張口呼吸' }, { value: 'weak', label: '沒精神或虛弱' }, { value: 'none', label: '都沒有' }, { value: 'unknown', label: '不確定' }], 'multiple_choice'),
+];
 const tongueRules = {
   dark_pigmentation: [onset('tongue_dark_area_onset', '舌頭的深色區大約何時注意到？')],
-  redness: [onset('tongue_redness_onset', '舌頭發紅大約何時開始？')],
-  pallor: [onset('tongue_pallor_onset', '舌頭顏色變淡大約何時注意到？')],
+  red_tongue: [onset('tongue_redness_onset', '舌頭發紅大約何時開始？')],
+  blue_purple_tongue: tongueColor,
+  pale_tongue: tongueColor,
   ulcer_like_defect: [choice('tongue_oral_discomfort', '最近是否有口臭、流口水或吃東西變慢？', [{ value: 'bad_breath', label: '口臭' }, { value: 'drooling', label: '流口水' }, { value: 'slow_eating', label: '吃東西變慢／不願吃' }, { value: 'none', label: '都沒有' }, { value: 'unknown', label: '不確定' }], 'multiple_choice')],
   visible_blood: [choice('tongue_bleeding', '是否看到舌頭或口腔出血？', [{ value: 'yes', label: '有' }, { value: 'no', label: '沒有' }, { value: 'unknown', label: '不確定' }])],
 };
@@ -65,7 +71,9 @@ function findingOf(body, observations, feature) {
 }
 export function questionsForFinding(session, body, image) {
   const rules = body === 'eye' ? eyeRules : tongueRules;
-  return Object.entries(rules).flatMap(([feature, definitions]) => findingOf(body, image.observations, feature) === 'observed' ? definitions.map(definition => questionFor(session, body, image, definition)) : []);
+  // Two colours can share the same questions; ask them once.
+  const definitions = new Set(Object.entries(rules).flatMap(([feature, questions]) => findingOf(body, image.observations, feature) === 'observed' ? questions : []));
+  return [...definitions].map(definition => questionFor(session, body, image, definition));
 }
 export function baselineQuestion(session, body, image, feature) {
   return questionFor(session, body, image, onset('appearance_baseline', `${body === 'eye' ? '這隻眼' : '舌頭上的這個區域'}，平常就有這個外觀嗎？`));

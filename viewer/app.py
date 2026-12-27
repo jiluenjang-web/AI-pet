@@ -19,6 +19,7 @@ sys.path[:0] = [str(HERE.parent / "src"), str(HERE)]
 import streamlit as st  # noqa: E402
 
 import demo_backend as backend  # noqa: E402
+from petrag.red_flags import VISIT_SOON  # noqa: E402
 from petrag.sources import ProfileError, SourceError, load_profile, make_source  # noqa: E402
 
 SPECIES = {"cat": "貓", "dog": "狗"}
@@ -88,6 +89,10 @@ def show_result(result: dict[str, Any], parts: dict[str, str] | None = None) -> 
             st.write(f"- {w}")
         st.caption(result["health_status"]["summary"])
     else:
+        for note in result.get("reminders", []):
+            st.error(f"**請先再確認**　{note}")
+        if result.get("vet_visit"):
+            st.warning(f"**建議近期安排看診**　{VISIT_SOON}\n\n" + "\n".join(f"- {r}" for r in result["vet_visit"]))
         hs = result["health_status"]
         st.subheader("健康狀態")
         st.info(hs["summary"])
