@@ -31,6 +31,7 @@
 | POST /api/health-advice-requests | health-advice-create-request | 201／200 health-advice-create-response |
 | GET /api/health-advice-requests/:id | 無 | 固定快照 health-advice-request-data |
 | GET /api/health-advice-requests/:id/status | 無 | health-advice-status-response |
+| GET /api/health-advice-requests/:id/report-view | 無 | 報告頁 `/report.html?id=` 專用的唯讀資料。合併固定快照與 Python 已存的 `/report`，去掉除錯欄位。未完成回 409；Python 沒開時 analysis 為 null，text 帶原本的純文字報告 |
 | POST /api/health-advice-requests/:id/status | health-advice-status-notification | health-advice-status-ack，限本機回報 |
 | GET /api/health-advice-requests/:id/events | 無 | SSE status 與 delivery 事件 |
 | GET /api/health-advice-requests/:id/delivery | 無 | health-advice-delivery-response |

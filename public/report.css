@@ -1,0 +1,106 @@
+/* 標題字型：LXGW WenKai TC（SIL OFL 1.1，見 fonts/OFL.txt），只收錄固定標題與證型名稱用到的字。 */
+@font-face{font-family:"Report Kai";src:url(/fonts/report-kai.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--ink:#26332d;--green:#1f5645;--deep:#183f33;--line:#d9cfb4;--muted:#5d5a48;--card:#fffdf6;--red:#a5342a;--kai:"Report Kai","Noto Sans TC",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#f4f0df;color:var(--ink);font:16px/1.7 "Noto Sans TC",system-ui,sans-serif;overflow-wrap:anywhere;text-wrap:pretty}
+.wrap{width:min(1080px,calc(100% - 40px));margin:auto}
+h1,h2,h3,p,ul,dl,dd{margin:0}
+ul{padding-left:20px}
+a{color:var(--green)}
+:focus-visible{outline:3px solid #5e91db;outline-offset:3px}
+.small{font-size:14px;line-height:1.6;color:var(--muted)}
+.note{padding:10px 16px;border-radius:6px;background:#e8e6cf;font-size:14px}
+
+header{background:var(--deep);color:#f7f1de;padding:18px 0 34px}
+.topline{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;font-size:14px;color:#d8dfcb;margin-bottom:22px}
+.hero{display:flex;flex-wrap:wrap;align-items:center;gap:20px 28px}
+.portrait{width:124px;height:124px;flex:none}
+.who{flex:1 1 280px}
+h1{font:700 44px/1.2 var(--kai)}
+#pet-name{display:block;font:600 24px/1.4 "Noto Sans TC",system-ui,sans-serif;margin-bottom:4px}
+#facts{margin-top:10px;color:#e4e8d6}
+#facts span{display:inline-block;margin-right:18px}
+.cabinet{flex:0 1 340px;height:auto;border-radius:4px}
+
+main{display:flex;flex-direction:column;gap:52px;padding:28px 0 48px}
+section{display:flex;flex-direction:column;gap:18px}
+.title{display:flex;align-items:center;gap:16px}
+.seal{flex:none;width:52px;height:52px;display:grid;place-items:center;background:var(--red);color:#fff8ea;border-radius:7px;font:700 32px/1 var(--kai)}
+h2{font:700 30px/1.3 var(--kai)}
+h2.plain,.soon h2{font:700 22px/1.4 "Noto Sans TC",system-ui,sans-serif}
+h2.plain+.small{margin-top:-14px}
+h3{font-size:18px;line-height:1.5}
+.row{display:flex;flex-wrap:wrap;gap:16px}
+.summary{font-size:20px;line-height:1.75;font-weight:600}
+article{background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:10px;flex:1 1 auto}
+
+.soon{background:#f7d58c;color:#432a05;border-radius:6px;padding:22px 24px;flex-flow:row wrap;align-items:center;gap:14px 36px}
+.soon>*{flex:1 1 280px}
+.soon ul{font-size:17px;font-weight:600}
+main>.soon+.soon{margin-top:-36px}
+.urgent{background:#a3271f;color:#fff;border-radius:6px;padding:34px 28px;font-size:18px}
+.urgent h2{font-size:34px}
+.urgent ul{font-size:21px;line-height:1.6;font-weight:700}
+
+.pattern{flex:1 1 330px;padding:28px 26px;display:flex;gap:24px}
+.pattern h3{flex:none;writing-mode:vertical-rl;font:700 38px/1.15 var(--kai);letter-spacing:.06em;border-right:1px solid var(--line);padding-right:18px}
+.pattern>div{flex:1;display:flex;flex-direction:column;gap:14px}
+.pattern.lead{flex-grow:1.35;background:var(--deep);border-color:var(--deep);color:#fbf5e2}
+.pattern.lead h3{font-size:46px;border-color:#4d7161}
+.level{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:15px;font-weight:600}
+.dots{display:flex;gap:6px}
+.dots i{width:12px;height:12px;border:2px solid var(--green);border-radius:50%}
+.dots .on{background:var(--green)}
+.lead .dots i{border-color:#d6ab45}
+.lead .dots .on{background:#d6ab45}
+.why{font-size:14px;font-weight:600;color:var(--muted)}
+.lead .why,.lead .sources{color:#d3dcc8}
+.sources{font-size:14px;color:var(--muted)}
+summary{cursor:pointer;color:var(--green);font-weight:600;padding:4px 0}
+.lead summary{color:#f0cf7f}
+
+.photo{flex:1 1 150px;display:flex;flex-direction:column}
+.photo.wide{flex-basis:280px}
+.frame{height:200px;display:grid;place-items:center;background:#e6dfc8;padding:0}
+.frame img{width:100%;height:200px;object-fit:contain;display:block}
+.frame p{padding:12px;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{background:#fdeccb;color:#6b4206;font-size:14px;line-height:1.4;font-weight:600;padding:5px 12px;border-radius:99px}
+
+dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:20px 28px}
+dl div{border-top:1px solid #b9ad8b;padding-top:10px}
+dt{font-weight:700}
+dd{white-space:pre-line}
+
+.drawer{flex:1 1 290px;display:flex;flex-direction:column}
+.front{background:#7f4d2b;border-top:6px solid #9d663d;padding:18px 18px 12px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px}
+.front h3{width:100%;flex:1;display:grid;place-items:center;background:#f6edd3;border:2px solid #c9a24b;padding:10px 14px;text-align:center}
+.pull{width:40px;height:20px}
+.product{flex:1 1 400px;padding:20px;display:flex;flex-wrap:wrap;gap:20px}
+.product .body{flex:1 1 140px;padding:0}
+.pack{flex:0 0 116px;min-height:150px;border-radius:6px;background:#ece7d2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600}
+.pack svg{width:84px;height:98px}
+
+.text{white-space:pre-wrap}
+.closing{border-top:1px solid #b9ad8b;padding-top:24px;gap:8px}
+.closing+.closing{border:0;padding:0;margin-top:-28px}
+nav{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+button,.button{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border:1px solid var(--green);border-radius:6px;background:var(--green);color:#fff;font:600 16px/1.2 inherit;font-family:inherit;font-size:16px;font-weight:600;text-decoration:none;cursor:pointer}
+.plain.button{background:#fff;color:var(--green);align-self:flex-start}
+.versions{flex-basis:100%}
+
+@media(max-width:960px){.cabinet{display:none}}
+@media(max-width:700px){h2{font-size:27px}main{gap:44px}.pattern{padding:24px 20px;gap:18px}}
+@media print{
+  *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  @page{margin:12mm}
+  body{background:#fff;font-size:11pt}
+  .wrap{width:auto;margin:0 16px}
+  .cabinet,nav{display:none}
+  main{gap:26px;padding:18px 0}
+  article,.soon,.urgent,.title,dl div{break-inside:avoid}
+  .title,h2{break-after:avoid}
+  .closing+.closing{margin-top:0}
+}

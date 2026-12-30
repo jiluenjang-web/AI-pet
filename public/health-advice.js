@@ -28,6 +28,7 @@ export function createHealthAdviceUI({ beforeSubmit=async()=>true, api, notice, 
     $('#health-retry-create').hidden = !createUnconfirmed; $('#health-retry-create').disabled = creating;
     $('#health-retry-analysis').hidden = status !== 'failed'; $('#health-retry-analysis').disabled = getPhotoBusy();
     $('#health-back').hidden = active();
+    $('#health-report-link').hidden = status !== 'completed'; $('#health-report-link').href = `/report.html?id=${encode(requestId)}`;
     const deliveryFailed = status === 'processing' && delivery?.request_status === 'failed';
     $('#health-dispatch').hidden = !deliveryFailed;
     $('#health-delivery').hidden = !active() || cancelling || !delivery;

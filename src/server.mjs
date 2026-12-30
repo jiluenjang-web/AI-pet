@@ -14,11 +14,13 @@ import { createPhotoJobs } from './vision/jobs.mjs';
 import { acceptAnswers } from './questionnaire/answers.mjs';
 import { editTestResult } from './session/test-results.mjs';
 import { createAdviceService } from './health-advice/service.mjs';
+import { reportView } from './health-advice/report.mjs';
 const maxBody = 31 * 1024 * 1024;
 function json(res, status, data) { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(data)); }
 async function bytes(req, limit) { let size = 0; const chunks = []; for await (const c of req) { size += c.length; if (size > limit) throw new InputError('請求資料太大。', 'request_too_large', 413); chunks.push(c); } return Buffer.concat(chunks); }
 async function readJson(req) { assert(/^application\/json\b/i.test(req.headers['content-type'] ?? ''), '請傳送 JSON。', 'invalid_request', 415); try { return JSON.parse((await bytes(req, 256 * 1024)).toString('utf8')); } catch (e) { if (e instanceof InputError) throw e; throw new InputError('JSON 格式不正確。'); } }
-const staticFiles = { '/offline.js':['offline.js','text/javascript'], '/intake.js':['intake.js','text/javascript'],  '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/test-results.js': ['test-results.js', 'text/javascript'], '/questionnaire.js': ['questionnaire.js', 'text/javascript'], '/health-advice.js': ['health-advice.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'] };
+const staticFiles = { '/report.html':['report.html','text/html'], '/report.js':['report.js','text/javascript'], '/report.css':['report.css','text/css'], '/fonts/report-kai.woff2':['fonts/report-kai.woff2','font/woff2'],
+  '/offline.js':['offline.js','text/javascript'], '/intake.js':['intake.js','text/javascript'],  '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/test-results.js': ['test-results.js', 'text/javascript'], '/questionnaire.js': ['questionnaire.js', 'text/javascript'], '/health-advice.js': ['health-advice.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'] };
 export function createAppServer({ dataDir = fileURLToPath(new URL('../data', import.meta.url)), apiKey = process.env.GEMINI_API_KEY?.trim(), model = process.env.GEMINI_VISION_MODEL?.trim(), groqApiKey = process.env.GROQ_API_KEY?.trim(), groqModel = process.env.GROQ_VISION_MODEL?.trim() || defaultGroqModel, analyze = analyzeImage, logger = console, now = () => new Date(), cleanupIntervalMs = 60 * 60 * 1000, analysisTimeoutMs = 60000, healthAdviceBaseUrl = process.env.HEALTH_ADVICE_BASE_URL?.trim() || 'http://127.0.0.1:8767', healthAdviceLabel = process.env.HEALTH_ADVICE_LABEL?.trim() || '健康建議服務', healthAdviceOptions = {} } = {}) {
   const store = createSessionStore(dataDir, { now });
   const originals = createImageStore({ db: store.db, directory: dataDir, repoRoot: fileURLToPath(new URL('../', import.meta.url)), now, logger });
@@ -50,6 +52,11 @@ export function createAppServer({ dataDir = fileURLToPath(new URL('../data', imp
         if (req.method !== 'POST') throw new InputError('這個入口不支援此操作。', 'method_not_allowed', 405);
         const result = await advice.create(await readJson(req));
         return json(res, result.created ? 201 : 200, result.data);
+      }
+      const reportRoute = path.match(/^\/api\/health-advice-requests\/([^/]+)\/report-view$/);
+      if (req.method === 'GET' && reportRoute) {
+        let id; try { id = decodeURIComponent(reportRoute[1]); } catch { throw new InputError('請求 ID 編碼不正確。'); }
+        return json(res, 200, await reportView({ db: store.db, baseUrl: healthAdviceBaseUrl, id }));
       }
       const adviceRoute = path.match(/^\/api\/health-advice-requests\/([^/]+)(?:\/(status|cancel|events|delivery|dispatch))?$/);
       if (adviceRoute) {
