@@ -12,7 +12,30 @@ const slots = [];
 const findingLabels = { observed: '有觀察到', not_observed: '可判讀範圍未見', unknown: '無法判讀' };
 const regionLabels = { tip: '舌尖', body: '舌體中段', root: '舌根', unknown: '位置不確定' };
 const statuses = { ok: '可判讀', retake_required: '需要重拍', unable_to_assess: '無法判讀', processing_failed: '處理失敗' };
-function notice(text, error = false) { $('#notice').textContent = text; $('#notice').className = `notice${error ? ' error' : ''}`; }
+function notice(text, error = false) { $('#notice').textContent = text; $('#notice').className = `notice${error ? ' error' : ''}`; showToast(text, error); }
+// 頁面很長，上方的訊息常常不在畫面裡；看不到時在畫面底部再顯示一次。錯誤會留到飼主做下一個動作或有新訊息。
+let toastTimer = null;
+function showToast(text, error) {
+  const toast = $('#toast'), box = $('#notice').getBoundingClientRect();
+  clearTimeout(toastTimer);
+  toast.hidden = box.bottom > 0 && box.top < innerHeight;
+  if (toast.hidden) return;
+  $('#toast-text').textContent = text; toast.className = `toast${error ? ' error' : ''}`;
+  if (!error) toastTimer = setTimeout(() => { toast.hidden = true; }, 6000);
+}
+const photoName = photo => photo.body_part === 'tongue' ? '舌頭' : photo.view === 'left' ? '左眼' : '右眼';
+// 照片辨識完但不能用時要告訴飼主的話；可用或仍在辨識時回傳空字串。
+function photoProblem(photo) {
+  const status = photo.is_analyzing ? null : photo.result?.status, name = photoName(photo);
+  if (status === 'retake_required') return `${name}照片需要重拍。${photo.result.retake_instructions?.[0] ?? ''}`;
+  if (status === 'unable_to_assess') return `${name}照片看不清楚，無法判讀，請換一張。`;
+  if (status === 'processing_failed') return `${name}照片辨識失敗。照片已保留，可在下方結果按「重試照片辨識」。`;
+  return '';
+}
+function photoOutcome(photos) {
+  const problems = (session.photos ?? []).filter(p => photos.some(x => x.image_id === p.image_id)).map(photoProblem).filter(Boolean);
+  return problems.length ? [problems.join(' '), true] : ['照片辨識結果已保存，可查看結果或繼續填答。', false];
+}
 async function api(path, options) {
   const r = await fetch(path, options);
   let data; try { data = await r.json(); } catch { throw new Error('服務回應無法解析。'); }
@@ -104,7 +127,7 @@ async function pollPhotos() {
   let refreshed = false;
   try { if (refresh) { await refreshSession(sessionId); refreshed = true; } }
   catch { notice('連線中斷，尚未確認辨識結果；正在重新確認。', true); }
-  if (refreshed && outcomes.every(x => x.status === 'fulfilled') && !currentPhotos().some(p => p.is_analyzing)) notice(operationErrors[0]?.message || '照片辨識結果已保存，可查看結果或繼續填答。', operationErrors.length > 0);
+  if (refreshed && outcomes.every(x => x.status === 'fulfilled') && !currentPhotos().some(p => p.is_analyzing)) notice(...(operationErrors.length ? [operationErrors[0].message, true] : photoOutcome(waiting)));
   if (unregistered) { renderResults(); notice('未確認照片上傳成功，請重新送出照片；原有資料已保留。', true); }
   photoPolling = false; updatePhotoControls(); schedulePhotoPoll();
 }
@@ -132,7 +155,8 @@ async function photoWork(photos, request) {
   if (session?.session_id !== sessionId) return;
   if (uncertain) notice('連線中斷，尚未確認辨識結果；正在重新確認。', true);
   else if (failed) notice(failed.message, failed.code !== 'image_analysis_cancelled');
-  else notice(session.photos?.some(p => photos.some(x => x.image_id === p.image_id) && p.last_error?.code === 'image_analysis_cancelled') ? '照片辨識已取消，原圖與既有結果已保留。' : '照片辨識結果已保存，可查看結果或繼續填答。');
+  else if (session.photos?.some(p => photos.some(x => x.image_id === p.image_id) && p.last_error?.code === 'image_analysis_cancelled')) notice('照片辨識已取消，原圖與既有結果已保留。');
+  else notice(...photoOutcome(photos));
   return !failed && !uncertain;
 }
 async function cancelPhoto(photo) {
@@ -242,7 +266,7 @@ function makeSlot(parent, body, i) {
   const slot = { body, input, choose, selectionStatus, view, scenario, demoLabel, preview, file: null, id: null, url: null, ready: false }; slots.push(slot);
   preview.addEventListener('click', () => { const title = body === 'eye' ? (slot.view.value === 'left' ? '寵物左眼照片' : slot.view.value === 'right' ? '寵物右眼照片' : '眼睛照片') : '舌像照片'; if (slot.ready && slot.file) openPhoto({ title, file: slot.file }); else if (slot.savedImageId) openPhoto({ title, url: originalPhotoUrl(session.session_id, slot.savedImageId) }); });
   input.addEventListener('change', async () => {
-    if (slot.url) URL.revokeObjectURL(slot.url); slot.file = null; slot.id = null; slot.ready = false; selectionStatus.textContent = '尚未選擇照片'; preview.replaceChildren(node('span', '尚未選擇照片'));
+    if (slot.url) URL.revokeObjectURL(slot.url); slot.file = null; slot.id = null; slot.ready = false; selectionStatus.textContent = '尚未選擇照片'; selectionStatus.className = 'muted'; preview.replaceChildren(node('span', '尚未選擇照片'));
     const f = input.files[0]; if (!f) { slot.savedImageId = null; restoreSavedPreviews(); return; }
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type) || f.size > 10 * 1024 * 1024) { input.value = ''; notice('請選擇 10 MB 內的 JPG、PNG 或 WebP。', true); return; }
     const url = URL.createObjectURL(f); slot.url = url; const img = node('img'); img.alt = '待送出的照片預覽'; img.src = url;
@@ -263,7 +287,9 @@ function restoreSavedPreviews() {
     const photo = photos.find(x => x.body_part === slot.body && (slot.body === 'tongue' || x.view === expectedView));
     if (!photo) continue;
     slot.choose.textContent = '更換照片';
-    slot.selectionStatus.textContent = photo.is_analyzing ? '照片已上傳，正在辨識。' : '照片已保存，可點擊預覽；要更換請選擇新照片。';
+    const problem = photoProblem(photo);
+    slot.selectionStatus.textContent = photo.is_analyzing ? '照片已上傳，正在辨識。' : problem || '照片已保存，可點擊預覽；要更換請選擇新照片。';
+    slot.selectionStatus.className = problem ? 'photo-error' : 'muted';
     if (slot.savedImageId === photo.image_id) continue;
     slot.savedImageId = photo.image_id; slot.id = photo.image_id;
     if (slot.view) slot.view.value = photo.view;
@@ -305,6 +331,9 @@ async function upload(body, one = null) {
   if (body === 'eye') {
     if (selected.some(s => !s.view.value)) throw new Error('請選擇照片屬於寵物左眼或右眼。');
     if (new Set(selected.map(s => s.view.value)).size !== selected.length) throw new Error('左右眼標記不可重複。');
+    // 第一次要兩眼一起送；之後可以只更新一眼。
+    const eyes = new Set([...(session.photos ?? []).filter(p => p.body_part === 'eye').map(p => p.view), ...selected.map(s => s.view.value)]);
+    if (eyes.size < 2) throw new Error(`眼睛需要左右各一張，還缺${eyes.has('left') ? '右眼' : '左眼'}照片。`);
   }
   const metadata = { pet_id: session.pet_id, session_id: session.session_id, species: session.species, body_part: body, images: selected.map(s => ({ image_id: s.id, ...(body === 'eye' ? { view: s.view.value } : {}) })) };
   const form = new FormData(); form.set('metadata', JSON.stringify(metadata)); form.set('mode', $('#mode').value);
@@ -353,7 +382,8 @@ function renderResults() {
     } else if (image.status !== 'ok') {
       const hint = node('p', '可更換照片，或切換分析方式後按上方辨識，使用已保存原圖再試。', 'muted'); card.append(hint);
     }
-    if (photo.result && !photo.is_analyzing) {
+    // 手動改判讀是開發測試用，只在示範模式出現；已經改過的照片仍可還原。
+    if (photo.result && !photo.is_analyzing && ($('#mode').value === 'mock' || photo.is_test_edited)) {
       const edit = node('button', '測試：手動修改判讀', 'secondary'); edit.type = 'button';
       edit.addEventListener('click', () => testEditor.open(photo, session.session_version));card.append(edit);
       if (photo.is_test_edited) card.append(node('p', '目前採用人工測試結果；原模型結果已保留，可在編輯器還原。', 'callout'));
@@ -445,6 +475,8 @@ $('#new-session').addEventListener('click',async()=>{
   location.reload();
 });
 $('#general-continue').addEventListener('click',()=>{if(!session?.layout)$('#workflow').scrollIntoView();});
+// 任何下一次點擊（含「關閉」）都表示已看到訊息；先收起，按鈕本身的新訊息會接著顯示。
+document.addEventListener('click', () => { $('#toast').hidden = true; }, true);
 $('#research-button').addEventListener('click', () => action(async () => { const data = await api('/api/research-index'); $('#research').textContent = data.content; $('#research').hidden = false; }));
 $('#pet-id').value = `pet-${crypto.randomUUID().slice(0, 8)}`;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/offline.js').catch(()=>notice('無法啟用離線重開，請保持此分頁開啟。',true));
@@ -455,6 +487,8 @@ async function boot(){
     $('#mode option[value=live]').disabled=!config.live_available;
     $('#health-submit').textContent=config.demo?'確認送出並產生展示摘要':'完成並送出健康建議分析';
     $('#mode option[value=groq]').disabled=!config.groq_available;
+    // 設好金鑰就預設真實分析，避免飼主沒切換而拿到固定範例；npm run demo 維持示範。
+    if(!config.demo)$('#mode').value=config.live_available?'live':config.groq_available?'groq':'mock';
     modeHint();
     if(!saved){notice('先確認物種，即可開始。');return;}
     session=await api('/api/sessions/'+encodeURIComponent(saved));

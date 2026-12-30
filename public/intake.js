@@ -567,6 +567,13 @@ export function intakeUI({ get, api, apply, notice, photos }) {
           row.report || (row.status === 'completed' ? '下游只回報完成，未附文字報告。' : '此版本尚無報告。'),
         ),
       );
+      if (row.status === 'completed') {
+        const link = el('a', '查看體質調養報告', 'button');
+        link.href = '/report.html?id=' + encodeURIComponent(row.health_advice_request_id);
+        link.target = '_blank';
+        link.rel = 'noopener';
+        d.querySelector('summary').after(link);
+      }
       for (const a of data.answers) {
         const q = [...s.general_questions.questions, ...s.retired_questions].find(
           (x) => x.question_id === a.question_id,

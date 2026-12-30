@@ -1,7 +1,7 @@
 export function createHealthAdviceUI({ beforeSubmit=async()=>true, api, notice, getSession, getPhotoBusy, refreshSession, onChange, getLabel }) {
   const $ = selector => document.querySelector(selector);
   const view = $('#health-advice-view');
-  let report=null;
+  let report=null, latestReport=null;
   let requestId = null, status = null, delivery = null, stream = null, generation = 0;
   let intent = null, creating = false, createUnconfirmed = false, cancelRequested = false, cancelTimer = null, cancelRetryReady = false, cancelSending = false;
   const key = 'ai-pet-health-advice-intent';
@@ -13,7 +13,7 @@ export function createHealthAdviceUI({ beforeSubmit=async()=>true, api, notice, 
   function clearCancelTimer() { clearTimeout(cancelTimer); cancelTimer = null; cancelRetryReady = false; }
   function render() {
     const visible = Boolean(requestId);
-    view.hidden = !visible;
+    view.hidden = !visible; renderLatest();
     if (getSession()) $('#workflow').hidden = visible;
     if (!visible) { onChange(); return; }
     const cancelling = status === 'cancelling' || cancelRequested;
@@ -22,19 +22,31 @@ export function createHealthAdviceUI({ beforeSubmit=async()=>true, api, notice, 
     $('#health-service-label').textContent = `目前服務：${getLabel()}`;
     $('#health-spinner').hidden = !active();
     $('#health-request-id').textContent = requestId;
-    $('#health-message').textContent = status === 'completed' ? (report||'服務已回報完成，未附文字報告。') : status === 'failed' ? ($('#health-message').dataset.failure || '健康建議分析失敗，請稍後再試。') : cancelling ? '正在確認下游分析已停止，原資料會保留。' : createUnconfirmed ? '尚未確認送出狀態，重試送出會沿用同一請求。' : '資料已配對保存，正在等待健康建議服務。';
+    $('#health-message').textContent = status === 'completed' ? completedMessage() : status === 'failed' ? ($('#health-message').dataset.failure || '健康建議分析失敗，請稍後再試。') : cancelling ? '正在確認下游分析已停止，原資料會保留。' : createUnconfirmed ? '尚未確認送出狀態，重試送出會沿用同一請求。' : '資料已配對保存，正在等待健康建議服務。';
     $('#health-cancel').hidden = !active(); $('#health-cancel').disabled = cancelling; $('#health-cancel').textContent = cancelling ? '正在中斷分析…' : '中斷分析';
     $('#health-cancel-retry').hidden = !cancelling || !cancelRetryReady; $('#health-cancel-retry').disabled = cancelSending;
     $('#health-retry-create').hidden = !createUnconfirmed; $('#health-retry-create').disabled = creating;
     $('#health-retry-analysis').hidden = status !== 'failed'; $('#health-retry-analysis').disabled = getPhotoBusy();
     $('#health-back').hidden = active();
     $('#health-report-link').hidden = status !== 'completed'; $('#health-report-link').href = `/report.html?id=${encode(requestId)}`;
+    $('#health-text').hidden = status !== 'completed' || !report;
+    if (status === 'completed' && report && $('#health-text-body').textContent !== report) { $('#health-text-body').textContent = report; $('#health-text').open = !calm(); }
+    if (status === 'completed') latestReport = requestId;
     const deliveryFailed = status === 'processing' && delivery?.request_status === 'failed';
     $('#health-dispatch').hidden = !deliveryFailed;
     $('#health-delivery').hidden = !active() || cancelling || !delivery;
     if (delivery) $('#health-delivery').textContent = delivery.request_status === 'delivered' ? '請求已送達，等待分析結果。' : delivery.request_status === 'failed' ? `${delivery.last_request_error || '尚未取得送達確認。'} 可按「再通知一次」，沿用原資料與請求。` : '正在通知健康建議服務…';
     onChange();
   }
+  // 只有開頭是一般段落的報告才收起文字；建議盡快就醫或認不得的格式一律直接攤開，不讓飼主漏看。
+  const calm = () => /^【(健康狀態|請先再確認|展示)/.test(report || '');
+  function completedMessage() {
+    if (!report) return '分析已完成，沒有附文字報告。';
+    if (!calm()) return '請先看下面的提醒。';
+    return /【(請先再確認|建議近期安排看診)】/.test(report) ? '報告準備好了，裡面有需要你留意的提醒。' : '報告準備好了。';
+  }
+  // 上方的「查看最近一次報告」：重新整理或返回資料後仍找得到；完成畫面自己有按鈕，不重複顯示。
+  function renderLatest() { $('#latest-report').hidden = !latestReport || Boolean(requestId); if (latestReport) $('#latest-report').href = `/report.html?id=${encode(latestReport)}`; }
   function hide() {
     closeStream(); clearCancelTimer(); requestId = null; status = null; delivery = null; intent = null; creating = false; createUnconfirmed = false; cancelRequested = false; cancelSending = false;
     localStorage.removeItem(key); $('#health-connection').textContent = ''; render();
@@ -149,7 +161,7 @@ export function createHealthAdviceUI({ beforeSubmit=async()=>true, api, notice, 
     try {
       const data=await api(endpoint('/status'));
       if (data.status==='cancelled') { hide();return; }
-      if(!pending && ['completed','failed'].includes(data.status)){hide();return;}
+      if(!pending && ['completed','failed'].includes(data.status)){hide();if(data.status==='completed'){latestReport=id;renderLatest();}return;}
       applyState(data);
       if (active()) {
         try { delivery=await api(endpoint('/delivery')); } catch { $('#health-connection').textContent='連線中斷，正在重新連線。'; }

@@ -40,7 +40,16 @@ body.viewing-photo{overflow:hidden}
 .intake-actions button,#missing-fields button,.save-row button{font-size:14px;padding:7px 12px;margin:2px}
 .recorded,.previous,.pet-row{overflow-wrap:anywhere;color:var(--green)}
 .previous,.pet-row{padding:12px;border-radius:12px;background:#f2f6ef}
-#versions,#health-message{white-space:pre-wrap;overflow-wrap:anywhere}
+#versions,#health-text-body{white-space:pre-wrap;overflow-wrap:anywhere}
 #start-general{margin:10px 0}
 #missing-fields{margin:16px 0}
 .intake-card{scroll-margin-top:90px}
+
+/* 訊息不在畫面內時，在底部再顯示一次。 */
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10;display:flex;align-items:center;gap:12px;width:min(560px,calc(100% - 24px));padding:12px 14px;border:1px solid var(--green);border-radius:12px;background:#e4eee2;box-shadow:0 8px 28px #0003}
+.toast p{flex:1;margin:0;overflow-wrap:anywhere}
+.toast button{flex:none;padding:8px 12px}
+.toast.error{background:#fceae4;color:#8b3829;border-color:#8b3829}
+#health-text{max-width:650px;margin:24px auto 0}
+#health-text-body{text-align:left}
+#versions .button{margin:10px 0}

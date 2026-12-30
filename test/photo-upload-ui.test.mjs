@@ -29,7 +29,7 @@ function fixture() {
     },
   };
   runInNewContext(source+`
-    render=()=>{renderResults();restoreSavedPreviews();}; updatePhotoControls=()=>{};schedulePhotoPoll=()=>{};notice=()=>{};
+    render=()=>{renderResults();restoreSavedPreviews();}; updatePhotoControls=()=>{};schedulePhotoPoll=()=>{};globalThis.notices=[];notice=(...args)=>notices.push(args);
     session={pet_id:'pet',session_id:'session',session_version:1,species:'dog',photos:[],package:{image_results:[]}};config={labels:{eye:{},tongue:{}}};
     globalThis.choose=async(body,index=0)=>{const slot=slots.filter(s=>s.body===body)[index];if(slot.view)slot.view.value=index===0?'left':'right';slot.input.files=[new File(['synthetic'],'synthetic.png',{type:'image/png'})];await slot.input.listeners.change();};
     globalThis.upload=upload;globalThis.slots=slots;
@@ -79,4 +79,19 @@ test('top eye analyze reuses both saved eyes once each and binds provider at cli
  h.context.selectMode('live');h.finish();
  for(let n=0;n<20&&!h.pending.length;n++)await new Promise(r=>setImmediate(r));
  assert.equal(h.pending.length,1);assert.equal(h.pending[0].mode,'groq');assert.equal(h.pending[0].metadata.images[0].image_id,'local-2');h.finish();await retry;
+});
+
+test('sending only one eye first says in plain words which eye is missing and uploads nothing',async()=>{
+ const h=fixture();await h.context.choose('eye',0);
+ await assert.rejects(h.context.upload('eye'),{message:'眼睛需要左右各一張，還缺右眼照片。'});assert.equal(h.pending.length,0);
+ await h.context.choose('eye',1);const both=h.context.upload('eye');h.finish();await both;
+ await h.context.choose('eye',0);const single=h.context.upload('eye');assert.equal(h.pending.length,1,'one eye can be replaced once both are saved');h.finish();await single;
+});
+
+test('a photo that cannot be used says so beside its button and in the notice instead of reporting success',async()=>{
+ for(const [status,words] of [['retake_required',/舌頭照片需要重拍/],['unable_to_assess',/舌頭照片看不清楚/],['processing_failed',/舌頭照片辨識失敗/]]){
+  const h=fixture();await h.context.choose('tongue');const upload=h.context.upload('tongue');h.finish(true,status);await upload;
+  const slot=h.context.slots.find(s=>s.body==='tongue');assert.match(slot.selectionStatus.textContent,words);assert.equal(slot.selectionStatus.className,'photo-error');
+  const [text,error]=h.context.notices.at(-1);assert.match(text,words);assert.equal(error,true);
+ }
 });

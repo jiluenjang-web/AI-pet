@@ -77,7 +77,7 @@ Gemini 與 Groq 共用 http-error.mjs，將供應商、HTTP 狀態碼、常見�
 
 ## 測試：手動修改判讀
 
-每張已有結果且未在辨識中的照片卡片提供「測試：手動修改判讀」。可切換 ok／retake_required／unable_to_assess／processing_failed、修改眼睛八項或舌像十九項，以及舌像可見範圍與特徵位置。ok 至少一項可判讀；舌像 observed 必須提供位置，且明確位置要在可見範圍內。其他狀態不保存 observations；重拍預設模擬 blur，品質 overall 依狀態自動產生。
+分析方式選「示範模式」時，每張已有結果且未在辨識中的照片卡片提供「測試：手動修改判讀」；真實分析時不顯示，已手動改過的照片仍可還原。可切換 ok／retake_required／unable_to_assess／processing_failed、修改眼睛八項或舌像十九項，以及舌像可見範圍與特徵位置。ok 至少一項可判讀；舌像 observed 必須提供位置，且明確位置要在可見範圍內。其他狀態不保存 observations；重拍預設模擬 blur，品質 overall 依狀態自動產生。
 
 套用後立即保存結果並重算示範追問，結果 meta.source=manual_test、model=null，畫面標示人工測試；匯出及之後建立的資料快照亦保留這個來源，不冒充 Gemini／Groq。原圖不改。原模型結果在 sessions.data_json.test_result_edits 內保留，編輯器可「還原模型結果」；重複修改不覆寫原備份，重新啟動仍能還原。正常重新辨識成功保存新結果後，退出該張的人工測試覆寫。
 
