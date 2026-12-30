@@ -28,7 +28,7 @@ body.viewing-photo{overflow:hidden}
 .controls,.intake-actions,.pager,.save-row,.pet-row,.previous{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:10px 0}
 .pager,.save-row{justify-content:space-between}
 .save-row{position:sticky;top:0;background:#fff;padding:10px 0;z-index:2;color:var(--green)}
-#intake-progress{width:100%;accent-color:var(--green)}
+#intake-progress{display:block;width:100%;height:8px;margin:0 0 8px;accent-color:var(--green)}
 .controls label{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
 .controls label:has(:checked){background:#e1f3e6;border-color:var(--green)}
 .controls input[type=radio],.controls input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--green)}
@@ -53,3 +53,58 @@ body.viewing-photo{overflow:hidden}
 #health-text{max-width:650px;margin:24px auto 0}
 #health-text-body{text-align:left}
 #versions .button{margin:10px 0}
+
+/* 樣本頁（拍照、活動與行為）：一次只留當下要用的東西，左右邊界、格寬和間距一致。 */
+.link{padding:4px 0;border:0;background:none;color:var(--green);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.pager-next{display:flex;gap:10px;margin-left:auto}
+.shots{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.shot{display:grid;grid-template-rows:auto auto 1fr auto;gap:8px;padding:14px;border:1px solid var(--line);border-radius:12px}
+.shot h3,.shot p{margin:0}
+.shot p{font-size:14px;overflow-wrap:anywhere}
+.shot .preview{width:100%;height:auto;aspect-ratio:4/3;margin:0}
+.shot .preview img{object-fit:cover}
+.shot-actions{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.shot-actions button{padding:10px 8px}
+#demo-controls{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tidy-page header{padding:14px 0}
+.tidy-page header .eyebrow{margin:0}
+.tidy-page header h1,.tidy-page header .lead,.tidy-page header nav,.tidy-page .step,.tidy-page .compact,.tidy-page [aria-labelledby=general-title]>.heading,.tidy-page #session-summary details{display:none}
+.tidy-page [aria-labelledby=general-title]{padding:12px 26px}
+.tidy-page #session-summary{display:flex;align-items:center;gap:10px}
+.tidy-page #session-label{flex:1;margin:0}
+.group-title{margin:28px 0 0;padding-bottom:8px;border-bottom:1px solid var(--line);font-size:16px}
+.intake-card.tidy{margin:0;padding:20px 0 4px;border:0}
+.intake-card.tidy legend{float:left;width:100%;padding:0;margin-bottom:10px}
+.intake-card.tidy legend+*{clear:both}
+.intake-card.tidy .controls{display:grid;grid-template-columns:repeat(5,1fr);margin:0}
+.intake-card.tidy .controls textarea{grid-column:1/-1;margin:0}
+.intake-card.tidy .controls{align-items:stretch}
+.intake-card.tidy .controls label{min-height:48px;margin:0}
+.intake-card.tidy.in-row{padding:0 0 18px}
+.intake-card.tidy.in-row legend{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+.intake-card.tidy .link{margin-top:10px}
+.intake-row{position:relative;margin:0;border-bottom:1px solid var(--line)}
+.intake-row summary{display:grid;grid-template-columns:1fr auto 12px;align-items:center;gap:14px;min-height:56px;padding:8px 0;list-style:none;color:inherit;font-size:15px}
+.intake-row summary::-webkit-details-marker{display:none}
+.intake-row summary::after{content:"";width:8px;height:8px;border:solid var(--green);border-width:0 2px 2px 0;transform:translate(1px,-2px) rotate(45deg)}
+.intake-row[open] summary::after{transform:translate(1px,2px) rotate(225deg)}
+.row-title{font-weight:650}
+.row-empty,.row-answer{color:var(--green);font-size:14px;text-align:right;overflow-wrap:anywhere}
+.row-empty{font-weight:600}
+@media(max-width:760px){
+.shots{grid-template-columns:1fr;gap:12px}
+.shot{grid-template-columns:112px 1fr;grid-template-rows:auto 1fr auto;column-gap:14px;padding:12px}
+.shot .preview{grid-row:1/-1;height:112px;aspect-ratio:auto}
+#demo-controls{grid-template-columns:1fr;gap:0}
+.tidy-page [aria-labelledby=general-title]{padding:8px 18px}
+.intake-card.tidy .controls{grid-template-columns:repeat(2,1fr)}
+.intake-row summary{grid-template-columns:1fr fit-content(38%) 12px}
+}
+.tidy-page #workflow .pager,.tidy-page #general-demo .pager{margin:20px 0 0}
+.tidy-page .pager-next{align-items:center}
+.tidy-page .pager button{margin:0}
+.tidy-page .heading{margin-bottom:16px}
+.tidy-page .heading p{margin-bottom:0}
+.tidy-page .save-row{margin:0 0 6px;min-height:32px}
+.tidy-page .save-row .link{padding:4px 0;margin:0}
+.tidy-page #mode-hint{margin:14px 0 0}

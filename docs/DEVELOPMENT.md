@@ -108,7 +108,7 @@ npm start
 
 Node 預設連 http://127.0.0.1:8767；HEALTH_ADVICE_BASE_URL 可改同機 origin，HEALTH_ADVICE_LABEL 控制 UI 服務名稱。Python 不啟動不影響照片與問卷，但送出健康建議後無法取得送達確認。兩個 terminal 的 PowerShell／Git Bash 指令、測試工具及再通知／中斷行為見 [交接實作](HEALTH-ADVICE.md)。照片的 mock 模式不會自動替代健康建議下游。
 
-VS Code 內嵌瀏覽器：重啟 Node 不會重新執行已開啟頁面的 JavaScript。更新前端後，按網頁網址列左側 Reload（內嵌瀏覽器亦提供 Ctrl+R／Hard Reload Ctrl+Shift+R），再確認新版選檔區顯示「更換照片／照片已保存」。只有重啟 terminal 的服務仍可能繼續使用舊介面。
+VS Code 內嵌瀏覽器：重啟 Node 不會重新執行已開啟頁面的 JavaScript。更新前端後，按網頁網址列左側 Reload（內嵌瀏覽器亦提供 Ctrl+R／Hard Reload Ctrl+Shift+R），再確認新版選檔區顯示「換一張／辨識完成」。只有重啟 terminal 的服務仍可能繼續使用舊介面。
 
 ## Groq 視覺備援（2026-12-17）
 

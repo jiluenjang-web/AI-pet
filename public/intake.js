@@ -36,9 +36,12 @@ function format(q, a) {
       .join('、') + (q.unit ? ' ' + q.unit : '')
   );
 }
+// 樣本：先只有「活動、行為與身體狀況」這一頁用新的排法，確認方向後再套到其他頁。
+const tidyPage = 4;
 export function intakeUI({ get, api, apply, notice, photos }) {
   let id,
     page = 0,
+    atPhotos = false,
     timer,
     inFlight,
     problem = '',
@@ -47,6 +50,7 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     versionKey = '',
     blocked = false;
   const unsaved = new Map();
+  const opened = new Set();
   const root = $('#general-demo-questions');
   const key = (kind) => prefix + kind + '.' + id;
   const pending = () =>
@@ -380,6 +384,94 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     box.append(actions);
     return box;
   }
+  // 選填題收成一行，只顯示題目和目前的答案；點開才看到選項。
+  function row(q, f, a) {
+    const line = el('details', undefined, 'intake-row');
+    const answered = a && !['cleared', undefined].includes(a.answer_state);
+    const head = el('summary');
+    head.append(el('span', q.text, 'row-title'), el('span', answered ? format(q, a) : '填寫', answered ? 'row-answer' : 'row-empty'));
+    line.open = opened.has(f.id);
+    line.ontoggle = () => opened[line.open ? 'add' : 'delete'](f.id);
+    line.append(head, choices(q, f, a, (text) => {
+      head.lastChild.textContent = text || '填寫';
+      head.lastChild.className = text ? 'row-answer' : 'row-empty';
+    }));
+    return line;
+  }
+  // 選項排成等寬格線，「不確定」就是其中一個選項；不想答的選填題留空即可，不需要「跳過」。
+  function choices(q, f, a, changed = () => {}) {
+    const box = el('fieldset', undefined, 'intake-card tidy' + (f.required ? '' : ' in-row'));
+    box.id = 'field-' + f.id;
+    box.tabIndex = -1;
+    box.append(el('legend', q.text));
+    if (f.hint) box.append(el('small', f.hint));
+    const old = prior[f.id];
+    const save = (state, value = null) => {
+      enqueue(q, state, value);
+      changed(format(q, { answer_state: state, value }));
+    };
+    if (f.prefill === 'confirm' && old && !a && old.answer_state === 'answered') {
+      const hint = el('div', undefined, 'previous');
+      hint.append(
+        el('span', '上次（' + prior.date + '） ' + format(q, old)),
+        button('和上次一樣', () => {
+          save('answered', old.value);
+          draw();
+        }),
+      );
+      box.append(hint);
+    }
+    const controls = el('div', undefined, 'controls');
+    box.append(controls);
+    if (!q.options) {
+      const n = el('textarea');
+      n.maxLength = 500;
+      n.setAttribute('aria-label', q.text);
+      n.value = a?.answer_state === 'answered' ? a.value : '';
+      n.oninput = () => (n.value.trim() ? save('answered', n.value) : save('cleared'));
+      controls.append(n);
+      return box;
+    }
+    const multi = q.answer_type === 'multiple_choice';
+    const alone = (n) => ['none', 'unseen', 'unknown'].includes(n.value);
+    for (const o of [...q.options.filter((x) => x.value !== 'unknown'), { value: 'unknown', label: '不確定' }]) {
+      const label = el('label'),
+        n = el('input');
+      Object.assign(n, {
+        name: q.question_instance_id,
+        type: multi ? 'checkbox' : 'radio',
+        value: o.value,
+        checked: o.value === 'unknown' ? a?.answer_state === 'unknown' : [a?.value].flat().includes(o.value),
+      });
+      n.onchange = () => {
+        if (!multi) return n.value === 'unknown' ? save('unknown') : save('answered', n.value);
+        if (n.checked)
+          for (const other of controls.querySelectorAll('input'))
+            if (other !== n && (alone(n) || alone(other))) other.checked = false;
+        const picked = [...controls.querySelectorAll(':checked')].map((x) => x.value);
+        if (!picked.length) save('cleared');
+        else if (picked[0] === 'unknown') save('unknown');
+        else save('answered', picked);
+      };
+      label.append(n, el('span', o.label));
+      controls.append(label);
+    }
+    if (!f.required && !multi && a && a.answer_state !== 'cleared') {
+      const clear = button('清除答案', () => {
+        save('cleared');
+        draw();
+      });
+      clear.className = 'link';
+      box.append(clear);
+    }
+    return box;
+  }
+  function drawTidy(fields) {
+    const must = fields.filter((f) => f.required),
+      more = fields.filter((f) => !f.required);
+    root.append(el('h3', '必答（' + must.length + ' 題）', 'group-title'), ...must.map((f) => choices(f.q, f, f.a)));
+    root.append(el('h3', '選填，有注意到再填（' + more.length + ' 題）', 'group-title'), ...more.map((f) => row(f.q, f, f.a)));
+  }
   function draw() {
     const s = get();
     if (!s?.layout) return;
@@ -388,7 +480,8 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     $('#intake-back').hidden = page === 0;
     $('#general-continue').textContent = page === 0 ? '前往拍照' : page === 5 ? '查看補充問卷' : '下一頁';
     root.replaceChildren();
-    for (const f of fields) {
+    if (page === tidyPage) drawTidy(fields);
+    else for (const f of fields) {
       if (f.id === 'species')
         root.append(el('p', '物種 · ' + (s.species === 'dog' ? '狗' : '貓') + '（建立檢查時已確認）'));
       else root.append(card(f.q, f, f.a));
@@ -407,8 +500,20 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     updateSummary();
     status();
   }
+  function setPhotos(shown) {
+    atPhotos = shown;
+    write(key('at-photos'), shown);
+  }
+  function openPhotos() {
+    setPhotos(true);
+    visibility();
+    $('#general-demo').hidden = true;
+    $('#photo-panel').scrollIntoView({ block: 'start' });
+    flush();
+  }
   function go(n, target) {
     page = n;
+    setPhotos(false);
     write(key('page'), page);
     draw();
     visibility();
@@ -422,33 +527,35 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     if (!s?.layout) return;
     $('#new-session').disabled ||= blocked;
     const busy = photos().some((p) => p.is_analyzing);
-    const showPhotos = page > 0 || read(key('photos'));
-    $('#start-general').textContent = page === 0 ? '繼續填寫一般問卷' : '回到目前填寫的分類';
-    const photo = $('#photo-panel'),
-      form = $('#general-demo');
-    photo.hidden = !showPhotos;
-    if (page === 0 && form.parentNode !== $('#workflow')) $('#workflow').prepend(form);
-    if (page > 0 && photo.nextElementSibling !== form) photo.after(form);
-    if (page === 0 && form.nextElementSibling !== photo) photo.before(form);
-    $('#follow-panel').hidden = page !== 5 || busy;
-    $('#submit-panel').hidden = page !== 5;
-    $('#analysis-state').textContent = busy
-      ? '辨識中，可繼續填寫'
-      : photos().some((p) => p.result?.status === 'retake_required')
-        ? '有照片需要重拍，已保留回答'
-        : photos().length
-          ? '已記錄 ' + photos().length + ' 張照片'
-          : '';
+    const all = photos(),
+      bad = all.filter((p) => !p.is_analyzing && p.result && p.result.status !== 'ok').length;
+    const form = $('#general-demo');
+    if (form.parentNode !== $('#workflow')) $('#workflow').prepend(form);
+    $('#photo-panel').hidden = !atPhotos;
+    if (atPhotos) form.hidden = true;
+    else if ($('#health-advice-view').hidden) form.hidden = false;
+    $('#photo-back').hidden = page > 0;
+    $('#start-general').textContent = page > 0 ? '回到問卷' : all.length ? '下一頁' : '先填問卷';
+    const link = $('#photo-link');
+    link.hidden = page === 0;
+    link.textContent = busy ? '照片辨識中' : bad ? '有 ' + bad + ' 張照片要處理' : all.length ? '查看照片（' + all.length + ' 張）' : '去拍照';
+    $('#follow-panel').hidden = page !== 5 || busy || atPhotos;
+    $('#submit-panel').hidden = page !== 5 || atPhotos;
+    document.body.classList.toggle('tidy-page', (atPhotos || page === tidyPage) && $('#health-advice-view').hidden);
   }
-  $('#intake-back').onclick = () => go(page - 1);
+  $('#intake-back').onclick = () => {
+    if (page > 1) return go(page - 1);
+    page = 0;
+    write(key('page'), page);
+    draw();
+    openPhotos();
+  };
+  $('#photo-back').onclick = () => go(0);
+  $('#photo-link').onclick = openPhotos;
   $('#general-continue').onclick = () => {
     if (!get()?.layout) return;
-    if (page === 0) {
-      write(key('photos'), true);
-      visibility();
-      flush();
-      $('#photo-panel').scrollIntoView();
-    } else if (page < 5) go(page + 1);
+    if (page === 0) openPhotos();
+    else if (page < 5) go(page + 1);
     else {
       flush();
       $('#submit-panel').previousElementSibling.hidden
@@ -463,6 +570,8 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     if (s.session_id !== id) {
       id = s.session_id;
       page = read(key('page')) || 0;
+      atPhotos = Boolean(read(key('at-photos')));
+      opened.clear();
       prior = read(key('prior')) || {};
       drawn = '';
       problem = '';
@@ -665,5 +774,5 @@ export function intakeUI({ get, api, apply, notice, photos }) {
         .catch(() => {});
   });
   picker();
-  return { sessionView, visibility, ready, prepare, flush, history };
+  return { atPhotos: () => atPhotos, sessionView, visibility, ready, prepare, flush, history };
 }

@@ -48,12 +48,12 @@ test('selecting and uploading both eyes and tongue never reads unregistered orig
  assert.equal(h.imageRequests.length,0,'local preview must not request original before upload');
  h.finish();await Promise.all([eye,tongue]);
  assert.equal(h.imageRequests.some(x=>!x.exists),false);
- for(const slot of h.context.slots){assert.equal(slot.input.hidden,true);assert.equal(slot.input.value,'');assert.equal(slot.choose.textContent,'更換照片');assert.match(slot.selectionStatus.textContent,/照片已保存/);assert.ok(slot.savedImageId);}
+ for(const slot of h.context.slots){assert.equal(slot.input.hidden,true);assert.equal(slot.input.value,'');assert.equal(slot.choose.textContent,'換一張');assert.match(slot.selectionStatus.textContent,/辨識完成/);assert.ok(slot.savedImageId);}
 });
 
 test('failed upload keeps the selected file and does not pretend it was saved',async()=>{
  const h=fixture();await h.context.choose('tongue');const upload=h.context.upload('tongue');h.finish(false);await upload;
- const slot=h.context.slots.find(s=>s.body==='tongue');assert.ok(slot.file);assert.equal(slot.ready,true);assert.match(slot.selectionStatus.textContent,/尚未儲存至伺服器/);assert.equal(h.imageRequests.length,0);
+ const slot=h.context.slots.find(s=>s.body==='tongue');assert.ok(slot.file);assert.equal(slot.ready,true);assert.match(slot.selectionStatus.textContent,/還沒辨識/);assert.equal(h.imageRequests.length,0);
 });
 
 
@@ -83,7 +83,7 @@ test('top eye analyze reuses both saved eyes once each and binds provider at cli
 
 test('sending only one eye first says in plain words which eye is missing and uploads nothing',async()=>{
  const h=fixture();await h.context.choose('eye',0);
- await assert.rejects(h.context.upload('eye'),{message:'眼睛需要左右各一張，還缺右眼照片。'});assert.equal(h.pending.length,0);
+ await assert.rejects(h.context.upload('eye'),{message:'眼睛要左右一起辨識，還缺右眼照片。'});assert.equal(h.pending.length,0);
  await h.context.choose('eye',1);const both=h.context.upload('eye');h.finish();await both;
  await h.context.choose('eye',0);const single=h.context.upload('eye');assert.equal(h.pending.length,1,'one eye can be replaced once both are saved');h.finish();await single;
 });
