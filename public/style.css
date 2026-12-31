@@ -105,6 +105,13 @@ th{color:var(--muted);font-size:14px}
 #intake-progress::-webkit-progress-value{background:var(--green)}
 #intake-progress::-moz-progress-bar{background:var(--green)}
 .pager{margin-top:20px}
+#save-state.problem,.field-error{color:#a3271f}
+.field-error{margin:10px 0 0;font-size:15px;font-weight:600}
+.intake-card.invalid .controls input{border-color:#a3271f}
+#invalid-fields{margin-top:20px;padding:16px 18px;border:1px solid #a3271f;border-radius:6px;background:var(--card)}
+#invalid-fields p{margin:0 0 10px;color:#a3271f;font-weight:600}
+#invalid-fields button{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:2px 12px;width:100%;margin-top:8px;text-align:left}
+#invalid-fields button span{color:var(--ink);font-size:15px;font-weight:400}
 .pager>:last-child{margin-left:auto}
 .intake-card{border:0;border-top:1px solid var(--line);margin:0;padding:20px 0;scroll-margin-top:70px}
 #followup>.intake-card:first-child{border-top:0;padding-top:0}
