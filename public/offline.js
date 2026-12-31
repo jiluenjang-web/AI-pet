@@ -3,6 +3,9 @@ const cacheName = 'pets-shell-v1';
 const assets = [
   '/',
   '/style.css',
+  '/fonts/intake-kai.woff2',
+  '/eye-guide.svg',
+  '/tongue-guide.svg',
   '/app.js?v=intake-v1',
   '/intake.js',
   '/health-advice.js',
