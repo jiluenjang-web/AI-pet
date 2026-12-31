@@ -501,31 +501,42 @@ export function intakeUI({ get, api, apply, notice, photos }) {
       .filter(Boolean)
       .sort((a, b) => b.created.localeCompare(a.created));
   }
-  function picker() {
+  // missing: id of a record this server does not have, usually created by
+  // another copy of the project on the same address. The record and its drafts
+  // stay in the browser because that copy can still open them.
+  function picker(missing) {
     const pets = $('#pets');
     pets.replaceChildren();
     const seen = new Set();
     for (const record of records()) {
       const name = (record.name || record.pet) + ' · ' + (record.species === 'dog' ? '狗' : '貓');
       const row = el('div', undefined, 'pet-row');
-      row.append(
-        el('strong', name),
-        el('small', new Date(record.created).toLocaleString()),
-        button('繼續檢查', () => {
-          localStorage.setItem('ai-pet-session', record.id);
-          location.reload();
-        }),
-      );
-      if (!seen.has(record.pet)) {
-        seen.add(record.pet);
+      const lost = record.id === missing;
+      row.append(el('strong', name), el('small', new Date(record.created).toLocaleString()));
+      if (!lost)
         row.append(
-          button('同一隻 · 新檢查', () => {
-            $('#pet-id').value = record.pet;
-            $('#species').value = record.species;
-            $('#general').requestSubmit();
+          button('繼續檢查', () => {
+            localStorage.setItem('ai-pet-session', record.id);
+            location.reload();
           }),
         );
+      if (lost || !seen.has(record.pet)) {
+        const again = button('同一隻 · 新檢查', () => {
+          $('#pet-id').value = record.pet;
+          $('#species').value = record.species;
+          $('#general').requestSubmit();
+        });
+        if (lost) again.className = '';
+        row.append(again);
       }
+      seen.add(record.pet);
+      if (lost)
+        row.append(
+          el(
+            'p',
+            '這筆檢查不在目前的網站資料裡，可能是從另一個專案資料夾建立的。瀏覽器裡的紀錄沒有刪除，從原本的資料夾啟動網站，通常就能繼續。',
+          ),
+        );
       pets.append(row);
     }
     $('#clear-browser').hidden = !seen.size;
@@ -658,5 +669,5 @@ export function intakeUI({ get, api, apply, notice, photos }) {
         .catch(() => {});
   });
   picker();
-  return { sessionView, visibility, ready, prepare, flush, history };
+  return { sessionView, visibility, ready, prepare, flush, history, picker };
 }
