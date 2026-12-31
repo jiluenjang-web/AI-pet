@@ -22,7 +22,7 @@ const general = (s) =>
 const agePattern = /^(\d+)y(\d+)m:(exact|estimated)$/;
 function format(q, a) {
   if (!a || a.answer_state === 'cleared') return '';
-  if (a.invalid) return '資料尚未填完整';
+  if (a.invalid) return '';
   if (a.answer_state !== 'answered') return a.answer_state === 'unknown' ? '不確定' : '跳過';
   if (q.question_id === 'age')
     return a.value.replace(
@@ -35,6 +35,23 @@ function format(q, a) {
       .map((v) => q.options?.find((o) => o.value === v)?.label ?? v)
       .join('、') + (q.unit ? ' ' + q.unit : '')
   );
+}
+export const shortLabel = (q) => q.text.replace(/（必答.*?）/, '');
+// What is wrong with a draft that cannot be sent yet, in words that say how to fix it.
+export function invalidReason(q, a) {
+  if (q.question_id === 'age') {
+    const [, years, months] = a.value?.parts ?? [];
+    const whole = (v, max) => /^\d+$/.test(v) && Number(v) <= max;
+    if (years && !whole(years, 99)) return '歲數請填 0 至 99 的整數。';
+    if (months && !whole(months, 11)) return '月數請填 0 至 11 的整數。';
+    if (years && !months) return '還缺月數，剛好滿歲請填 0。';
+    if (months && !years) return '還缺歲數，未滿一歲請填 0。';
+    return '歲數和月數都要填數字。';
+  }
+  const c = q.constraints;
+  return c?.type === 'integer'
+    ? '請填 ' + c.minimum + ' 至 ' + c.maximum + ' 的整數。'
+    : '請填大於 0 的數字。';
 }
 export function intakeUI({ get, api, apply, notice, photos }) {
   let id,
@@ -51,6 +68,33 @@ export function intakeUI({ get, api, apply, notice, photos }) {
   const key = (kind) => prefix + kind + '.' + id;
   const pending = () =>
     [...new Map([...keys('edit.' + id + '.').map((k) => [k, read(k)]), ...unsaved]).values()].filter(Boolean);
+  const invalids = () => {
+    const s = get();
+    if (!s?.layout) return [];
+    const drafts = pending().filter((a) => a.invalid);
+    return questions(s).flatMap((q) => {
+      const a = drafts.find((x) => x.question_instance_id === q.question_instance_id);
+      if (!a) return [];
+      const f = s.layout.find((x) => x.id === q.question_id);
+      return [
+        {
+          q,
+          label: shortLabel(q),
+          reason: invalidReason(q, a),
+          page: f?.page ?? 5,
+          target: f?.id ?? q.question_instance_id,
+        },
+      ];
+    });
+  };
+  const invalidText = (list) =>
+    list.length +
+    ' 題需要修正：' +
+    list
+      .slice(0, 2)
+      .map((x) => x.label)
+      .join('、') +
+    (list.length > 2 ? ' 等' : '');
   const editKey = (q) => key('edit') + '.' + q.question_instance_id;
   const questions = (s) => [
     ...s.general_questions.questions,
@@ -65,17 +109,21 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     return map;
   }
   function status() {
+    const invalid = invalids();
     const count = pending().length;
     $('#save-state').textContent =
       problem ||
       (inFlight
         ? '正在儲存…'
-        : count
-          ? '本機暫存 · ' + count + ' 題待同步'
-          : navigator.onLine
-            ? '已儲存'
-            : '離線 · 已保留資料');
-    $('#retry-save').hidden = !count;
+        : invalid.length
+          ? invalidText(invalid)
+          : count
+            ? '本機暫存 · ' + count + ' 題待同步'
+            : navigator.onLine
+              ? '已儲存'
+              : '離線 · 已保留資料');
+    $('#save-state').classList.toggle('problem', !problem && !inFlight && invalid.length > 0);
+    $('#retry-save').hidden = count === invalid.length;
   }
   function enqueue(q, answer_state, value, invalid = false) {
     const k = editKey(q);
@@ -149,7 +197,7 @@ export function intakeUI({ get, api, apply, notice, photos }) {
       drawn = '';
       apply(next);
     }
-    problem = pending().some((a) => a.invalid) ? '請檢查未填完整的年齡或無效數值。' : '';
+    problem = '';
   }
   async function flush() {
     if (inFlight) return inFlight;
@@ -219,8 +267,20 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     $('#intake-progress').value = page + 1;
     const list = $('#missing-fields');
     list.replaceChildren();
-    if (missing.length) list.append(el('p', '還有 ' + missing.length + ' 題必須回應，點選可返回該題。'));
-    for (const f of missing) list.append(button(f.q.text, () => go(f.page, f.id)));
+    const invalid = invalids();
+    const unanswered = missing.filter((f) => !invalid.some((x) => x.target === f.id));
+    if (unanswered.length)
+      list.append(el('p', '還有 ' + unanswered.length + ' 題必須回應，點選可返回該題。'));
+    for (const f of unanswered) list.append(button(shortLabel(f.q), () => go(f.page, f.id)));
+    const fixes = $('#invalid-fields');
+    fixes.replaceChildren();
+    fixes.hidden = !invalid.length;
+    if (invalid.length) fixes.append(el('p', '有 ' + invalid.length + ' 題需要修正，點選可返回該題。'));
+    for (const x of invalid) {
+      const b = button('', () => go(x.page, x.target));
+      b.append(el('strong', x.label), el('span', x.reason));
+      fixes.append(b);
+    }
     const answered = fields.filter((f) => f.a && !f.a.invalid && f.a.answer_state === 'answered').length;
     const count = (t) => fields.filter((f) => f.a?.answer_state === t).length;
     $('#totals').textContent =
@@ -246,7 +306,7 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     const box = el('fieldset', undefined, 'intake-card');
     box.id = 'field-' + f.id;
     box.tabIndex = -1;
-    box.append(el('legend', q.text.replace(/（必答.*?）/, '') + (f.required ? ' · 必回應' : ' · 選填')));
+    box.append(el('legend', shortLabel(q) + (f.required ? ' · 必回應' : ' · 選填')));
     const old = prior[f.id];
     if (f.prefill === 'confirm' && old && !a && old.answer_state === 'answered') {
       const hint = el('div', undefined, 'previous');
@@ -262,11 +322,20 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     if (f.hint) box.append(el('small', f.hint));
     const controls = el('div', undefined, 'controls');
     const summary = el('small', format(q, a), 'recorded');
-    const save = (value, invalid = false) => {
-      const empty = value === null || value === '' || (Array.isArray(value) && !value.length);
+    let value = a?.value;
+    const error = el('p', undefined, 'field-error');
+    const flag = (invalid) => {
+      error.textContent = invalid ? invalidReason(q, { value }) : '';
+      error.hidden = !invalid;
+      box.classList.toggle('invalid', invalid);
+    };
+    const save = (next, invalid = false) => {
+      value = next;
+      const empty = !invalid && (value === null || value === '' || (Array.isArray(value) && !value.length));
       enqueue(q, empty ? 'cleared' : 'answered', empty ? null : value, invalid);
       box.querySelector('.previous')?.remove();
-      summary.textContent = invalid ? '請填完整並確認範圍' : empty ? '尚未填寫' : '已填寫';
+      summary.textContent = invalid ? '' : empty ? '尚未填寫' : '已填寫';
+      flag(invalid);
       for (const child of get().layout.filter((x) => x.parent === f.id)) {
         const field = get().general_questions.questions.find((x) => x.question_id === child.id);
         const target = document.getElementById('field-' + child.id);
@@ -277,13 +346,12 @@ export function intakeUI({ get, api, apply, notice, photos }) {
         }
       }
     };
-    const value = a?.value;
     if (f.id === 'age') {
       const parts = agePattern.exec(value) || a?.value?.parts || [];
       const input = (label, max, v) => {
         const wrapper = el('label', label),
           n = el('input');
-        Object.assign(n, { type: 'number', min: 0, max, step: 1, value: v ?? '', placeholder: '0' });
+        Object.assign(n, { type: 'number', min: 0, max, step: 1, value: v ?? '' });
         wrapper.append(n);
         controls.append(wrapper);
         return n;
@@ -297,8 +365,9 @@ export function intakeUI({ get, api, apply, notice, photos }) {
       precision.value = parts[3] || 'exact';
       controls.append(precision);
       controls.oninput = () => {
-        if (years.value === '' && months.value === '') return save(null);
-        const valid = [years, months].every((n) => n.value !== '' && n.validity.valid);
+        const fields = [years, months];
+        if (fields.every((n) => n.value === '' && !n.validity.badInput)) return save(null);
+        const valid = fields.every((n) => n.value !== '' && n.validity.valid);
         save(
           valid
             ? Number(years.value) + 'y' + Number(months.value) + 'm:' + precision.value
@@ -361,7 +430,8 @@ export function intakeUI({ get, api, apply, notice, photos }) {
         controls.append(move('−', '減少', -1), n, move('＋', '增加', 1), el('span', q.unit));
       } else controls.append(n);
     }
-    box.append(controls);
+    flag(Boolean(a?.invalid));
+    box.append(controls, error);
     const actions = el('div', undefined, 'intake-actions');
     const choose = (state) => {
       enqueue(q, state, null);
@@ -628,17 +698,18 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     }
     await flush();
     if (blocked || pending().length) {
-      const invalid = pending().find((a) => a.invalid);
-      if (invalid) {
-        const field = get().layout.find((f) => f.id === invalid.question_id);
-        if (field) go(field.page, field.id);
-      }
-      notice(problem || '尚有待同步的答案，請稍後重試。', true);
+      const invalid = invalids();
+      if (invalid.length) go(invalid[0].page, invalid[0].target);
+      notice(
+        problem || (invalid.length ? invalidText(invalid) + '。' : '尚有待同步的答案，請稍後重試。'),
+        true,
+      );
       return false;
     }
     if (get().missing.length) {
       $('#missing-fields').scrollIntoView();
-      notice('請先完成必回應題目。', true);
+      const labels = get().missing.map((text) => '「' + shortLabel({ text }) + '」');
+      notice('還有 ' + labels.length + ' 題必須回應：' + labels.join(''), true);
       return false;
     }
     return true;
