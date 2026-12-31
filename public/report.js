@@ -55,6 +55,32 @@ const answered = data => el('dl', {}, data.answers.map(a => el('div', {}, el('dt
 const looking = data => data.photos.length ? section('望', '望診：照片看到什麼', '只列出看到的特徵。照片光線可能影響顏色判斷。', el('div', { class: 'row' }, data.photos.map(photo))) : null;
 const asking = data => data.answers.length ? section('問', '問診：飼主的回答', '來自這次送出的問卷。', answered(data), el('p', { class: 'small' }, '中獸醫四診還包含聞診和切診（把脈），需要由獸醫現場進行，這份報告沒有包含。')) : null;
 
+// 四格選單：點一格，只顯示那一格的內容；再點一次收起。沒有資料的格子不出現。
+function board(items) {
+  const parts = items.filter(item => item.body);
+  const hint = el('p', { class: 'hint' }, '點選一格，查看內容');
+  const tiles = parts.map(item => {
+    const tile = el('button', { type: 'button', class: 'tile' }, el('span', { class: 'ring' }, art('icon-' + item.id)), el('span', { class: 'name' }, item.name), el('span', { class: 'about' }, item.about));
+    tile.setAttribute('aria-controls', item.id);
+    tile.addEventListener('click', () => { const open = tile.getAttribute('aria-expanded') !== 'true'; choose(open ? item.id : ''); if (open) reveal(document.getElementById(item.id)); });
+    return tile;
+  });
+  const sheet = el('section', { class: 'sheet', ariaLabel: '報告內容選單' }, hint, el('div', { class: 'tiles' }, tiles), el('p', { class: 'fine' }, 'AI 分析僅供參考，不取代獸醫診斷。'));
+  const panels = parts.map((item, i) => {
+    const back = el('button', { type: 'button', class: 'plain button back' }, '回到選單');
+    back.addEventListener('click', () => { reveal(sheet); tiles[i].focus({ preventScroll: true }); });
+    return el('div', { class: 'panel', id: item.id }, item.body, back);
+  });
+  // 選到哪一格記在網址，重新整理後仍停在同一格。
+  function choose(id) {
+    parts.forEach((item, i) => { panels[i].hidden = item.id !== id; tiles[i].setAttribute('aria-expanded', String(item.id === id)); });
+    history.replaceState(null, '', location.pathname + location.search + (id ? '#' + id : ''));
+  }
+  choose(parts.some(item => '#' + item.id === location.hash) ? location.hash.slice(1) : '');
+  return [sheet, ...panels];
+}
+const reveal = node => node.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+
 function referral(data) {
   const a = data.analysis;
   return [
@@ -68,13 +94,16 @@ function full(data) {
   return [
     a.vet_visit.length ? el('section', { class: 'soon' }, el('div', {}, el('h2', {}, '建議近期安排看診'), el('p', {}, '以下狀況不算緊急，但請近期帶牠給獸醫檢查。飲食建議不能取代看診。')), bullets(a.vet_visit)) : null,
     a.reminders.length ? el('section', { class: 'soon' }, el('h2', {}, '請先再確認'), bullets(a.reminders)) : null,
-    section('辨', '辨證：可能的體質', '綜合照片與問卷推測的體質傾向，不是疾病診斷。',
+    ...board([
+      { id: 'constitution', name: '體質傾向', about: '綜合照片與問卷推測', body: section('辨', '辨證：可能的體質', '綜合照片與問卷推測的體質傾向，不是疾病診斷。',
       el('p', { class: 'summary' }, a.summary), el('div', { class: 'row' }, a.patterns.map(pattern)),
-      !data.explain_reviewed && a.patterns.some(p => p.explain) ? el('p', { class: 'small' }, '證型的白話解釋是草稿，尚未經獸醫確認。') : null),
-    looking(data), asking(data),
-    section('養', '食養：調整飲食', '根據可能的體質，從飲食知識庫整理。', a.diet.length ? el('div', { class: 'row' }, a.diet.map(diet)) : el('p', {}, '這次沒有可引用的飲食建議。')),
+      !data.explain_reviewed && a.patterns.some(p => p.explain) ? el('p', { class: 'small' }, '證型的白話解釋是草稿，尚未經獸醫確認。') : null) },
+      { id: 'photos', name: '照片觀察', about: '眼睛與舌頭的特徵', body: looking(data) },
+      { id: 'answers', name: '飼主回答', about: '這次問卷的重點', body: asking(data) },
+      { id: 'diet', name: '飲食調養', about: '適合的吃法與商品', body: [section('養', '食養：調整飲食', '根據可能的體質，從飲食知識庫整理。', a.diet.length ? el('div', { class: 'row' }, a.diet.map(diet)) : el('p', {}, '這次沒有可引用的飲食建議。')),
     el('section', {}, el('h2', { class: 'plain' }, '推薦商品'), el('p', { class: 'small' }, '依營養需求挑選，不是中獸醫處方。'),
-      a.products.length ? el('div', { class: 'row' }, a.products.map(product)) : el('p', {}, '沒有符合條件的商品。')),
+      a.products.length ? el('div', { class: 'row' }, a.products.map(product)) : el('p', {}, '沒有符合條件的商品。'))] },
+    ]),
     el('section', { class: 'closing' }, el('h2', { class: 'plain' }, '注意事項'), bullets([...a.warnings, a.disclaimer])),
   ];
 }
@@ -98,6 +127,7 @@ function render(data) {
   $(data.pet.facts[0] === '貓' ? '#portrait-cat' : '#portrait-dog').removeAttribute('hidden');
   const body = !data.analysis ? plainText(data) : data.analysis.status === 'referral' ? referral(data) : full(data);
   const limits = data.notes.length ? el('section', { class: 'closing' }, el('h2', { class: 'plain' }, '這份報告的限制'), bullets(data.notes)) : null;
+  $('#report').removeAttribute('aria-live'); // 之後開關格子不重唸整份報告
   $('#report').replaceChildren(...[...body, limits, actions(data)].filter(Boolean));
 }
 function fail(message) {
