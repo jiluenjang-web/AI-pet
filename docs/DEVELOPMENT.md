@@ -98,7 +98,7 @@ npm start
 
 資料庫使用 Node 內建 node:sqlite，環境已驗證 24.19.0，最低需 22.13；原圖完整解碼依賴 sharp。資料位置、資料表與續期／清理細節見 [保存實作](STORAGE.md)。data/ 均不納入 Git。
 
-啟動時不匯入舊 data/sessions/，只移除其中直屬 UUID session JSON，不備份、不遞迴刪資料夾，不影響 research、原圖或 data/migrations。舊瀏覽器 session ID 查不到時會清除恢復記錄，使用者重新建立檢查。
+啟動時不匯入舊 data/sessions/，只移除其中直屬 UUID session JSON，不備份、不遞迴刪資料夾，不影響 research、原圖或 data/migrations。舊瀏覽器 session ID 查不到時（例如由另一個專案資料夾建立）會清除恢復記錄，並在該筆紀錄旁說明原因、引導開新檢查；寵物紀錄與未同步草稿保留在瀏覽器。
 
 已有服務須先從原啟動 terminal 停止並重新啟動才能載入新程式；本次開發不會自行停止使用者既有服務。第二階段已接入 60 秒模型逾時與手動重試，移除原本自動重送。
 

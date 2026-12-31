@@ -476,6 +476,12 @@ async function boot(){
         return;
       }
     }
+    if(saved&&!session&&e.code==='session_not_found'){
+      localStorage.removeItem('ai-pet-session');
+      intake.picker(saved);
+      notice('這筆檢查無法在這裡繼續，請按「同一隻 · 新檢查」，或在下方選物種重新開始。');
+      return;
+    }
     notice('未能恢復檢查，已保留本機紀錄。'+e.message,true);
   }
 }

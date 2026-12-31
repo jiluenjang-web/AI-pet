@@ -132,6 +132,7 @@ th{color:var(--muted);font-size:14px}
 .recorded{margin-left:8px;color:var(--muted);font-size:14px}
 .previous,.pet-row{padding:12px 16px;margin-bottom:12px;border-radius:6px;background:var(--tint)}
 .pet-row small{margin-right:auto;color:var(--muted);font-size:14px}
+.pet-row p{flex-basis:100%;margin:0;font-size:15px}
 #clear-browser{margin:0 0 22px}
 .question{padding:18px 0;border-top:1px solid var(--line)}
 .question fieldset{border:0;margin:0;padding:0}
