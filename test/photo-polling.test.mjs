@@ -7,21 +7,21 @@ import { runInNewContext } from 'node:vm';
 const source = (await readFile(new URL('../public/app.js', import.meta.url), 'utf8'))
   .split('const photoViewer =')[0].replace(/^import .*;\r?\n/gm, '');
 function harness(respond, awaitingHttp = true) {
-  const calls = [], notices = [];
+  const calls = [], notices = [], problems = [];
   const context = { console, setTimeout: () => 1, clearTimeout() {},
     async fetch(path) { calls.push(path); return respond(path); },
-    notices,
+    notices, problems,
   };
   runInNewContext(source + `
     render = () => {}; renderResults = () => {}; updatePhotoControls = () => {};
-    schedulePhotoPoll = () => {}; notice = (message) => notices.push(message);
+    schedulePhotoPoll = () => {}; notice = (message) => notices.push(message); photoProblem = (body, text) => problems.push([body, text]);
     session = { session_id: 'session', session_version: 1, photos: [], package: { image_results: [] } };
     globalThis.poll = pollPhotos;
     globalThis.jobs = localPhotoJobs;
     globalThis.getSession = () => session;
   `, context);
   context.jobs.set('new-photo', { session_id: 'session', image_id: 'new-photo', body_part: 'tongue', awaitingHttp });
-  return { ...context, calls, notices };
+  return { ...context, calls, notices, problems };
 }
 function session(photos = []) { return { session_id: 'session', session_version: 1, photos, package: { image_results: [] } }; }
 function reply(data, status = 200) { return { ok: status < 400, status, async json() { return data; } }; }
@@ -44,6 +44,7 @@ test('disconnected upload absent from saved session stops retrying an unregister
   const h = harness(() => reply(session()), false); await h.poll();
   assert.deepEqual(h.calls, ['/api/sessions/session']); assert.equal(h.jobs.size, 0);
   assert.match(h.notices[0], /未確認照片上傳成功/);
+ assert.deepEqual(h.problems.map(x => x[0]), ['tongue']);
 });
 
 test('session connection failure preserves pending work and does not query image status', async () => {
