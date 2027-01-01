@@ -48,6 +48,7 @@ export function invalidReason(q, a) {
     if (months && !years) return '還缺歲數，未滿一歲請填 0。';
     return '歲數和月數都要填數字。';
   }
+  if (q.answer_type === 'date') return '請填完整的年、月、日，範圍是 1990 年到今天。';
   const c = q.constraints;
   return c?.type === 'integer'
     ? '請填 ' + c.minimum + ' 至 ' + c.maximum + ' 的整數。'
@@ -400,7 +401,8 @@ export function intakeUI({ get, api, apply, notice, photos }) {
       }
     } else {
       const numeric = q.answer_type === 'number',
-        n = el(numeric ? 'input' : 'textarea');
+        date = q.answer_type === 'date',
+        n = el(numeric || date ? 'input' : 'textarea');
       const stepper = numeric && q.constraints.type === 'integer';
       if (stepper)
         Object.assign(n, {
@@ -411,7 +413,16 @@ export function intakeUI({ get, api, apply, notice, photos }) {
           step: 1,
         });
       else if (numeric) Object.assign(n, { type: 'number', min: 0.001, step: 'any', placeholder: '公斤' });
-      else n.maxLength = 500;
+      else if (date) {
+        const now = new Date();
+        const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+          .map((x) => String(x).padStart(2, '0'))
+          .join('-');
+        Object.assign(n, { type: 'date', min: q.constraints.formatMinimum, max: today });
+        // Catch up on the redraw that sessionView puts off while the date has focus.
+        // The delay lets a click on a button in this card land first.
+        n.onblur = () => setTimeout(() => get() && sessionView(get()), 300);
+      } else n.maxLength = 500;
       n.setAttribute('aria-label', q.text);
       n.value = value ?? '';
       n.oninput = () => save(!n.value.trim() ? null : numeric ? Number(n.value) : n.value, !n.validity.valid);
@@ -551,8 +562,10 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     }
     const name = general(s).find((x) => x.question_id === 'pet_name')?.value;
     if (read(key('record'))?.name !== name) write(key('record'), { ...read(key('record')), name });
-    if (JSON.stringify([s.session_version, s.edits]) !== drawn) {
-      const active = document.activeElement;
+    const active = document.activeElement;
+    // Redrawing would throw a half-typed date back to its first part.
+    if (active?.type === 'date' && root.contains(active)) updateSummary();
+    else if (JSON.stringify([s.session_version, s.edits]) !== drawn) {
       const field = active?.closest('.intake-card');
       const index = field ? [...field.querySelectorAll('input,textarea,select,button')].indexOf(active) : -1;
       const selection = active?.selectionStart;

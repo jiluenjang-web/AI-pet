@@ -171,7 +171,7 @@ def test_data_notes_tell_what_is_missing():
     assert "年齡" not in notes and "體重" not in notes
 
 
-# ---------- 50 題問卷 ----------
+# ---------- 51 題問卷 ----------
 
 def test_intake_answers_map_to_profile(caplog):
     p = from_session_package(intake(
@@ -192,6 +192,13 @@ def test_intake_answers_map_to_profile(caplog):
     assert p["intake"] == {"appetite": "less", "energy": "less", "stool": ["soft", "mucus"], "vomiting_days": 1, "vomiting_24h": 1}
     assert red_flags(p) == [] and "咪咪" not in json.dumps(p, ensure_ascii=False)
     assert caplog.text == ""
+
+
+def test_vaccine_date_and_name_reach_history():
+    p = from_session_package(intake(vaccine_notes="八合一", vaccine_date="2026-10-01", vaccination="yes"))
+    assert p["owner_report"]["history"] == "接種過疫苗：有\n最近一次接種日期：2026-10-01\n疫苗名稱：八合一"
+    old = from_session_package(intake(vaccination="yes", vaccine_notes="2025/10 八合一"))   # 舊紀錄寫在同一欄
+    assert old["owner_report"]["history"] == "接種過疫苗：有\n疫苗名稱：2025/10 八合一"
 
 
 def test_intake_unknown_is_missing():
@@ -385,7 +392,7 @@ def test_codes_match_partner_source():
             assert set(codes) == set(sp.AGE_GROUPS)
     assert set(sp.CHOICES) <= seen, "我們有、但夥伴已經拿掉的題目"
 
-    # 50 題問卷
+    # 51 題問卷
     assert intake_v1.VERSION == theirs["intakeVersion"]
     questions = {q["question_id"]: q for q in theirs["intake"]}
     retired = {q["question_id"]: q for q in theirs["retired"]}

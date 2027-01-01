@@ -31,13 +31,13 @@ async function fixture(t) {
   return { db, view, session, edit, save };
 }
 const answer = (s, id) => s.general_response.answers.find((a) => a.question_id === id);
-test('50 fields, six pages, prefill rules, distinct drafts and required responses', async (t) => {
+test('51 fields, six pages, prefill rules, distinct drafts and required responses', async (t) => {
   const { view, edit, save, session } = await fixture(t);
-  assert.equal(view.layout.length, 50);
-  assert.equal(new Set(view.layout.map((f) => f.id)).size, 50);
+  assert.equal(view.layout.length, 51);
+  assert.equal(new Set(view.layout.map((f) => f.id)).size, 51);
   assert.deepEqual(
     ['auto', 'confirm', 'none'].map((k) => view.layout.filter((f) => f.prefill === k).length),
-    [4, 20, 26],
+    [4, 21, 26],
   );
   assert.equal(new Set(view.layout.map((f) => f.page)).size, 6);
   assert.equal(required.length, 16);
@@ -95,6 +95,21 @@ test('day and time counts are bounded whole numbers and never default to zero', 
   s = await save(edit('vomiting_days', null, 300), edit('vomiting_24h', 3, 300));
   assert.equal(answer(s, 'vomiting_24h'), undefined);
   assert.equal(answer(s, 'vomiting_days').answer_state, 'unknown');
+});
+test('the vaccine date is separate, never in the future, and kept only for a vaccinated pet', async (t) => {
+  const { view, edit, save } = await fixture(t);
+  const ids = view.layout.map((f) => f.id);
+  assert.equal(ids.indexOf('vaccine_date') + 1, ids.indexOf('vaccine_notes'));
+  const yes = edit('vaccination', 'yes');
+  const far = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+  for (const bad of ['2026-02-30', '2026/10/01', '0202-10-01', far, 20261001])
+    await assert.rejects(save(yes, edit('vaccine_date', bad)));
+  let s = await save(yes, edit('vaccine_date', '2026-10-01'), edit('vaccine_notes', '2025/10 八合一'));
+  assert.equal(answer(s, 'vaccine_date').value, '2026-10-01');
+  assert.equal(answer(s, 'vaccine_notes').value, '2025/10 八合一');
+  s = await save(edit('vaccination', 'no', 200));
+  assert.equal(answer(s, 'vaccine_date'), undefined);
+  assert.equal(answer(s, 'vaccine_notes'), undefined);
 });
 test('tongue colour follow-ups match the photo feature names and are asked once', () => {
   const ask = (...features) =>
