@@ -8,8 +8,10 @@ import { patternNotes, reviewed } from './pattern-notes.mjs';
 
 const regionLabels = { tip: '舌尖', body: '舌中段', root: '舌根' };
 const statusNotes = { retake_required: '照片需要重拍，這次沒有判讀。', unable_to_assess: '照片無法判讀。', processing_failed: '照片處理失敗，這次沒有判讀。' };
-// 問診區塊的題目與短標題，依顯示順序。沒回答、不確定或跳過的不顯示。
-const asked = { skin_coat: '皮膚與毛髮', ear_airway: '耳朵與口鼻', appetite: '食慾', hours_since_meal: '上次進食', water_intake: '飲水量', stool: '糞便', urination: '排尿', vomiting_days: '過去 7 天嘔吐', vomiting_24h: '24 小時內嘔吐', energy: '精神', behavior: '行為變化', temperature_preference: '常休息的地方', concern: '飼主最想記錄的事', notes: '其他補充' };
+// 問診區塊的題目與短標題，依顯示順序。沒回答或跳過的不顯示，不確定只有 medical 的題目顯示。
+const asked = { emergency_signs: '24 小時內的緊急狀況', skin_coat: '皮膚與毛髮', ear_airway: '耳朵與口鼻', appetite: '食慾', hours_since_meal: '上次進食', water_intake: '飲水量', stool: '糞便', urination: '排尿', vomiting_days: '過去 7 天嘔吐', vomiting_24h: '24 小時內嘔吐', energy: '精神', behavior: '行為變化', temperature_preference: '常休息的地方', weight_trend: '一個月內的體重', diet: '主食', ration: '主食內容與份量', food_allergies: '食物過敏', history: '確診疾病、外傷或手術', history_notes: '病史說明', medications: '30 天內用藥', medication_notes: '用藥說明', reactions: '曾有不良反應', reaction_notes: '不良反應說明', vaccination: '接種過疫苗', vaccine_date: '最近接種日期', vaccine_notes: '疫苗名稱', concern: '飼主最想記錄的事', notes: '其他補充' };
+// 獸醫會問的題目：飼主選了不確定也要寫出來，不能看起來像沒問。
+const medical = new Set(['emergency_signs', 'food_allergies', 'history', 'medications', 'reactions', 'vaccination']);
 // 追問的時間分成 14 天內和超過 14 天，只描述時間長短，不是診斷。舊選項分不出是哪一邊，不加說明。
 const shorter = '較短期的變化', longer = '持續較久的狀況';
 const durations = { today: shorter, within_14_days: shorter, changed_within_14_days: shorter, over_14_days: longer, changed_over_14_days: longer };
@@ -37,7 +39,8 @@ function owner(session, species) {
   const questions = new Map(intakeQuestions(session).map(q => [q.question_id, q]));
   const said = id => {
     const answer = general.find(a => a.question_id === id && a.answer_state === 'answered');
-    return answer && questions.has(id) ? show(questions.get(id), answer) : '';
+    if (answer && questions.has(id)) return show(questions.get(id), answer);
+    return medical.has(id) && general.some(a => a.question_id === id && a.answer_state === 'unknown') ? '不確定' : '';
   };
   const neutered = said('neutered');
   const facts = [species === 'cat' ? '貓' : '狗', said('breed'), [said('sex'), neutered].filter(Boolean).join('，'), said('age'), said('weight_kg')].filter(Boolean);

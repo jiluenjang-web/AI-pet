@@ -31,16 +31,17 @@ async function fixture(t) {
   return { db, view, session, edit, save };
 }
 const answer = (s, id) => s.general_response.answers.find((a) => a.question_id === id);
-test('51 fields, six pages, prefill rules, distinct drafts and required responses', async (t) => {
+test('53 fields, six pages, prefill rules, distinct drafts and required responses', async (t) => {
   const { view, edit, save, session } = await fixture(t);
-  assert.equal(view.layout.length, 51);
-  assert.equal(new Set(view.layout.map((f) => f.id)).size, 51);
+  assert.equal(view.layout.length, 53);
+  assert.equal(new Set(view.layout.map((f) => f.id)).size, 53);
   assert.deepEqual(
     ['auto', 'confirm', 'none'].map((k) => view.layout.filter((f) => f.prefill === k).length),
-    [4, 21, 26],
+    [4, 22, 27],
   );
   assert.equal(new Set(view.layout.map((f) => f.page)).size, 6);
-  assert.equal(required.length, 16);
+  assert.equal(required.length, 18);
+  assert.deepEqual(view.layout.filter((f) => f.menu).map((f) => f.id), ['emergency_signs', 'food_allergies']);
   assert.throws(() => requireComplete(session), { code: 'intake_incomplete' });
   await assert.rejects(save(edit('age', null, 123, 'skipped')));
   await assert.rejects(save(edit('species', 'cat')));

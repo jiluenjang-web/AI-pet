@@ -1,6 +1,8 @@
 // Stable values are separate from the wording shown to owners.
 const single = (id, label, choices, hint) => ({id,label,type:"single_choice",choices,hint});
 const multi = (...args) => ({...single(...args),type:"multiple_choice"});
+// A long list kept folded until the owner opens it.
+const menu = (...args) => ({...multi(...args),menu:true});
 const note = (id,label,hint) => ({id,label,type:"text",hint});
 const change = (id,label) => single(id,label,{same:"和平常一樣",more:"增加",less:"減少",variable:"忽多忽少"});
 // Whole numbers with − / ＋ buttons. The box starts empty: a skipped question is not a zero.
@@ -19,6 +21,8 @@ export const groups = [
     single("weight_trend","過去一個月的體重趨勢",{stable:"大致穩定",up:"增加",down:"減少",variable:"有增有減",unmeasured:"沒有量過"})
   ]],
   ["本次紀錄與生活環境", [
+    // Any answer here except "none" makes the report a see-a-vet-now notice. Codes: EMERGENCY_CODES in red_flags.py.
+    menu("emergency_signs","現在或最近 24 小時內，牠有沒有以下緊急狀況？",{seizure:"抽搐、抽筋或口吐白沫",unresponsive:"突然昏倒、叫不醒或沒反應",breathing:"呼吸困難、張口喘或休息時也很喘",stand:"站不起來或後腳拖地",gums:"牙齦或舌頭發白、發紫",no_urine:"一直想尿卻尿不出來",bleeding:"吐血、咳血或流血停不下來",bloat:"肚子突然鼓脹，或一直乾嘔吐不出來",ate:"吃到有毒的東西、藥物或異物",injury:"被撞、摔下、被咬、觸電或燒燙傷",swelling:"臉突然腫起來或全身起疹子",eye:"眼球突出或突然看不見",none:"以上都沒有"},"有任何一項，請先聯絡獸醫，不用等填完問卷。"),
     single("purpose","這次拍照的主要原因",{routine:"日常紀錄",change:"注意到變化",review:"持續追蹤",other:"其他"}),
     note("concern","這次最想記錄什麼？可用自己的話描述"),
     single("observer","過去 7 天你有幾天親自照顧牠？",{all:"每天",some:"4～6 天",few:"1～3 天",none:"沒有，依他人轉述"}),
@@ -31,6 +35,7 @@ export const groups = [
     multi("diet","平常吃哪些主食？",{dry:"乾糧",wet:"罐頭或濕糧",cooked:"熟鮮食",raw:"生食",milk:"母乳或代乳",other:"其他"}),
     note("ration","主食名稱、主要食材、每餐份量與單位、每天餐數、已吃多久"),
     note("extras","平常的零食、潔牙骨、人食或包藥食物，請寫種類、份量及頻率"),
+    menu("food_allergies","牠對哪些食物過敏，或吃了會不舒服？",{poultry:"雞、鴨等家禽",beef:"牛肉",pork:"豬肉",lamb:"羊肉",fish:"魚",shellfish:"蝦、蟹等甲殼類",egg:"蛋",dairy:"牛奶或乳製品",wheat:"小麥",corn:"玉米",rice:"米",soy:"大豆",other:"其他食物",none:"沒有已知的食物過敏"},"選到的食材會從推薦商品排除。選「其他食物」時，請在最後的「其他補充」寫「對什麼過敏」。"),
     single("feeding","平常如何餵食？",{meals:"定時分餐",free:"自由取食",mixed:"兩者都有",other:"其他"}),
     single("appetite","近期食慾",{same:"和平常一樣",more:"增加",less:"減少",variable:"忽多忽少",refuse:"給牠食物也完全不吃"},
       "還沒到用餐時間不算不吃。不確定牠有沒有吃到，請選「不確定」。"),

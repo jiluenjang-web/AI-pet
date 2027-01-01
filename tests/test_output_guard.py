@@ -72,10 +72,11 @@ def test_finalize_adds_uncertain_note_once():
                             "needs": [], "allergens": [], "allergens_uncertain": True}]
     r = good()
     r["products"] = [{"product_id": "P3", "reason": "r", "caution": "少量開始"}]
-    out = og.finalize(r, products, PROFILE)
+    adult = {**PROFILE, "pet": {"species": "cat", "age_years": 3}}
+    out = og.finalize(r, products, adult)
     assert out["products"][0]["caution"] == f"少量開始 {UNCERTAIN_ALLERGEN_NOTE}"
-    assert og.finalize(out, products, PROFILE)["products"][0]["caution"].count(UNCERTAIN_ALLERGEN_NOTE) == 1
-    no_allergy = {**PROFILE, "owner_report": {"allergies": []}}
+    assert og.finalize(out, products, adult)["products"][0]["caution"].count(UNCERTAIN_ALLERGEN_NOTE) == 1
+    no_allergy = {**adult, "owner_report": {"allergies": []}}
     assert og.finalize(r, products, no_allergy)["products"][0]["caution"] == "少量開始"
 
 

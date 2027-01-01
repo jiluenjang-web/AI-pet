@@ -15,6 +15,7 @@ import logging
 from typing import Any
 
 from petrag import output_guard
+from petrag.conditions import condition_reminder, conditions
 from petrag.contracts import RetrievalError, RetrievalQuery, RetrievedChunk, Retriever
 from petrag.food_allergens import mask_chunks
 from petrag.generator import Generator
@@ -124,7 +125,8 @@ class Pipeline:
         out["status"] = "ok"
         out["vet_visit"] = vet_visit
         out["visit_details"] = soon_details(vet_visit, profile)
-        out["reminders"] = reminders(profile)
+        found = conditions(profile)
+        out["reminders"] = ([condition_reminder(found)] if found else []) + reminders(profile)
         out["sources"] = [{"chunk_id": c["chunk_id"], "source": c["source"],
                            "section": c["section"]} for c in chunks]
         out["debug"] = {"plan": plan, "candidate_ids": [p["product_id"] for p in products],

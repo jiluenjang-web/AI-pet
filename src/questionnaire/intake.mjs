@@ -3,12 +3,12 @@ import { assert } from '../validation.mjs';
 
 export const intakeVersion = 'general-intake-v1';
 export const required =
-  'species age sex neutered purpose temperature_preference diet appetite water_intake stool urine_volume vomiting_days energy sleep history medications'.split(
+  'species age sex neutered emergency_signs purpose temperature_preference diet food_allergies appetite water_intake stool urine_volume vomiting_days energy sleep history medications'.split(
     ' ',
   );
 const auto = new Set(['species', 'pet_name', 'breed', 'sex']);
 const confirm = new Set(
-  'age neutered weight_kg living_environment temperature_preference strangers diet ration extras feeding water_source activity_baseline history history_notes medications medication_notes reactions reaction_notes vaccination vaccine_date vaccine_notes'.split(
+  'age neutered weight_kg living_environment temperature_preference strangers diet ration extras food_allergies feeding water_source activity_baseline history history_notes medications medication_notes reactions reaction_notes vaccination vaccine_date vaccine_notes'.split(
     ' ',
   ),
 );
@@ -34,7 +34,7 @@ const fields = groups.flatMap(([title, items], page) =>
     prefill: auto.has(q.id) ? 'auto' : confirm.has(q.id) ? 'confirm' : 'none',
   })),
 );
-export const intakeLayout = fields.map(({ id, title, page, required, parent, parent_value, prefill, hint }) => ({
+export const intakeLayout = fields.map(({ id, title, page, required, parent, parent_value, prefill, hint, menu }) => ({
   id,
   title,
   page,
@@ -43,6 +43,7 @@ export const intakeLayout = fields.map(({ id, title, page, required, parent, par
   parent_value,
   prefill,
   hint,
+  menu,
 }));
 // Today in the earliest time zone, so an owner's own "today" is never refused.
 const latestToday = () => new Date(Date.now() + 14 * 3600000).toISOString().slice(0, 10);

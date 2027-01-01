@@ -1,7 +1,7 @@
 """夥伴的 session_package → PetProfile。
 
 資料格式以 contracts/schemas/session-package.schema.json 為準；
-一般問卷有兩版：51 題的 general-intake-v1（對照在 intake_v1.py），和舊的 11 題 general-v0.1；
+一般問卷有兩版：53 題的 general-intake-v1（對照在 intake_v1.py），和舊的 11 題 general-v0.1；
 舊版和照片追問的對照在下面的 CHOICES，對應 src/questionnaire/templates.mjs。
 照片特徵對應 src/vision/{eye,tongue}.mjs。
 資料包只帶代碼、不帶題目文字，所以我們要放一份中文對照。
@@ -15,6 +15,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from petrag.allergy_text import allergies_in_text
 from petrag.product_filter import ALLERGEN_GROUPS, allergen_groups
 from petrag.profile import PetProfile
 from petrag.red_flags import (KNOWN_CODES, LIMITS, PHOTO_RULES, SOON_PHOTO_RULES, TONGUE_COLORS,
@@ -179,18 +180,25 @@ def _labels(qid: str, value: Any, labels: dict[str, str]) -> list[str]:
     return [labels[c] for c in codes if c in labels]
 
 
-def _allergies(answers: dict[str, Any]) -> list[str] | None:
-    """「疑似不良反應」問的是藥物、食物、疫苗合在一起，沒有過敏原選項，只能從說明文字找食材。
+def _allergies(answers: dict[str, Any], unsure: list[str]) -> list[str] | None:
+    """食物過敏題勾的，加上飼主寫在任何一欄的（寧可多排除）。
 
-    回答沒有 → 空清單；有提到食材 → 對應的過敏原分類（寧可多排除）；
-    有反應但看不出是哪種食材 → None，和沒問到一樣，不能當成沒有過敏。
+    不良反應說明問的是藥物、食物、疫苗合在一起，提到食材就算；其他欄位要同一句寫到過敏才算。
+    都沒有時：明確回答沒有 → 空清單；沒問到、不確定，或有反應但看不出是哪種食材 → None，不能當成沒有過敏。
     """
-    if answers.get("reactions") == "no":
+    chosen = _codes(answers.get("food_allergies") or [])
+    groups = {g for c in chosen if (g := intake_v1.FOOD_ALLERGIES.get(c))}
+    reacted = answers.get("reactions") == "yes"
+    if reacted:
+        groups |= allergen_groups(str(answers.get("reaction_notes", "")))
+    found = allergies_in_text(str(answers[q]) for q, (*_, labels) in intake_v1.FIELDS.items()
+                              if labels is intake_v1.TEXT and q in answers)
+    named = [g for g in ALLERGEN_GROUPS if g in groups or g in found] + [w for w in found if w not in ALLERGEN_GROUPS]
+    if named:
+        return named
+    if "none" in chosen:
         return []
-    if answers.get("reactions") == "yes":
-        found = allergen_groups(str(answers.get("reaction_notes", "")))
-        return [g for g in ALLERGEN_GROUPS if g in found] or None
-    return None
+    return [] if answers.get("reactions") == "no" and "food_allergies" not in unsure and not chosen else None
 
 
 def _read_intake(package: dict[str, Any], pet: dict[str, Any], report: dict[str, Any],
@@ -231,7 +239,7 @@ def _read_intake(package: dict[str, Any], pet: dict[str, Any], report: dict[str,
             lines.setdefault(target, []).append(f"{title}：{text}" if title else text)
     for target, items in lines.items():
         report[target] = ("\n" if target in ("notes", "history") else "；").join(items)
-    allergies = _allergies(answers)
+    allergies = _allergies(answers, [q for q in ("food_allergies",) if _unsure(package, q)])
     if allergies is not None:
         report["allergies"] = allergies
 
@@ -323,7 +331,9 @@ def data_notes(package: dict[str, Any], profile: PetProfile) -> list[str]:
         notes.append("沒有體重資料。")
     allergies = profile["owner_report"].get("allergies")
     if allergies:
-        notes.append(f"過敏原是從飼主寫的不良反應說明找出來的：{'、'.join(allergies)}，推薦商品時會排除，請再自行核對。")
+        notes.append(f"過敏原是從飼主的回答和文字找出來的：{'、'.join(allergies)}，推薦商品時會排除，請再自行核對。")
+    elif allergies is None and "other" in _codes(answers.get("food_allergies") or []):
+        notes.append("飼主勾了對其他食物過敏，但沒有寫是哪一種，商品沒有依過敏原篩選。")
     elif allergies is None and answers.get("reactions") == "yes":
         notes.append("飼主填了不良反應，但看不出是哪種食材，商品沒有依過敏原篩選。")
     elif allergies is None:
