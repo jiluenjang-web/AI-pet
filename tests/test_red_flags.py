@@ -268,6 +268,8 @@ U, S, N = "urgent", "soon", None      # 討論定案的表格：(顏色是, 其�
 @pytest.mark.parametrize("change,signs,purple,pale", [
     ("usual", ["breathing"], U, U), ("pink", ["breathing", "weak"], U, U), (None, ["breathing"], U, U),
     ("sudden", ["weak"], U, U),
+    *[(c, *row) for c in ("changed_within_14_days", "changed_over_14_days")          # 14 天不影響分級
+      for row in ((["breathing"], U, U), (["weak"], U, U), (["none"], U, S), (None, U, S))],
     ("sudden", ["none"], U, S), ("usual", ["weak"], U, S), ("sudden", None, U, S),
     (None, ["none"], U, S), (None, ["weak"], U, S), (None, None, U, S),
     ("usual", ["none"], N, N), ("pink", ["none"], N, N),

@@ -25,8 +25,17 @@ from petrag.sources.adapter import ProfileError, normalize_species
 log = logging.getLogger(__name__)
 
 UNKNOWN = "unknown"
-_ONSET = {"today": "今天才注意到", "within_7_days": "最近 7 天內", "over_7_days": "超過 7 天",
-          "recurring": "反覆出現", "longstanding": "平常就有", "new_change": "最近才出現"}
+# within_7_days、over_7_days、new_change 和舌頭的 sudden 是 2027-01-02 以前的選項，只為了讀舊紀錄
+_ONSET = {"today": "今天才注意到", "within_14_days": "14 天內（含第 14 天）", "over_14_days": "超過 14 天",
+          "recurring": "反覆出現", "longstanding": "平常就有",
+          "within_7_days": "最近 7 天內", "over_7_days": "超過 7 天", "new_change": "最近才出現"}
+# 以 14 天粗略分成較短期和較長期，不是診斷。反覆出現、平常就有和舊選項分不出來，不歸類。
+DURATIONS = {"14 天內的變化": {"today", "within_14_days", "changed_within_14_days"},
+             "持續超過 14 天": {"over_14_days", "changed_over_14_days"}}
+DURATION_NAMES = {"eye_redness_onset": "眼睛發紅", "eye_eyelid_swelling_onset": "眼皮腫脹",
+                  "eye_tearing_onset": "流眼淚", "eye_third_eyelid_onset": "第三眼瞼露出",
+                  "tongue_dark_area_onset": "舌頭深色區", "tongue_redness_onset": "舌頭發紅",
+                  "tongue_color_change": "舌頭顏色改變"}
 
 # 舊版一般問卷和照片追問：question_id → (寫進 notes 的標題, {選項代碼: 中文})
 CHOICES: dict[str, tuple[str, dict[str, str]]] = {
@@ -58,7 +67,8 @@ CHOICES: dict[str, tuple[str, dict[str, str]]] = {
     "tongue_dark_area_onset": ("舌頭深色區何時注意到", _ONSET),
     "tongue_redness_onset": ("舌頭發紅何時開始", _ONSET),
     "tongue_color_change": ("照片看起來偏紫或偏白，飼主在自然光下再看舌頭的顏色", {
-        "usual": "平常就這樣（含天生黑斑）", "sudden": "最近突然變的", "pink": "再看一次其實是粉紅色"}),
+        "usual": "平常就這樣（含天生黑斑）", "changed_within_14_days": "14 天內才變的（含第 14 天）",
+        "changed_over_14_days": "超過 14 天前變的", "sudden": "最近突然變的", "pink": "再看一次其實是粉紅色"}),
     "tongue_color_signs": ("舌頭顏色改變時的其他狀況", {"breathing": "很喘或張口呼吸", "weak": "沒精神或虛弱",
                                             "none": "都沒有"}),
     "tongue_oral_discomfort": ("口腔不適表現", {"bad_breath": "口臭", "drooling": "流口水",
@@ -232,6 +242,7 @@ def from_session_package(package: dict[str, Any]) -> PetProfile:
     report: dict[str, Any] = {}
     notes: dict[str, list[str]] = {}
     intake: dict[str, Any] = {}
+    lasting: dict[str, list[str]] = {group: [] for group in DURATIONS}
 
     _read_intake(package, pet, report, intake)
     for qid, value in _answers(package, intake=False):
@@ -248,6 +259,9 @@ def from_session_package(package: dict[str, Any]) -> PetProfile:
             if qid in KNOWN_CODES:
                 # 眼睛的追問左右眼可能各答一次，所以合成清單
                 intake[qid] = value if qid == "tongue_color_change" else intake.get(qid, []) + _codes(value)
+            for group, codes in DURATIONS.items():
+                if qid in DURATION_NAMES and codes & set(_codes(value)) and DURATION_NAMES[qid] not in lasting[group]:
+                    lasting[group].append(DURATION_NAMES[qid])
             title, labels = CHOICES[qid]
             kept = notes.setdefault(title, [])
             kept += [t for t in _labels(qid, value, labels) if t not in kept]
@@ -266,7 +280,7 @@ def from_session_package(package: dict[str, Any]) -> PetProfile:
     if eyes:
         observations["eyes"] = "。".join(eyes)
 
-    more = [f"{t}：{'、'.join(v)}" for t, v in notes.items() if v]
+    more = [f"{t}：{'、'.join(v)}" for t, v in [*notes.items(), *lasting.items()] if v]
     if more:
         report["notes"] = "\n".join([report["notes"], *more] if "notes" in report else more)
     out: dict[str, Any] = {"pet": pet, "owner_report": report,

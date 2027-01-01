@@ -76,18 +76,32 @@
 
 ## 舌頭追問（2026-12-27）
 
-照片的 `blue_purple_tongue` 或 `pale_tongue` 是 `observed` 時，問 `tongue_color_change`（`usual`／`sudden`／`pink`）和 `tongue_color_signs`（可複選 `breathing`／`weak`／`none`）。兩種顏色都看到時只問一次，照偏紫判斷。原本的 `tongue_pallor_onset` 因為名稱對不上，從來沒有出現過，由這兩題取代；`tongue_redness_onset` 改成由 `red_tongue` 觸發。
+照片的 `blue_purple_tongue` 或 `pale_tongue` 是 `observed` 時，問 `tongue_color_change`（`usual`／`changed_within_14_days`／`changed_over_14_days`／`pink`，舊紀錄另有 `sudden`）和 `tongue_color_signs`（可複選 `breathing`／`weak`／`none`）。兩種顏色都看到時只問一次，照偏紫判斷。原本的 `tongue_pallor_onset` 因為名稱對不上，從來沒有出現過，由這兩題取代；`tongue_redness_onset` 改成由 `red_tongue` 觸發。
 
 | 飼主回答 | 偏紫 | 蒼白 |
 | --- | --- | --- |
 | 很喘或張口呼吸 | 立刻就醫 | 立刻就醫 |
-| 突然變，而且沒精神 | 立刻就醫 | 立刻就醫 |
-| 只有突然變，或只有沒精神 | 立刻就醫 | 近期看診 |
-| 不確定（或沒回答）是不是突然變的 | 立刻就醫 | 近期看診 |
+| 變了顏色（不論 14 天內或超過 14 天），而且沒精神 | 立刻就醫 | 立刻就醫 |
+| 只有變了顏色（不論 14 天內或超過 14 天），或只有沒精神 | 立刻就醫 | 近期看診 |
+| 不確定（或沒回答）有沒有變 | 立刻就醫 | 近期看診 |
 | 平常就這樣或其實是粉紅色，不確定有沒有喘或沒精神 | 近期看診 | 近期看診 |
 | 平常就這樣或其實是粉紅色，也沒有其他症狀 | 照常分析 | 照常分析 |
 
 倒數第二列是實作時補上的，討論的表格沒有這一格。
+
+## 發生時間以 14 天區分（2027-01-02）
+
+照片追問裡問「何時開始／注意到」的題目（`*_onset`）和 `tongue_color_change`，用 14 天粗略分成較短期和較長期，第 14 天算 14 天內。
+
+| 選項 | 代碼 | 給 AI 的說法 |
+| --- | --- | --- |
+| 今天才注意到、14 天內 | `today`、`within_14_days`、`changed_within_14_days` | 14 天內的變化：（哪些狀況） |
+| 超過 14 天 | `over_14_days`、`changed_over_14_days` | 持續超過 14 天：（哪些狀況） |
+| 反覆出現、平常就有、不確定 | `recurring`、`longstanding`、`unknown` | 不歸類 |
+
+- 舊選項 `within_7_days`、`over_7_days`、`new_change`、`sudden` 不再提供，但舊紀錄仍可打開、顯示和送出，不歸類。清單在 `templates.mjs` 的 `retiredOptions`。
+- 舊版 11 題問卷的 `symptom_onset` 沒有改。
+- 就醫分級不看 14 天。
 
 ## 兩級就醫提示
 

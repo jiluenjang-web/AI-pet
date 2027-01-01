@@ -1,5 +1,5 @@
 import { validate } from '../validation.mjs';
-import { identity, questionsForFinding } from './templates.mjs';
+import { identity, offeredQuestion, questionsForFinding } from './templates.mjs';
 export function refreshQuestions(s) {
   const active = [];
   for (const block of s.image_results) for (const image of block.images) {
@@ -15,5 +15,5 @@ export function refreshQuestions(s) {
 }
 export function pendingQuestions(s) {
   const answered = new Set(s.followup_answers.map(a => a.question_instance_id));
-  return validate('question-set', { ...identity(s, 'followup'), questions: s.questions.filter(q => !answered.has(q.question_instance_id)) });
+  return validate('question-set', { ...identity(s, 'followup'), questions: s.questions.filter(q => !answered.has(q.question_instance_id)).map(q => offeredQuestion(q)) });
 }
