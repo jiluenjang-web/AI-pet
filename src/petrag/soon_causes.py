@@ -27,4 +27,6 @@ SOON_CAUSES: list[Cause] = [Cause(re.compile(p), *rest) for p, *rest in [
      ("conjunctiva",)),
     (r"^舌頭顏色蒼白", "貧血", _WATCH_BREATH, ("triage",)),
     (r"^舌頭顏色偏紫", "血液含氧量不足，可能和心臟、肺或呼吸道有關", _WATCH_BREATH, ("triage",)),
+    (r"^舌頭看起來蒼白", "貧血", "如果牙齦也發白、很喘或沒精神，請立刻就醫。", ("triage",)),
+    (r"後腳無力", "關節炎，或關節、韌帶、脊椎的問題", "如果牠突然站不起來、走不穩或後腳拖地，請立刻就醫。", ("arthritis", "joint", "disc")),
 ]]

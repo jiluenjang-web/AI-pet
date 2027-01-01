@@ -96,7 +96,18 @@ SOURCES: dict[str, Source] = {
         ("arthritis", "骨關節炎", "musculoskeletal-system/osteoarthritis-in-dogs-and-cats/osteoarthritis-in-dogs-and-cats"),
         ("uveitis", "葡萄膜炎", "emergency-medicine-and-critical-care/ophthalmic-emergencies-in-small-animals/"
                             "anterior-uveitis-in-small-animals"),
+        ("female", "母狗的生殖疾病", "dog-owners/reproductive-disorders-of-dogs/reproductive-disorders-of-female-dogs"),
+        ("prolapse", "直腸脫出", "digestive-system/diseases-of-the-rectum-and-anus/rectal-prolapse-in-animals"),
     ]},
+    "avma": {"name": "美國獸醫學會（AVMA）：13 種需要立刻就醫的狀況",
+             "url": "https://www.avma.org/public/EmergencyCare/Pages/animal-emergencies.aspx"},
+    **{key: {"name": "VCA Animal Hospitals：" + title, "url": "https://vcahospitals.com/know-your-pet/" + path}
+       for key, title, path in [
+           ("temperature", "量寵物的體溫", "taking-your-pets-temperature"),
+           ("jaundice", "狗的黃疸", "icterus-or-jaundice-in-dogs"),
+           ("anisocoria", "狗的瞳孔大小不一", "anisocoria-in-dogs"),
+           ("insect", "狗的蚊蟲叮咬反應", "insect-bite-reaction-in-dogs"),
+       ]},
 }
 
 _NOT_EATING = r"完全不吃|沒有進食"
@@ -162,8 +173,29 @@ CAUSES: list[Cause] = [Cause(re.compile(p), *rest) for p, *rest in [
     (r"不敢著地", "骨折、關節受傷，或血栓堵住後腿的血管", "血栓多半和心臟病有關，後腳會很痛而且冰冷。", ("joint", "clot"), "cat"),
     (r"不敢著地", "骨折、韌帶或關節受傷，或椎間盤突出", "椎間盤突出壓迫脊髓時，太晚處理可能無法恢復。", ("joint", "disc")),
 
-    (r"流血|外傷或出血", "眼球或角膜受傷、眼睛內部出血", "眼睛受傷可能影響視力，有些傷從外面看不出來。", ("uveitis", "cornea", "emergency")),
+    (r"眼睛流血|外傷或出血", "眼球或角膜受傷、眼睛內部出血", "眼睛受傷可能影響視力，有些傷從外面看不出來。", ("uveitis", "cornea", "emergency")),
     (r"瞇眼|混濁", "角膜受傷或潰瘍、青光眼，或眼睛內部發炎", _EYE_WHY, ("cornea", "glaucoma", "uveitis")),
+
+    # 2027-01-02 新增的理由，先放簡短說明
+    (r"反覆嘔吐", "腸胃疾病、胰臟炎、腎臟或肝臟疾病，也可能是吞入異物", _DEHYDRATES, ("cat-vomiting", "gut-block"), "cat"),
+    (r"反覆嘔吐", "腸胃疾病、胰臟炎、腎臟或肝臟疾病，也可能是吞入異物", _DEHYDRATES, ("dog-vomiting", "gut-block")),
+    (r"站不起來", "血栓堵住後腿的血管、脊椎受傷或極度虛弱", "突然不能走需要馬上檢查。", ("clot", "triage"), "cat"),
+    (r"站不起來", "椎間盤突出、脊椎受傷或極度虛弱", "脊髓受壓迫時，太晚處理可能無法恢復。", ("disc", "triage")),
+    (r"走路歪斜", "腦部、神經或內耳問題，也可能是中毒", "突然站不穩是需要就醫的警訊。", ("avma",)),
+    (r"牙齦或舌頭發白", "貧血、休克或嚴重缺氧", "牙齦變色時通常已經不輕。", ("triage", "emergency")),
+    (r"發黃", "黃疸，可能和肝臟、膽管疾病或紅血球被破壞有關", "發黃代表身體裡已經有其他疾病，要找出原因。", ("jaundice",)),
+    (r"眼球突出", "眼球受傷、青光眼或眼睛內部疾病", "越早處理，越有機會保住視力。", ("avma", "glaucoma")),
+    (r"瞳孔", "青光眼、眼睛內部發炎，或腦部、神經受傷", "突然發生時，立刻處理才能降低永久失明的機會。", ("anisocoria",)),
+    (r"臉部突然腫脹", "蚊蟲叮咬或其他原因引起的過敏反應", "嚴重時會呼吸困難、過敏性休克。", ("insect",)),
+    (r"生產不順", "胎兒太大、胎位不正或子宮收縮無力", "拖太久會危及媽媽和寶寶，可能需要剖腹。", ("female",)),
+    (r"陰部流膿", "子宮蓄膿", "可能很快惡化成休克，甚至死亡。", ("female",)),
+    (r"體溫過低", "受寒、休克或其他嚴重疾病", "體溫低於 37.2 度就算急症。", ("temperature", "triage")),
+    (r"發燒到", "感染、發炎或中暑", "體溫高於 40 度就算急症。", ("temperature", "heat")),
+    (r"吐血、咳血", "外傷、中毒，或腸胃、呼吸道出血", "大量失血會造成休克；流血超過 5 分鐘停不下來就要立刻就醫。", ("avma", "emergency")),
+    (r"被動物咬傷", "深層傷口、感染或內部受傷", "咬傷的洞看起來小，裡面可能傷得很深。", ("emergency",)),
+    (r"叮螫", "毒液中毒或過敏反應", "嚴重時會呼吸困難、休克。", ("emergency", "insect")),
+    (r"^觸電", "燒燙傷、肺積水或呼吸道受傷", "觸電和溺水都可能造成肺積水，外表不一定看得出來。", ("triage", "emergency")),
+    (r"直腸脫出", "嚴重腸炎、寄生蟲或直腸腫瘤，造成過度用力", "脫出的組織拖久了會壞死，可能要切除。", ("prolapse",)),
 ]]
 
 

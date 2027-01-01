@@ -54,13 +54,20 @@ test('report view joins the snapshot with the stored analysis and leaves out int
   const raw = await (await f.view('r1')).text(), view = JSON.parse(raw);
   assert.ok(!raw.includes('secret') && !raw.includes('javascript:'));
   assert.equal(view.pet.name, '小花'); assert.deepEqual(view.pet.facts, ['貓', '3 歲 5 個月（估計）', '4.2 公斤']);
-  assert.deepEqual(view.answers.slice(0, 2), [{ label: '皮膚與毛髮', value: '很癢' }, { label: '食慾', value: '和平常一樣' }]);
+  assert.deepEqual(view.answers.slice(0, 3), [{ label: '24 小時內的緊急狀況', value: '不確定' }, { label: '皮膚與毛髮', value: '很癢' }, { label: '食慾', value: '和平常一樣' }]);
   assert.equal(view.photos[0].title, '舌頭'); assert.ok(view.photos[0].seen.length);
   assert.equal((await fetch(f.base + view.photos[0].src)).status, 200);
   assert.deepEqual(view.analysis.patterns[0].sources, ['皮膚病 > 血熱（Manual of Natural Veterinary Medicine: Science and Tradition）']);
   assert.equal(view.analysis.patterns[0].explain, patternNotes['血熱生風']); assert.equal(view.analysis.products[0].form, '濕糧');
   assert.deepEqual(view.analysis.products.map(p => p.name), ['皇家 HS33W 亮毛貓主食濕糧', '壞連結']); assert.equal(view.analysis.diet_note, '可以維持原本的飲食。');
   assert.deepEqual(view.analysis.vet_visit, ['軟便']); assert.deepEqual(view.analysis.visit_details, []); assert.deepEqual(view.notes, ['年齡是飼主估計的。']); assert.equal(view.text, '');
+});
+test('the answers include what a vet will ask about', async t => {
+  const f = await fixture(t);
+  await f.save({ history: 'yes', history_notes: '心臟病', medications: ['oral'], medication_notes: '利尿劑', food_allergies: ['beef'], emergency_signs: ['none'] });
+  await f.create('vet'); await f.finish('vet');
+  const said = Object.fromEntries((await (await f.view('vet')).json()).answers.map(a => [a.label, a.value]));
+  assert.deepEqual(['24 小時內的緊急狀況', '食物過敏', '確診疾病、外傷或手術', '病史說明', '30 天內用藥', '用藥說明'].map(k => said[k]), ['以上都沒有', '牛肉', '有', '心臟病', '口服藥', '利尿劑']);
 });
 test('referral reaches the page without advice, and the text report is the fallback', async t => {
   const f = await fixture(t); await f.create('urgent');

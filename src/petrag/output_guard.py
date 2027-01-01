@@ -11,7 +11,8 @@ from typing import Any
 
 from petrag.contracts import RetrievedChunk
 from petrag.food_allergens import MASK, find_foods
-from petrag.product_filter import (Product, product_allergy_problems,
+from petrag.conditions import condition_caution, conditions, eats_or_weighs_less
+from petrag.product_filter import (ASK_VET_FIRST, NO_AGE_CAUTION, Product, product_allergy_problems,
                                    uncertain_allergen_note)
 from petrag.profile import PetProfile
 
@@ -144,9 +145,11 @@ def keeps_current_diet(result: dict[str, Any], profile: PetProfile) -> bool:
     """模型明確判斷不用改飲食時才算。沒有飲食建議也可能是資料不足，不能拿來推論。
 
     給了飲食建議、沒寫目前吃什麼，或目前吃的就有飼主填的過敏食材時，都不能說可以維持。
+    有慢性病或懷孕、吃得或體重變少，或模型提醒要留意時也不能說，那要由獸醫判斷。
     """
     food = profile.get("owner_report", {}).get("current_food", "")
     return (result.get("keep_current_diet") is True and not result["diet_advice"]
+            and not result.get("warnings") and not conditions(profile) and not eats_or_weighs_less(profile)
             and bool(food.strip()) and not find_foods(food, _allergies(profile)))
 
 
@@ -159,6 +162,9 @@ def finalize(result: dict[str, Any], products: list[Product],
     """
     by_id = {p["product_id"]: p for p in products}
     allergies = _allergies(profile) if profile else []
+    found = conditions(profile) if profile else []
+    pet = profile["pet"] if profile else {}
+    no_age = profile is not None and "age_years" not in pet and "age_group" not in pet
     out = dict(result)
     recs = []
     for r in result["products"]:
@@ -167,6 +173,10 @@ def finalize(result: dict[str, Any], products: list[Product],
         note = uncertain_allergen_note(p, allergies) if p else None
         if note and note not in (rec.get("caution") or ""):
             rec["caution"] = f"{rec.get('caution', '').strip()} {note}".strip()
+        if no_age and NO_AGE_CAUTION not in (rec.get("caution") or ""):
+            rec["caution"] = f"{(rec.get('caution') or '').strip()} {NO_AGE_CAUTION}".strip()
+        if found:
+            rec["caution"] = f"{condition_caution(found)} {(rec.get('caution') or '').replace(ASK_VET_FIRST, '').strip()}".strip()
         if p.get("url"):
             rec["url"] = p["url"]
         recs.append(rec)
