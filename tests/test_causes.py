@@ -10,6 +10,7 @@ from petrag.soon_causes import SOON_CAUSES
 from petrag.urgent_causes import CAUSES, SOURCES, find_cause
 
 REASONS = {
+    *rf.EMERGENCY_CODES.values(),
     *(r for *_, r in rf.CODE_RULES), *(r for _, r in rf.RULES), *(r for _, r in rf.URGENT_TEXT),
     *(r for *_, r in rf.EYE_TEXT), *rf.PHOTO_RULES.values(), rf.CAT_LITTER, rf.ATE_SOMETHING, rf.REFUSING_UNKNOWN_HOURS,
     "過去 7 天有 2 天以上嘔吐", "24 小時內嘔吐 2 次以上", "給食物也完全不吃，距離上次進食已經 24 小時以上",

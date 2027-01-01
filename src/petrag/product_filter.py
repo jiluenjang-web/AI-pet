@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import NotRequired, TypedDict
 
 from petrag.contracts import Species
+from petrag.conditions import PREGNANT, conditions
 from petrag.profile import PetProfile
 
 DEFAULT_PRODUCTS = Path(__file__).resolve().parents[2] / "data" / "products" / "products.json"
@@ -218,7 +219,9 @@ class ProductFilter:
         allergies = profile.get("owner_report", {}).get("allergies", [])
         want = set(needs)
 
-        kept = []
+        pregnant = PREGNANT in conditions(profile)
+        kept: list[Product] = []
+        not_for_adults: list[Product] = []
         for p in self.products:
             if p["species"] != species:
                 continue
@@ -235,15 +238,24 @@ class ProductFilter:
                 continue
             if product_allergy_problems(p, allergies, self.strict_uncertain):
                 continue
+            if stage is None and ("adult" not in p["life_stage"] or min_age is not None or _FOR_MOTHERS.search(p["name"])):
+                not_for_adults.append(p)     # 不知道年齡：幼年、離乳和高齡專用的都不先推薦
+                continue
+            if pregnant and ("體重控制" in p["needs"] or "絕育" in p["name"]):
+                continue                     # 懷孕、哺乳時不能限制熱量
             kept.append(p)
+        kept = kept or not_for_adults
         # 分數高的在前；同分維持商品表原本順序（sorted 是穩定排序）
         # 沒有特別需求時一般主食在前，否則候選會全是各種專用糧
         kept = sorted(kept, key=lambda p: -needs_score(p, want) if want else special_purposes(p, want))
         return kept[:limit]
 
 
+_FOR_MOTHERS = re.compile("母貓|母犬|離乳")
 _SIZES = [size for _, size in DOG_SIZE_LIMITS]
-GENERAL_CAUTION = "這不是針對牠的狀況挑的。有慢性病、懷孕、正在用藥或吃處方飼料時，請先問獸醫再更換。"
+NO_AGE_CAUTION = "這次沒有年齡資料，請確認包裝上的適用年齡。"
+ASK_VET_FIRST = "有慢性病、懷孕、正在用藥或吃處方飼料時，請先問獸醫再更換。"
+GENERAL_CAUTION = f"這不是針對牠的狀況挑的。{ASK_VET_FIRST}"
 
 
 def general_picks(eligible: list[Product], profile: PetProfile, needs: list[str],
@@ -285,7 +297,7 @@ def general_picks(eligible: list[Product], profile: PetProfile, needs: list[str]
     reason = f"一般選擇：由系統依{'、'.join(fits) or '貓狗'}篩選的日常主食。"
     cautions = [GENERAL_CAUTION]
     if stage is None:
-        cautions.append("這次沒有年齡資料，請確認包裝上的適用年齡。")
+        cautions.append(NO_AGE_CAUTION)
     if pet["species"] == "dog" and size is None:
         cautions.append("這次沒有體重資料，請確認適用體型。")
     elif stage == "puppy":

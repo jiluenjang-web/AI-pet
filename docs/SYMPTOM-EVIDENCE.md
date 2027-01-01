@@ -10,7 +10,7 @@
 ## 請獸醫特別確認
 
 - **中暑降溫方式，出處說法不同。** Merck 說不要把過熱的寵物浸入冷水；英國 2023 年的研究引用的急救指引則建議，年輕健康的狗可以用冷水浸泡。報告只寫兩邊都同意的「涼水淋身體加吹風」。
-- **溺水沒有寫說明。** 找到兩篇文獻，但都讀不到內文，所以「觸電、溺水或燒燙傷」只說明觸電和燒燙傷。
+- **溺水只寫「可能造成肺部積水」。** 這是 Merck 急診檢傷頁唯一提到的內容。另外找到兩篇專門的文獻，但讀不到內文，所以沒有寫要觀察多久。
 - **眼球脫出的居家處理沒有寫。** 讀到的資料只說明獸醫怎麼處理，沒有給飼主的做法。
 - **狗尿道完全阻塞多久會致命，沒有找到數字。** 貓有（24 到 48 小時），所以狗只寫「很快」。
 
@@ -40,10 +40,10 @@
 | `糞便帶血` | 狗 | 急性出血性腸胃炎、大腸發炎或腸胃潰瘍 | 黑色的便可能是胃或小腸出血，紅色的血常見於大腸發炎。 | [dog-gut](#dog-gut)、[dog-digestive](#dog-digestive)、[colitis](#colitis) |
 | `糞便帶血` | 貓狗 | 大腸發炎或腸胃出血 | 出血的位置和原因要由獸醫檢查才知道。 | [colitis](#colitis)、[ulcer](#ulcer) |
 | `嘔吐物帶血` | 貓狗 | 胃炎、腸胃潰瘍或腫瘤 | 代表胃或腸可能正在出血。 | [gastritis](#gastritis)、[ulcer](#ulcer) |
-| `^持續嘔吐／天以上嘔吐／內嘔吐 \d+ 次` | 狗（未滿 1 歲） | 犬小病毒腸炎、吞入異物或其他腸胃疾病 | 幼犬感染小病毒會很快脫水，可能致命，疫苗沒打完的風險最高。 | [parvo](#parvo)、[dog-vomiting](#dog-vomiting)、[gut-block](#gut-block) |
-| `^持續嘔吐／天以上嘔吐／內嘔吐 \d+ 次` | 貓（未滿 1 歲） | 貓瘟、吞入異物或其他腸胃疾病 | 幼貓感染貓瘟會很快脫水，可能致命，沒打疫苗的風險最高。 | [panleukopenia](#panleukopenia)、[cat-vomiting](#cat-vomiting)、[gut-block](#gut-block) |
-| `^持續嘔吐／天以上嘔吐／內嘔吐 \d+ 次` | 貓 | 腸胃疾病、胰臟炎、腎臟或肝臟疾病，也可能是吞入異物 | 一直吐或拉會脫水，嚴重時可能休克。 | [cat-vomiting](#cat-vomiting)、[gut-block](#gut-block) |
-| `^持續嘔吐／天以上嘔吐／內嘔吐 \d+ 次` | 貓狗 | 腸胃疾病、胰臟炎、腎臟或肝臟疾病，也可能是吞入異物 | 一直吐或拉會脫水，嚴重時可能休克。 | [dog-vomiting](#dog-vomiting)、[gut-block](#gut-block) |
+| `^持續嘔吐／反覆嘔吐／天以上嘔吐／內嘔吐 \d+ 次` | 狗（未滿 1 歲） | 犬小病毒腸炎、吞入異物或其他腸胃疾病 | 幼犬感染小病毒會很快脫水，可能致命，疫苗沒打完的風險最高。 | [parvo](#parvo)、[dog-vomiting](#dog-vomiting)、[gut-block](#gut-block) |
+| `^持續嘔吐／反覆嘔吐／天以上嘔吐／內嘔吐 \d+ 次` | 貓（未滿 1 歲） | 貓瘟、吞入異物或其他腸胃疾病 | 幼貓感染貓瘟會很快脫水，可能致命，沒打疫苗的風險最高。 | [panleukopenia](#panleukopenia)、[cat-vomiting](#cat-vomiting)、[gut-block](#gut-block) |
+| `^持續嘔吐／反覆嘔吐／天以上嘔吐／內嘔吐 \d+ 次` | 貓 | 腸胃疾病、胰臟炎、腎臟或肝臟疾病，也可能是吞入異物 | 一直吐或拉會脫水，嚴重時可能休克。 | [cat-vomiting](#cat-vomiting)、[gut-block](#gut-block) |
+| `^持續嘔吐／反覆嘔吐／天以上嘔吐／內嘔吐 \d+ 次` | 貓狗 | 腸胃疾病、胰臟炎、腎臟或肝臟疾病，也可能是吞入異物 | 一直吐或拉會脫水，嚴重時可能休克。 | [dog-vomiting](#dog-vomiting)、[gut-block](#gut-block) |
 | `水樣便` | 狗（未滿 1 歲） | 犬小病毒腸炎或其他腸胃感染 | 幼犬感染小病毒會很快脫水，可能致命，疫苗沒打完的風險最高。 | [parvo](#parvo)、[dog-digestive](#dog-digestive) |
 | `水樣便` | 貓（未滿 1 歲） | 貓瘟或其他腸胃感染、發炎 | 幼貓感染貓瘟會很快脫水，可能致命，沒打疫苗的風險最高。 | [panleukopenia](#panleukopenia)、[colitis](#colitis) |
 | `水樣便` | 狗 | 腸胃感染或發炎，也可能和腎臟、肝臟疾病有關 | 一直吐或拉會脫水，嚴重時可能休克。 | [dog-digestive](#dog-digestive) |
@@ -63,7 +63,7 @@
 | `有毒的東西` | 貓狗 | 中毒 | 洋蔥會破壞紅血球，巧克力會影響心臟和神經，葡萄可能造成腎衰竭，木糖醇會造成低血糖。症狀可能過幾個小時才出現。 | [B-case-050](#b-case-050)、[food](#food) |
 | `不能吃的東西` | 貓狗 | 腸胃道阻塞或穿孔 | 線、繩這類細長的東西特別容易割破腸子。 | [gut-block](#gut-block) |
 | `誤食` | 貓狗 | 中毒或腸胃道阻塞 | 症狀可能過一段時間才出現。 | [food](#food)、[gut-block](#gut-block) |
-| `被撞` | 貓狗 | 內出血、內臟破裂、骨折或頭部受傷 | 有些傷要到 48 小時內才會出現症狀。 | [emergency](#emergency) |
+| `被撞(?!、摔下)` | 貓狗 | 內出血、內臟破裂、骨折或頭部受傷 | 有些傷要到 48 小時內才會出現症狀。 | [emergency](#emergency) |
 | `化學品` | 貓狗 | 化學灼傷或角膜潰瘍 | 表面看起來不嚴重，也可能已經傷到深處。 | [corrosive](#corrosive) |
 | `不敢著地` | 貓 | 骨折、關節受傷，或血栓堵住後腿的血管 | 血栓多半和心臟病有關，後腳會很痛而且冰冷。 | [joint](#joint)、[clot](#clot) |
 | `不敢著地` | 貓狗 | 骨折、韌帶或關節受傷，或椎間盤突出 | 椎間盤突出壓迫脊髓時，太晚處理可能無法恢復。 | [joint](#joint)、[disc](#disc) |
@@ -89,9 +89,9 @@
 | `被撞、摔下、被咬、觸電或燒燙傷` | 貓狗 | 內出血、骨折、深層傷口，或肺部受傷 | 表面看起來不嚴重，裡面也可能受傷，有些傷要到 48 小時內才會出現症狀。 | [emergency](#emergency)、[bite](#bite)、[electric](#electric) |
 | `被動物咬傷` | 貓狗 | 深層組織或內臟受傷、傷口感染化膿 | 皮膚上可能只有小洞，主要的傷常在底下。 | [bite](#bite) |
 | `被蛇咬` | 貓狗 | 蛇毒中毒，或嚴重過敏反應 | 蛇毒一進入身體就開始作用，傷害可能無法恢復。 | [snake](#snake)、[cat-sting](#cat-sting)、[dog-sting](#dog-sting) |
-| `觸電` | 貓狗 | 肺部積水、口腔灼傷，或大面積、深層的燒燙傷 | 表面看起來輕微，之後也可能惡化或休克。 | [electric](#electric)、[first-aid](#first-aid) |
+| `觸電` | 貓狗 | 肺部積水（觸電、溺水都可能）、口腔灼傷，或大面積、深層的燒燙傷 | 表面看起來輕微，之後也可能惡化或休克。 | [electric](#electric)、[triage](#triage)、[first-aid](#first-aid) |
 | `直腸脫出` | 貓狗 | 嚴重腹瀉、腸炎、腸道寄生蟲，或一直用力排便造成 | 脫出的組織會腫脹、壞死，要盡早復位。 | [rectal](#rectal) |
-| `流血／外傷或出血` | 貓狗 | 眼球或角膜受傷、眼睛內部出血 | 眼睛受傷可能影響視力，有些傷從外面看不出來。 | [uveitis](#uveitis)、[cornea](#cornea)、[emergency](#emergency) |
+| `眼睛流血／外傷或出血` | 貓狗 | 眼球或角膜受傷、眼睛內部出血 | 眼睛受傷可能影響視力，有些傷從外面看不出來。 | [uveitis](#uveitis)、[cornea](#cornea)、[emergency](#emergency) |
 | `瞇眼／混濁` | 貓狗 | 角膜受傷或潰瘍、青光眼，或眼睛內部發炎 | 這幾種都會痛或讓眼睛變混濁，其中青光眼可能造成無法恢復的失明。 | [cornea](#cornea)、[glaucoma](#glaucoma)、[uveitis](#uveitis) |
 
 ## 請盡快就醫：詳細說明
@@ -161,28 +161,28 @@
 - **抗凝血老鼠藥中毒**：吃下後通常 3 到 7 天才開始出血，可能流鼻血、吐血、血便、血尿或喘，所以幾天前的事也要告訴獸醫。（[rodenticide](#rodenticide)）
 - 請注意：請告訴獸醫最近吃過的藥，特別是止痛藥和類固醇。人用止痛藥可能造成中毒，沒有獸醫指示不要自己給。（[ulcer](#ulcer)、[otc](#otc)）
 
-### ^持續嘔吐／天以上嘔吐／內嘔吐 \d+ 次｜狗（未滿 1 歲）
+### ^持續嘔吐／天以上嘔吐／內嘔吐 \d+ 次／反覆嘔吐｜狗（未滿 1 歲）
 
 - **犬小病毒**：6 週到 6 個月大、疫苗沒打完的幼犬風險最高。一開始常只是沒精神、不吃，一兩天內就可能變成嘔吐和血便。有治療的狗約七到九成能存活。（[parvo](#parvo)）
 - **吞入異物造成腸胃阻塞**：常見嘔吐、不吃、沒精神。線、繩這類細長的東西比較容易讓腸子破掉。（[gut-block](#gut-block)）
 - **其他器官的疾病**：腎臟或肝臟衰竭、中毒也會造成嘔吐。一天吐超過一兩次，或帶血、肚子痛、虛弱，就需要詳細檢查。（[dog-vomiting](#dog-vomiting)）
 - 請注意：請帶著疫苗紀錄，並告訴獸醫有沒有少了玩具、襪子等東西。（一般提醒，沒有引用出處）
 
-### ^持續嘔吐／天以上嘔吐／內嘔吐 \d+ 次｜貓（未滿 1 歲）
+### ^持續嘔吐／天以上嘔吐／內嘔吐 \d+ 次／反覆嘔吐｜貓（未滿 1 歲）
 
 - **貓瘟**：幼貓最容易得，也最嚴重，可能突然死亡。常見高燒、沒精神、嘔吐和嚴重脫水，不一定會拉肚子。（[panleukopenia](#panleukopenia)）
 - **吞入線或繩造成腸胃阻塞**：貓很常吞下線、毛線或牙線。線可能卡在舌根，另一端繼續往腸子走，把腸壁割破。（[gut-block](#gut-block)）
 - **其他器官的疾病**：腎臟或肝臟衰竭、胰臟炎、中毒也會造成嘔吐。一天吐超過一兩次，或帶血、肚子痛、虛弱，就需要檢查。（[cat-vomiting](#cat-vomiting)）
 - 請注意：請帶著疫苗紀錄。看到嘴巴或肛門有線，不要拉，交給獸醫處理。（[gut-block](#gut-block)）
 
-### ^持續嘔吐／天以上嘔吐／內嘔吐 \d+ 次｜貓
+### ^持續嘔吐／天以上嘔吐／內嘔吐 \d+ 次／反覆嘔吐｜貓
 
 - **吞入線或繩造成腸胃阻塞**：貓很常吞下線、毛線或牙線。線可能卡在舌根，另一端繼續往腸子走，把腸壁割破。（[gut-block](#gut-block)）
 - **其他器官的疾病**：腎臟或肝臟衰竭、胰臟炎、中毒也會造成嘔吐。一天吐超過一兩次，或帶血、肚子痛、虛弱，就需要檢查。（[cat-vomiting](#cat-vomiting)）
 - **毛球**：偶爾吐毛球很常見，但常常吐或反覆嘔吐就該檢查。（[cat-vomiting](#cat-vomiting)）
 - 請注意：看到嘴巴或肛門有線，不要拉，交給獸醫處理。（[gut-block](#gut-block)）
 
-### ^持續嘔吐／天以上嘔吐／內嘔吐 \d+ 次｜貓狗
+### ^持續嘔吐／天以上嘔吐／內嘔吐 \d+ 次／反覆嘔吐｜貓狗
 
 - **吞入異物造成腸胃阻塞**：常見嘔吐、不吃、沒精神。線、繩這類細長的東西比較容易讓腸子破掉。（[gut-block](#gut-block)）
 - **其他器官的疾病**：腎臟或肝臟衰竭、中毒也會造成嘔吐。一天吐超過一兩次，或帶血、肚子痛、虛弱，就需要詳細檢查。（[dog-vomiting](#dog-vomiting)）
@@ -496,6 +496,7 @@
 ### 觸電｜貓狗
 
 - **觸電**：幼年貓狗咬電線最常見。嘴裡可能有灼傷，肺部也可能積水而喘，看起來輕微，之後仍可能惡化。（[electric](#electric)）
+- **溺水**：可能造成肺部積水，會喘。（[triage](#triage)）
 - **燒燙傷**：面積大、傷得深，或傷在臉部和呼吸道的燒燙傷，都要立刻處理。（[first-aid](#first-aid)）
 - 請注意：觸電時先確定電源已經切斷，再靠近牠。燒燙傷用涼水輕輕沖，再蓋上不沾黏的敷料。（[electric](#electric)、[first-aid](#first-aid)）
 
@@ -1139,6 +1140,7 @@
 - cats may sit crouched on all four limbs with the sternum slightly elevated
 - Small, young, and old animals are at higher risk of hypothermia.
 - Hot water bottles and hot rice bags should be avoided because of potential burn risk.
+- noncardiogenic pulmonary edema (secondary to seizures, electrocution, or acute airway obstruction [choking or near-drowning])
 
 <a id="emergency"></a>
 **emergency**｜[Merck Veterinary Manual：狗貓急診](https://www.merckvetmanual.com/special-pet-topics/emergencies/evaluation-and-initial-treatment-of-dog-and-cat-emergencies)

@@ -48,6 +48,26 @@ CHEMICAL = "化學品沾到眼睛或皮膚"
 LAMENESS = "腳不敢著地、拖行，或走路痛到叫"
 BLOODY_EYE = "眼睛分泌物帶血"
 EYE_BLEEDING = "眼睛流血"
+# 以下 2027-01-02 新增，分級是我們的判斷，待獸醫系確認
+CANT_STAND = "站不起來或後腳癱瘓"
+UNSTEADY = "走路歪斜、站不穩"
+PALE_GUMS = "牙齦蒼白"
+JAUNDICE = "牙齦、眼白或皮膚發黃"
+EYE_SUDDEN = "眼球突出或突然看不見"
+PUPILS = "兩邊瞳孔不一樣大"
+ALLERGIC = "臉部突然腫脹或全身起疹"
+LABOR = "生產不順"
+VULVA_PUS = "陰部流膿"
+COLD = "體溫過低"
+FEVER = "發燒到 40 度以上"
+BLEEDING = "吐血、咳血或流血不止"
+BITTEN = "被動物咬傷"
+STUNG = "被蛇咬或蜂類叮螫"
+BURNED = "觸電、溺水或燒燙傷"
+PROLAPSE = "直腸脫出"
+MANY_VOMITS = "短時間內反覆嘔吐"
+NO_URINE = "無法排尿（公貓尤其危險，可能是尿道阻塞）"
+SEIZURE = "抽搐或痙攣"
 
 # 理由 → 就醫時另外要提醒飼主的事。內容是一般常識，獸醫系還沒看過。
 _BRING = "請帶著包裝，並告訴獸醫吃了什麼、吃多少、何時吃的。"
@@ -107,6 +127,8 @@ NOSE = "打噴嚏或鼻子有分泌物"
 LIMP = "走路跛行"
 SOFT_STOOL = "軟便"
 WATERY_STOOL = "水樣便"
+WEAK_LEGS = "後腳無力"
+PALE_TONGUE = "舌頭看起來蒼白"
 
 # 近期看診的問卷代碼。這些題目是為了療養分析問的，剛好在獸醫系的清單上才順便提醒。
 # 毛油膩和咳嗽不在清單上，只給療養分析用。
@@ -125,10 +147,13 @@ VISIT_SOON = "以下狀況不算緊急，但請近期帶牠給獸醫檢查。上
 # 飼主選「不確定」時的提醒
 UNSURE_NOTES: dict[str, str] = {
     "appetite": "不確定牠有沒有吃東西。請先隔開單獨餵食並觀察，如果給了食物也不吃，請盡快就醫。",
+    "emergency_signs": "你不確定牠有沒有緊急狀況。如果牠抽搐、呼吸困難、站不起來、尿不出來，或牙齦發白、發紫，請立刻就醫。",
 }
 
 # 問卷選項題所有已知的代碼（vomiting 是舊問卷的題目）。收到清單外的代碼會記 warning，避免對方改名後紅旗悄悄失效。
 KNOWN_CODES: dict[str, set[str]] = {
+    "emergency_signs": {"seizure", "unresponsive", "breathing", "stand", "gums", "no_urine", "bleeding", "bloat", "ate", "injury",
+                        "swelling", "eye", "none"},
     "energy": {"same", "more", "less", "variable"},
     "appetite": {"same", "more", "less", "variable", "refuse"},
     "stool": {"formed", "hard", "soft", "liquid", "mucus", "blood", "black", "none"},
@@ -152,10 +177,10 @@ CAT_LITTER_BOX: tuple[tuple[str, ...], tuple[str, ...]] = (
 
 # 飼主自己寫「一天以上沒吃」。問卷沒選拒食時的備援，不分年齡，寧可多提示。
 # 「整天沒吃零食」「兩天沒吃藥」「沒吃完」不是拒食，要排除。
-_NOT_EATING = (r"(?:不吃|[沒没]有?吃|[沒没]有?進食|不進食|未進食|拒食)"
-               r"(?!完|零食|點心|肉泥|肉條|潔牙|罐頭|人食|藥|保健|營養)")
+_NOT_EATING = (r"(?:不吃|[沒没]有?吃|[沒没]有?進食|不進食|未進食|拒食|不肯吃|吃不下|不願意?吃)"
+               r"(?!完|超過|零食|點心|肉泥|肉條|潔牙|罐頭|人食|藥|保健|營養)")
 _DAY_OR_MORE = (r"(?:(?<!第)[一兩二三四五六七八九十幾\d]+\s*天|整天|整日"
-                r"|(?<!\d)(?:2[4-9]|[3-9]\d|\d{3,})\s*個?小時|(?:昨|前)[天晚].{0,4}到現在)")
+                r"|(?<!\d)(?:2[4-9]|[3-9]\d|\d{3,})\s*個?小時|(?:昨|前)[天晚].{0,4}到現在|從?(?:昨|前)[天晚]{1,2}(?:早上|晚上)?(?:就|開始|起)+)")
 _GAP = r"[^，。；、！？,.;!?\n]{0,8}?"
 FASTING_TEXT = re.compile(f"拒食超過|{_DAY_OR_MORE}{_GAP}{_NOT_EATING}|{_NOT_EATING}{_GAP}{_DAY_OR_MORE}")
 FASTING = "可能已經一天左右或更久沒有進食"
@@ -168,29 +193,47 @@ def _near(n: int) -> str:
 
 # 獸醫系清單上的急症，飼主用文字描述同一件事：(規則, 理由)。和 URGENT_TEXT 一樣會排除「沒有抽搐」這類否定。
 # 玩完、運動完喘很正常，不攔；熱天或悶車後喘由 URGENT_TEXT 的中暑處理。
-_BLOOD = r"(?:有血|帶血|見血|出血|血絲)(?!糖|壓)"
+_BLOOD = r"(?:[有帶見出](?:一?點點?|一?些|少量|很多|大量|鮮|小)?血|血絲)(?![糖壓便尿])"
 _RED = r"(?:液|尿)?的?(?:顏色)?(?:有點|偏|是|很|呈現?|變得?|變成)*(?:粉紅|紅)(?![疹腫])"
-_BLACK = r"的?(?:顏色)?(?:有點|偏|是|很|呈現?|變得?|變成)*黑(?!名|眼)"
+_BLACK = r"的?(?:顏色)?(?:有點|偏|是|很|呈現?|變得?|變成|像柏油|一樣)*(?:黑(?!名|眼)|像?柏油)"
 _POOP = r"(?:大便|便便|糞便|排便)"
+_PEE = r"(?:尿尿|尿液|尿|小便|小號|上廁所)"
+_ALL_DAY = r"(?:一?整天|一天|[兩二三四五\d]+\s*天|(?:昨|前)[天晚].{0,4}到現在|(?:1[2-9]|[2-9]\d)\s*個?小時|[十百二三四五六七八九]{2,}\s*個?小時)"
+_TIMES = r"(?:[3-9]|\d\d|[三四五六七八九十]|好幾|好多|很多|多|無數)\s*次"
+_TWICE = r"(?:[2-9]|\d\d|[兩二三四五六七八九十]|好幾|好多|很多|多)\s*次"
+_RECENT = r"(?:今[天早晚]|昨[天晚夜]|早上|晚上|半夜|凌晨|剛剛?|一天|一?整天|24\s*個?小時)"
+_PUKE = r"(?:嘔吐|吐)(?!舌|口水|泡泡|毛球?)"
+_VERY = r"(?:很|好|非常|超級?|特別|變得?|越來越|真的)"
 RULES: list[tuple[re.Pattern[str], str]] = [(re.compile(p), reason) for p, reason in [
-    (rf"血便|便血|黑便|柏油便|拉血|{_POOP}{_near(4)}{_BLOOD}|{_POOP}{_BLACK}", STOOL_BLOOD),
-    (rf"血尿|尿血|(?:尿|小便){_near(4)}{_BLOOD}|(?:尿|小便){_RED}", BLOODY_URINE),
-    (rf"吐血|嘔血|吐{_near(4)}{_BLOOD}", "嘔吐物帶血"),
-    (r"呼吸困難|[張開][口嘴]呼吸|喘不過氣|呼吸急促"
-     r"|(?<!玩到)(?<!玩完)(?<!跑到)(?<!跑完)(?<!運動後)(?<!運動完)(?:一直|不停地?|持續)在?喘", BREATHING),
-    (r"抽搐|痙攣|癲癇(?!藥)", "抽搐或痙攣"),
-    (r"昏迷|昏倒|叫不醒|癱軟", "意識不清或無力癱軟"),
-    (r"無法排尿|尿不出|排不出尿|完全沒尿", "無法排尿（公貓尤其危險，可能是尿道阻塞）"),
-    (r"持續嘔吐|一直吐|嘔吐不止|吐個?不停|吐了一?整[天晚]", VOMITING),
+    (rf"血便|便血|(?:屁股|肛門){_near(3)}(?:流血|出血|滴血|有血)|黑便|柏油便|拉血|(?:{_POOP}|拉肚子|拉稀){_near(4)}{_BLOOD}|{_POOP}{_near(2)}(?:都是|全是|滿是|很多)血|{_POOP}{_BLACK}|{_POOP}{_near(2)}(?:暗紅|鮮紅|紅紅|血紅)"
+     rf"|拉(?:出來|的|出)+{_near(4)}(?:黑色|黑黑|紅色|血)", STOOL_BLOOD),
+    (rf"血尿|尿血|(?:尿|小便)[^，。；\\n]{{0,10}}血水|(?:尿盆|尿墊|貓砂){_near(3)}(?:紅色|粉紅|血)|(?:尿|小便){_near(4)}{_BLOOD}|(?:尿|小便){_near(2)}滴血|(?:尿|小便){_RED}", BLOODY_URINE),
+    (rf"吐血|嘔血|吐出{_near(6)}{_BLOOD}|吐{_near(4)}{_BLOOD}", "嘔吐物帶血"),
+    (rf"呼吸困難|[張開]著?開?(?:口|嘴巴?){_near(2)}呼吸|嘴巴?{_near(3)}[張開]{_near(4)}(?:呼吸|喘)|喘不過[氣來]|吸不到氣|呼吸急促"
+     rf"|腹式呼吸|喘到{_near(3)}(?:站|走|不|舌)|(?:不能|無法|沒辦法)呼吸|(?P<pant>呼吸(?:聲|起來|得)*{_VERY}*(?:大聲?)?{_VERY}*(?:喘|費力|吃力|用力|辛苦|不順)|(?:呼吸|喘氣){_VERY}+[快急]|用力{_near(2)}呼吸|呼吸[^，。；\\n]{{0,10}}{_VERY}[急喘]"
+     rf"|喘[得的]{_VERY}*(?:厲害|嚴重|兇|大力|辛苦)|(?<!玩到)(?<!跑到)(?:一直|不停地?|持續)在?{_near(2)}喘)"
+     rf"|(?:休息|睡覺|睡著|躺著|趴著){_near(5)}喘(?!息|[一]?下)", BREATHING),
+    (r"抽搐|(?:身體|全身|四肢|手腳|一直){0}(?:抽動|抽(?!血|筋|搐|蓄|菸|獎|屜))|(?:不停|不斷|持續)地?抽動|抽蓄|抽筋|痙攣|(?:口吐|嘴角|嘴巴|流|吐)[^，。；\\n]{{0,2}}白沫|翻白眼|眼睛?{0}(?:翻白|上吊)|全身{0}(?:抽動|僵直)|癲癇(?!藥)".format(_near(2)), SEIZURE),
+    (rf"昏迷|昏過去|軟趴趴|昏倒|突然{_near(3)}癱|癱在地|昏厥|暈倒|叫不醒|癱軟|失去意識|意識(?:不清|模糊)|[沒没]有?意識|突然{_near(3)}(?:倒下|倒地)|倒地不起"
+     rf"|[叫喊]{_near(3)}(?:[沒没]有?|無)(?:反應|回應)|昏昏沉沉{_near(4)}(?:[沒没]|不)", "意識不清或無力癱軟"),
+    (rf"無法排尿|尿不(?:太)?出|排不出尿|完全沒尿|{_ALL_DAY}{_near(4)}(?:都|也|還)?[沒没]有?(?:看到|看見)?(?:牠|去|在)*(?:尿(?!床|濕|在|失禁|布|墊)|小便|排尿)"
+     rf"|(?:跑廁所|想尿|蹲){_near(5)}(?:都|卻|但)?[沒没]有?尿", NO_URINE),
+    (rf"(?:尿尿|尿|小便){_near(4)}(?:用力|費力|吃力)|(?:只|才){_near(2)}[尿滴]{_near(3)}[幾兩一]滴", STRAINING),
+    (rf"持續嘔吐|一直在?{_near(2)}(?:想|狂)?{_PUKE}|嘔吐不止|吐個?不停|狂吐|吐了一?整[天晚]|吐了又吐|吐到(?:現在|剛剛|天亮|半夜)|吐[^，。；\\n]{{0,6}}[沒没]有?停", VOMITING),
+    (rf"{_RECENT}[^。；;\n沒没不]{{0,10}}?{_PUKE}{_near(4)}{_TWICE}(?!{_near(3)}毛球)|(?<!共)(?<!總共){_PUKE}了?{_near(1)}{_TIMES}(?!{_near(3)}毛球)"
+     rf"|(?:連續|連)(?:[兩二三四五六七\d]+\s*天)?{_near(4)}{_PUKE}{_near(2)}[兩二三四五六七\d天]"
+     rf"|(?:連續|連|這){_near(1)}[兩二三四五六七\d]+\s*天(?:來)?(?:都|一直|每天)?(?:有|在|會)?{_PUKE}(?!過)|每天都?(?:會|有|在)*{_PUKE}", MANY_VOMITS),
 ]]
 
 # 東西的名稱要和「吃了、舔到、吞了」一起出現才算，「零食裡沒有巧克力」「吃了葡萄糖胺」不算。
-_ATE = r"(?:吃了|吃到|吃下|吃掉|吃進|偷吃|誤食|誤吞|吞了|吞下|吞到|吞掉|吞進|吞食)"
-_LICKED = r"(?:舔到|舔了|喝到|喝了|咬到)"
-_POISON = (r"(?:巧克力|葡萄(?!糖|籽)|洋蔥|百合|木糖醇|老鼠藥|人用藥|人的藥|人吃的藥|普拿疼"
+_ATE = r"(?:啃了|啃到|咬了|吃了|吃到|吃下|吃掉|吃進|偷吃|偷喝|偷舔|誤食|誤吞|吞了|吞下|吞到|吞掉|吞進|吞食)"
+_LICKED = r"(?:舔到|舔了|喝到|喝了|咬到|舔)"
+_VET_DRUG = r"(?:獸醫|醫生|醫院|醫師|處方)"
+_POISON = (r"(?:巧克力|葡萄(?!糖|籽)|洋蔥|大蒜|蒜頭|韭菜|青蔥|百合|木糖醇|夏威夷豆|咖啡|酒精|啤酒|老鼠藥|螞蟻藥|蟑螂藥|人用藥|人的藥|人吃的藥"
+           r"|普拿疼|感冒藥|止痛藥|安眠藥|降血?壓藥|防凍劑|防凍液|除草劑|精油|香菸|菸蒂"
            r"|清潔劑|漂白水|消毒水|農藥|殺蟲劑)")
-_OBJECT = (r"(?:異物|骨頭|(?:毛|縫|棉|塑膠|電)?線(?!蟲|上)|襪子|玩具|塑膠|橡皮筋|石頭|硬幣|電池|針(?!對)|鈕扣"
-           r"|繩|布(?!丁)|魚鉤)")
+_OBJECT = (r"(?:異物|(?<!潔牙)骨頭|(?<!毛)球(?!蛋白)|髮圈|牙籤|竹籤|口罩|果核|玉米梗|(?:毛|縫|棉|塑膠|電)?線(?!蟲|上)|襪子|玩具|塑膠|橡皮筋|石頭|硬幣|電池|針(?!對)|鈕扣"
+           r"|繩|布(?!丁)|魚鉤)(?!(?:製)?(?:碗|盤|盆)|(?:碗|盤|盆|袋|罐|盒|桶)?(?:裡|里|內|上))")
 _CHEMICAL = r"(?:清潔劑|漂白水|消毒水|農藥|殺蟲劑|化學品|鹽酸)"
 _SPLASHED = r"(?:[沾噴濺潑碰淋踩]到|沾了|接觸)"
 # 胃扭轉和中暑飼主不一定看得出來，所以從症狀推。「有點脹」「吃飽脹脹的」「偶爾乾嘔」留給療養分析，不攔。
@@ -216,12 +259,38 @@ URGENT_TEXT: list[tuple[re.Pattern[str], str]] = [(re.compile(p), reason) for p,
     (rf"發紺|舌{_near(4)}突然{_near(4)}[紫藍]|突然{_near(4)}舌{_near(4)}[紫藍]|舌{_near(4)}[變發]{_near(2)}[紫藍]", BLUE_TONGUE),
     (rf"中毒(?!會)|{_taken(_POISON, f'(?:{_ATE}|{_LICKED})')}|(?<![不沒没能可要以給會讓敢])吃{_near(4)}{_POISON}", TOXIC),
     (rf"{_taken(_OBJECT, _ATE)}|吞{_near(2)}異物", FOREIGN_BODY),
-    (rf"被{_near(4)}撞|撞到(?:車|頭)|車禍|墜樓|摔[下落傷]|從{_near(6)}(?:摔|跌[下落])|高處{_near(3)}[摔掉跌]"
+    (rf"被{_near(4)}撞|撞到(?:車|頭)|車禍|(?:車|輪胎|機車){_near(2)}[碾輾壓]|墜樓|滾下|摔[下落傷]|從{_near(6)}(?:摔|跌[下落])|高處{_near(3)}[摔掉跌]|從{_near(4)}(?:樓|陽台|窗|屋頂|樹上|高處){_near(4)}掉"
      r"|重擊|(?:受到|發生|遭到|嚴重)碰撞|碰撞[到後了]", TRAUMA),
     (rf"{_CHEMICAL}{_near(4)}{_SPLASHED}|{_SPLASHED}{_near(6)}{_CHEMICAL}", CHEMICAL),
-    (rf"不敢[著着碰踩踏落]地|[腳腿]{_near(4)}(?:懸空|不[著着]地)|拖行|拖[著着]{_near(2)}[腳腿]|[腳腿]{_near(3)}拖[著着]"
+    (rf"不敢[著着碰踩踏落]地(?![墊毯])|[腳腿]{_near(4)}(?:懸空|不[著着]地)|拖行|拖[著着]{_near(2)}[腳腿]|[腳腿]{_near(3)}拖[著着在]"
      rf"|痛[到得]{_near(2)}叫", LAMENESS),
+    # 2027-01-02 新增
+    (rf"站不起來|爬不起來|[腳腿]{_near(4)}(?:[沒没]辦法|無法|不能)站|(?:突然|完全){_near(2)}(?:[沒没]辦法|無法|不能)站|走不動|(?:後半身|下半身|後腳|後腿){_near(2)}(?:不能動|動不了|[沒没]有?知覺)|[腳腿]軟{_near(2)}倒|癱瘓|半身不遂|突然{_near(4)}[腳腿肢]{_near(3)}(?:無力|[沒没]力|不能動|動不了)|[腳腿肢]{_near(2)}突然{_near(3)}(?:無力|[沒没]力|不能動|動不了)", CANT_STAND),
+    (rf"(?:走路?|站){_near(4)}(?:歪歪倒倒|東倒西歪|歪斜|搖搖晃晃|不穩)|站不穩|站起來{_near(2)}倒|失去平衡|(?:一直|突然)歪著?頭|頭(?:一直|突然){_near(2)}歪", UNSTEADY),
+    (rf"(?:牙齦|牙肉|牙床|口腔黏膜){_near(4)}(?:蒼白|發白|變白|變成白|[沒没]有?(?:顏色|血色)|是白|白色|白白|泛白|[沒没]有?血色)", PALE_GUMS),
+    (rf"黃疸|(?:牙齦|牙肉|眼白|皮膚|耳朵內側){_near(4)}(?:發黃|變黃|黃黃)", JAUNDICE),
+    (rf"眼(?:睛|球){_near(3)}(?:突出|凸出|掉出|爆出)|突然{_near(6)}(?:看不見|看不到(?!我|人|牠)|失明|瞎)", EYE_SUDDEN),
+    (rf"瞳孔{_near(4)}(?:不一樣大|大小不一|一大一小)", PUPILS),
+    (rf"(?:臉|嘴巴?|嘴唇|喉嚨|頭部?){_near(3)}(?:腫)|(?:眼睛|眼皮){_near(4)}(?:突然|瞬間){_near(3)}腫|突然{_near(4)}(?:眼睛|眼皮){_near(3)}腫|全身{_near(4)}(?:起疹|疹子|風疹|蕁麻疹)|過敏性?休克", ALLERGIC),
+    (rf"難產|羊水破{_near(8)}(?:[沒没]|不)|(?:寶寶|胎兒|小狗|小貓|小孩)?{_near(2)}生不(?:太)?出來|生到一半|(?:胎兒|寶寶|小狗|小貓){_near(3)}卡住|陣痛{_near(8)}(?:[沒没]生|生不)", LABOR),
+    (rf"(?:陰部|陰道|外陰|下體){_near(4)}(?:流膿|有膿|膿|惡臭)|子宮蓄膿", VULVA_PUS),
+    (rf"失溫|(?:身體|全身|四肢){_near(2)}(?:冰冷|冰冰|發冷)|體溫{_near(4)}(?:過低|太低|3[0-6](?!\d))", COLD),
+    (rf"(?:發燒|燒到|高燒|肛溫|耳溫){_near(6)}(?:4[0-3](?!\d)|四十)", FEVER),
+    (rf"咳{_near(3)}血(?![糖壓])|流?鼻血{_near(3)}(?:不停|不止|停不)|流?鼻血{_near(3)}停不下來|(?:流血|出血|血){_near(3)}(?:不停|不止|止不住|停不下來)"
+     rf"|血{_near(2)}(?:一直|不停|不斷)|(?:嘴巴?|鼻子){_near(4)}流{_near(2)}血|(?:一直|大量|不停){_near(2)}(?:流血|出血|流鼻血|冒血)", BLEEDING),
+    (rf"被{_near(8)}(?:狗|貓|犬|動物|老鼠|猴子){_near(3)}(?:咬|抓傷)(?![爛壞破]|[到著]?玩)", BITTEN),
+    (rf"被{_near(4)}蛇{_near(3)}咬|蛇咬|被{_near(4)}(?:蜂|蠍子?|蜈蚣){_near(3)}[叮螫咬]", STUNG),
+    (rf"觸電|被電到|咬{_near(3)}電線|溺水|燒傷|燙傷|燙到|灼傷", BURNED),
+    (rf"脫肛|(?:腸子?|一截|一坨肉){_near(4)}(?:屁股|肛門){_near(3)}(?:跑|掉|露|脫)出?|直腸{_near(2)}脫|肛門{_near(4)}(?:掉出|跑出|脫出)", PROLAPSE),
 ]]
+
+# 勾選題「現在或最近 24 小時內有沒有緊急狀況」的代碼 → 理由。選項文字在 questions.mjs 的 emergency_signs。
+EMERGENCY_QUESTION = "emergency_signs"
+EMERGENCY_CODES: dict[str, str] = {
+    "seizure": SEIZURE, "unresponsive": "意識不清或無力癱軟", "breathing": BREATHING, "stand": CANT_STAND, "gums": "牙齦或舌頭發白、發紫",
+    "no_urine": NO_URINE, "bleeding": BLEEDING, "bloat": GDV, "ate": ATE_SOMETHING,
+    "injury": "被撞、摔下、被咬、觸電或燒燙傷", "swelling": ALLERGIC, "eye": EYE_SUDDEN,
+}
 
 # 飼主文字寫到的眼睛狀況：(對應的照片特徵, 規則, 理由)。照片已經看到同一件事時不重複列。
 # 只看飼主的文字，不看照片轉成的文字，那裡會列出「看不清楚：混濁」。
@@ -244,12 +313,16 @@ SOON_TEXT: list[tuple[re.Pattern[str], str]] = [(re.compile(p), reason) for p, r
     (rf"口臭|嘴巴{_near(3)}臭|牙結石|口炎|牙齦{_near(3)}[紅腫]", MOUTH),
     (rf"打噴嚏|鼻涕|鼻水|鼻{_near(3)}分泌物", NOSE),
     (rf"眼{_near(6)}(?:帶血|有血(?!絲))", BLOODY_EYE),
-    (rf"眼屎|眼{_near(3)}分泌物", EYE_DISCHARGE),
+    (rf"眼屎|眼{_near(8)}分泌物", EYE_DISCHARGE),
     (r"跛|一拐一拐|瘸", LIMP),
-    (r"軟便", SOFT_STOOL),
+    (rf"軟便|{_POOP}{_near(3)}(?:軟軟|偏軟|很軟|變軟|有點軟|不成形)", SOFT_STOOL),
+    (rf"[腳腿肢]{_near(4)}(?:無力|[沒没]力)", WEAK_LEGS),
+    (rf"舌{_near(4)}(?:蒼白|發白|變白)", PALE_TONGUE),
 ]]
 _ATE_BY_MISTAKE = re.compile("誤食")
 WATERY_TEXT = re.compile(r"水樣便|水便|拉水")
+WORSE_TEXT = re.compile(rf"精神{_near(3)}(?:差|不好|不佳|萎靡)|(?:[沒没]有?|無)(?:什麼)?(?:精神|活力|力氣)|無精打采|虛弱")
+PUKE_TEXT = re.compile(_PUKE)
 
 # 緊接在前面的否定（「沒有乾嘔」），以及「沒有脫毛、口臭或打噴嚏」這種列舉。
 # 立刻就醫的列舉要小心：「沒有精神、乾嘔」不是沒有乾嘔，所以沒有後面接 _LOSS 這類詞時不算。
@@ -266,8 +339,86 @@ _NOT_EYE = re.compile(rf"{_NOT_URGENT.pattern}|{_COZY}[^。；！？;!?\n]{{0,8}
 _NOT_SOON = re.compile(rf"{_NO}(?:[^，。；：！？,.;:!?\n]{{1,8}}[、或和])*$")
 
 
+# 前面否定、後面還隔著幾個字：「沒看過牠抽搐」「沒有發生過中暑」「不吐血」。「沒看過牠抽搐這麼嚴重」不算否定
+_NEVER = re.compile(
+    r"(?:(?<!有)[沒没]有?|從[來未]|不曾|未曾|並無|不再|[沒没]再)(?:再|任何|明顯|特別|出現|看到|看過|見過|發現|發生|有|過)*"
+    r"(?:牠|他|她|它|狗狗|貓咪)?(?:在|會|有|出現|發生|過)*$")
+_NOT_DOING = re.compile(r"(?<![是會要動得不])不$")
+_DOING = re.compile(r"吐|便血|抽|一直|持續|喘|嘔|尿血|拉血")
+_THIS_BAD = re.compile(r"[得成過]?(?:這|那)(?:麼|樣)")
+
+# 說的是別的動物。接著寫「玩、咬、也」等字時，事情可能發生在牠身上，不排除
+_OTHERS = re.compile(
+    r"^(?:因為|聽說|看到|上次|之前|最近|昨天|今天|我們?|家裡|有|的)*"
+    r"(?:(?:鄰居|朋友|同事|同學|親戚|別人|人家|網友)家?的?(?:另)?[一兩幾]?隻?(?:狗狗?|貓咪?|寵物|毛孩)"
+    r"|(?:另外?[一兩]?隻|別隻)(?:狗狗?|貓咪?)?|(?:別的|其他)(?:狗狗?|貓咪?|寵物)|(?:以前|之前)養的(?:那隻)?(?:狗狗?|貓咪?)?|上一隻(?:狗狗?|貓咪?)?)"
+    r"(?:(?!玩|後|咬|牠|給|餵|也|都|跟|和|打|撞|追|抓|傳染|一起).){0,8}$")
+# 擔心或詢問，還沒發生。句子裡寫了「吃了、舔到」就是已經發生，不排除
+_HAPPENED = re.compile(r"[吃舔喝吞咬啃碰沾聞接觸][了到掉下進過]|誤食|偷吃")
+_WORRY = re.compile(r"(?:怕|擔心|預防|避免|防止|以免|萬一|如果|會不會)(?:牠|他|她|它|狗狗?|貓咪?|會|夏天|天氣太?熱)*$")
+_WORRY_SURE = re.compile(r"(?:預防|避免|防止|萬一|如果|(?:怕|擔心)(?:牠|他|她|它|狗狗?|貓咪?)?(?:以後|將來)?會)$")
+_ASKING = re.compile(r"(?:想知道|請問|想問|好奇)(?:牠|狗狗?|貓咪?|如果)*$")
+_ANSWERED_NO = re.compile(r"[^，。；！？,;!?\n]{0,3}[嗎吗][?？]\s*(?:都)?(?:[沒没]|無|否|不)")
+# 已經結束的事。後面又寫「又、還是、最近」就不排除
+_BEFORE = re.compile(r"以前|之前|曾|過去|小時候|上次|上個月|當時|那時")
+_LONG_BEFORE = re.compile(r"以前|曾|小時候|去年|前年")
+_RECOVERED = re.compile(r"(?<![沒没不])(?<![沒没]有)(?<!還沒)(?:好了|痊癒|康復|恢復正常|恢復健康)|現在[^，。；]{0,4}(?:很好|正常|[沒没]事|健康|都好)|[沒没]再|不再")
+_STILL = re.compile(r"又|還是|還在|復發|仍|再次|最近|今天|昨天|前天|偶爾|有時")
+_WAS_LONG_AGO = re.compile(r"過?的?(?:時候)?[是在](?:大約|差不多)?(?:半|[\d一二兩三四五六七八九十幾]+)\s*(?:年|個月)[多以之]*前")
+# 玩、跑之後喘，或緊張時喘，很正常。休息後還在喘、走幾步就喘不算
+_EXERTED = re.compile(r"玩|跑|散步|運動|爬|追|丟球|撿球|緊張|興奮|激動|開心|[坐搭]車|打雷")
+_NOT_JUST_EXERTED = re.compile(r"休息|還是|還在|停不|就|才|[幾兩一]步|輕輕|稍微|小時|很久|[沒没]")
+_ASLEEP = re.compile(r"睡覺|睡著|熟睡|[做作]夢")
+_NOT_A_DREAM = re.compile(r"叫不醒|口吐|失禁|僵|倒|停不|很久|醒來")
+_BORN = re.compile(r"天生|從小就|本來就|一直都是")
+_STOPS = re.compile(r"[，。；：！？,.;:!?\n]")
+_SENTENCE_END = re.compile(r"[。；：！？;:!?\n]")
+
+
+def _excused(text: str, m: re.Match[str]) -> bool:
+    """比對到的字不是在說牠現在的狀況：別的動物、擔心、詢問、已經好了、運動後的喘、做夢。
+
+    只排除寫得很清楚的情況；看不出來時照樣提醒，寧可多提示。
+    """
+    found, start, end = m.group(), m.start(), m.end()
+    stops = [x.end() for x in _STOPS.finditer(text, 0, start)]
+    before = text[stops[-1] if stops else 0:start]
+    ends = [x.end() for x in _SENTENCE_END.finditer(text, 0, start)]
+    sentence = text[ends[-1] if ends else 0:start]
+    stop = _SENTENCE_END.search(text, end)
+    after = text[end:stop.start() if stop else len(text)]
+    if (_NEVER.search(before) or _NOT_DOING.search(before) and _DOING.match(found)) and not _THIS_BAD.match(after):
+        return True
+    if _OTHERS.search(before) and not re.search(r"(?:牠|這隻)也", after):
+        return True
+    if not _HAPPENED.search(sentence + found):
+        if re.match(r"中暑|熱衰竭|中毒", found) and _WORRY.search(before):
+            return True
+        if re.match(r"吃", found) and _ASKING.search(before):
+            return True
+    if re.search(r"藥", found) and re.search(_VET_DRUG, before + found) and not re.search(r"老鼠|蟑螂|螞蟻|人[用的吃]", found):
+        return True     # 獸醫開的止痛藥
+    if re.match(r"被[^，]*撞", found) and re.search(r"(?:怕|擔心)(?:牠|會)*$", before):
+        return True
+    if re.match(r"抽搐|痙攣|癲癇|中暑", found) and _WORRY_SURE.search(before):
+        return True
+    if _ANSWERED_NO.match(text, end) or _WAS_LONG_AGO.match(after):
+        return True
+    past = _LONG_BEFORE if _HAPPENED.search(found) else _BEFORE
+    if past.search(before) and _RECOVERED.search(after) and not _STILL.search(after):
+        return True
+    if "喘" in found + after[:1] or "呼吸" in found:
+        panting = m.groupdict().get("pant") or re.match(r"喘", found)
+        if panting and _EXERTED.search(before) and not _NOT_JUST_EXERTED.search(before + after):
+            return True
+    if "抽" in found and "筋" not in found and _ASLEEP.search(before) and not _NOT_A_DREAM.search(sentence + after):
+        return True
+    return bool(re.search(r"舌|突出|凸出", found + before) and _BORN.search(before + found))
+
+
 def _mentions(pattern: re.Pattern[str], text: str, negated: re.Pattern[str]) -> bool:
-    return any(not negated.search(text, max(0, m.start() - 60), m.start()) for m in pattern.finditer(text))
+    return any(not negated.search(text, max(0, m.start() - 60), m.start()) and not _excused(text, m)
+               for m in pattern.finditer(text))
 
 
 def _texts(value: Any) -> list[str]:
@@ -288,8 +439,9 @@ def _code_flags(species: str, intake: dict[str, Any]) -> list[str]:
         if codes - known:
             log.warning("問卷 %s 有不認得的代碼：%s", question, sorted(map(str, codes - known)))
         chosen[question] = codes
-    return [reason for question, code, only, reason in CODE_RULES
-            if code in chosen[question] and only in (None, species)]
+    return ([reason for code, reason in EMERGENCY_CODES.items() if code in chosen[EMERGENCY_QUESTION]]
+            + [reason for question, code, only, reason in CODE_RULES
+               if code in chosen[question] and only in (None, species)])
 
 
 def _age_group(pet: PetInfo) -> str:
@@ -320,8 +472,13 @@ def _limit_flags(pet: PetInfo, intake: dict[str, Any]) -> list[str]:
     return reasons
 
 
+# 嘔吐次數是數字題，由 LIMITS 判斷；「過去 7 天嘔吐：0 天」不能被文字規則當成有吐
+_COUNTED = re.compile(r"^(?:過去 7 天|最近 24 小時)嘔吐：.*$", re.M)
+
+
 def _owner_text(profile: PetProfile) -> str:
-    return "\n".join(_texts({k: v for k, v in profile.get("owner_report", {}).items() if k != "history"}))
+    text = "\n".join(_texts({k: v for k, v in profile.get("owner_report", {}).items() if k != "history"}))
+    return _COUNTED.sub("", text)
 
 
 def _current_text(profile: PetProfile) -> str:
@@ -371,8 +528,8 @@ def _watery_stool(profile: PetProfile, text: str) -> tuple[str, str] | None:
                or OLD_VOMITING_DAYS.get(intake.get("vomiting"), 0))
     worse = [why for why, true in [
         ("未滿 1 歲", pet.get("age_years", 1) < 1 or pet.get("age_group") == "young"),
-        ("同時有嘔吐", bool(vomited)),
-        ("精神變差", intake.get("energy") == "less"),
+        ("同時有嘔吐", bool(vomited) or _mentions(PUKE_TEXT, _owner_text(profile), _NOT_SOON)),
+        ("精神變差", intake.get("energy") == "less" or _mentions(WORSE_TEXT, _owner_text(profile), _NOT_SOON)),
     ] if true]
     return ("urgent", f"{WATERY_STOOL}，而且{'、'.join(worse)}") if worse else ("soon", WATERY_STOOL)
 
@@ -410,6 +567,8 @@ def red_flags(profile: PetProfile) -> list[str]:
     reasons += [reason for pattern, reason in URGENT_TEXT if _mentions(pattern, text, _NOT_URGENT)]
     if HEATSTROKE in reasons and BREATHING in reasons:       # 熱天一直喘：講的是同一件事
         reasons.remove(BREATHING)
+    if HEATSTROKE in reasons and UNSTEADY in reasons:
+        reasons.remove(UNSTEADY)
     if _mentions(_ATE_BY_MISTAKE, text, _NOT_URGENT) and not {TOXIC, FOREIGN_BODY} & set(reasons):
         reasons.append(ATE_SOMETHING)
     reasons += _graded(profile, text, "urgent")
