@@ -435,7 +435,7 @@ def _basis(reason: str, profile: PetProfile, rule: Rule) -> str:
 
 
 # 理由裡附帶的猜測（「，可能是胃扭轉」）改放在「可能的問題」，同一件事不講兩次
-_GUESS = re.compile(r"，(?:可能是|需要先排除).*$")
+_GUESS = re.compile(r"(?:（公貓|，(?:可能是|需要先排除)).*$")
 
 
 def _cite(ids: Iterable[str]) -> list[dict[str, str]]:

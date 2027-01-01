@@ -50,3 +50,8 @@ def test_details_depend_on_species_and_age():
 def test_document_is_up_to_date():
     made = runpy.run_path(str(ROOT / "scripts/symptom_evidence.py"))["document"]()
     assert (ROOT / "docs/SYMPTOM-EVIDENCE.md").read_text(encoding="utf-8") == made
+
+
+def test_finding_has_no_half_bracket():
+    assert only(profile("cat", "尿不出來"))["finding"] == "無法排尿"
+    assert [r for r in REASONS if (f := rf._GUESS.sub("", r)).count("（") != f.count("）")] == []
