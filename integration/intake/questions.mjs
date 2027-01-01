@@ -1,7 +1,7 @@
 // Stable values are separate from the wording shown to owners.
 const single = (id, label, choices, hint) => ({id,label,type:"single_choice",choices,hint});
 const multi = (...args) => ({...single(...args),type:"multiple_choice"});
-const note = (id,label) => ({id,label,type:"text"});
+const note = (id,label,hint) => ({id,label,type:"text",hint});
 const change = (id,label) => single(id,label,{same:"和平常一樣",more:"增加",less:"減少",variable:"忽多忽少"});
 // Whole numbers with − / ＋ buttons. The box starts empty: a skipped question is not a zero.
 const count = (id,label,unit,max,hint) => ({id,label,type:"number",unit,max,hint});
@@ -67,7 +67,9 @@ export const groups = [
     single("reactions","過去是否曾對藥物、食物或疫苗出現疑似不良反應？",yesNo),
     note("reaction_notes","如有，請記錄接觸項目、看到的反應及發生時間"),
     single("vaccination","是否曾接種疫苗？",yesNo),
-    note("vaccine_notes","若知道，請記錄最近接種日期及疫苗名稱"),
+    {id:"vaccine_date",label:"最近一次接種日期",type:"date"},
+    // Answers saved before 2027-01-02 may also hold the date in this text.
+    note("vaccine_notes","疫苗名稱","只填名稱就好，例如八合一、狂犬病疫苗。"),
     note("notes","其他希望補充的日常觀察或照護紀錄")
   ]]
 ];

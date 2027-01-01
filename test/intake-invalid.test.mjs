@@ -21,6 +21,10 @@ test('an invalid number states the range the server accepts', () => {
     assert.ok(invalidReason(q, { value: -1 }).includes('0 至 ' + q.constraints.maximum));
 });
 
+test('an unfinished or future date says what is accepted', () => {
+  assert.match(invalidReason(find('vaccine_date'), { value: null }), /年、月、日.*到今天/);
+});
+
 test('question names drop the required note', () => {
   assert.equal(shortLabel(find('age')), '目前年齡');
 });

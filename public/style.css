@@ -127,9 +127,10 @@ th{color:var(--muted);font-size:14px}
 .controls label:has(:checked) input{accent-color:var(--gold)}
 .controls label:has([type=number]){flex-direction:row-reverse;padding:0;border:0;background:none;margin-right:8px}
 .controls input[type=number]{width:104px;margin:0}
+.controls input[type=date]{width:220px;margin:0}
 .controls select{width:auto;margin:0}
 .controls textarea{margin:0}
-#field-pet_name textarea,#field-breed textarea{min-height:0;height:48px;max-width:460px;resize:none}
+#field-pet_name textarea,#field-breed textarea,#field-vaccine_notes textarea{min-height:0;height:48px;max-width:460px;resize:none}
 .controls.stepper button{width:46px;padding:0;font-size:20px}
 .controls.stepper input{appearance:textfield;width:84px;text-align:center;font-size:18px}
 .stepper input::-webkit-inner-spin-button{display:none}

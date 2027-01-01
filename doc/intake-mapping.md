@@ -1,11 +1,11 @@
 # 夥伴資料 → PetProfile 對照
 
-2026-12-27，對照本分支的 `general-intake-v1`（50 題）和 `followup-v0.1`（照片追問）。
+2026-12-27，對照本分支的 `general-intake-v1`（51 題）和 `followup-v0.1`（照片追問）。
 程式在 `src/petrag/sources/session_package.py` 與 `intake_v1.py`。
 問卷原本是夥伴 `integration/vision-questionnaire-intake`（0dddcd8）的 46 題，我們在 2026-12-27 改了嘔吐和食慾的問法、加上皮膚、耳朵口鼻兩題和舌頭追問，見「嘔吐與拒食」「皮膚、耳朵口鼻與行為」「舌頭追問」。
 舊版 11 題（`general-v0.1`）仍然讀得懂，已建立的舊紀錄可以照樣送。
 
-## 50 題放到哪裡
+## 51 題放到哪裡
 
 | PetProfile 欄位 | 夥伴的題目 | 說明 |
 | --- | --- | --- |
@@ -24,6 +24,10 @@
 | `unsure` | `appetite` 選了不確定 | 報告最上面提醒再確認 |
 | `observations.tongue`、`observations.eyes` | 舌頭 19 項、眼睛 8 項特徵 | 代碼轉成中文 |
 | 不使用 | `pet_name` | 和建議無關，也不送給 LLM |
+
+## 疫苗日期與名稱（2027-01-02）
+
+`vaccination` 選「有」才出現兩題選填：`vaccine_date`（最近一次接種日期，`date` 題型，1990-01-01 到今天）和 `vaccine_notes`（疫苗名稱）。以前日期和名稱一起寫在 `vaccine_notes`，所以 ID 保留不變，舊答案照原文顯示和帶入，不拆日期。
 
 ## 嘔吐與拒食（2026-12-27）
 
