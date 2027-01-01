@@ -18,8 +18,12 @@
           "label": "平常就有"
         },
         {
-          "value": "new_change",
-          "label": "最近才出現"
+          "value": "within_14_days",
+          "label": "14 天內（含第 14 天）"
+        },
+        {
+          "value": "over_14_days",
+          "label": "超過 14 天"
         }
       ]
     },

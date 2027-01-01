@@ -139,7 +139,7 @@ KNOWN_CODES: dict[str, set[str]] = {
     "ear_airway": {"ear_discharge", "ear_dry", "bad_breath", "sneeze", "dry_cough", "wet_cough", "none"},
     # 照片追問
     "eye_discharge_type": {"watery", "mucus", "yellow_green", "bloody"},
-    "tongue_color_change": {"usual", "sudden", "pink"},
+    "tongue_color_change": {"usual", "changed_within_14_days", "changed_over_14_days", "sudden", "pink"},   # sudden 是舊選項
     "tongue_color_signs": {"breathing", "weak", "none"},
 }
 
@@ -333,6 +333,11 @@ def _eye_text(profile: PetProfile, rules: list[tuple[set[str], re.Pattern[str], 
     return [reason for signs, pattern, reason in rules if not signs & seen and _mentions(pattern, text, negated)]
 
 
+# 14 天只用來描述時間長短，不影響就醫分級：兩邊都和舊選項「最近突然變的」一樣處理
+TONGUE_CHANGED = {"changed_within_14_days": "是 14 天內才變的", "changed_over_14_days": "是超過 14 天前變的",
+                  "sudden": "是最近突然變的"}
+
+
 def _tongue_level(profile: PetProfile) -> tuple[str, str] | None:
     """舌頭照片偏紫或蒼白 → ("urgent" | "soon", 理由)；照常分析時回 None。
 
@@ -347,10 +352,10 @@ def _tongue_level(profile: PetProfile) -> tuple[str, str] | None:
     name = "舌頭顏色偏紫" if purple else "舌頭顏色蒼白"
     if "breathing" in signs:
         return "urgent", f"{name}，而且很喘或張口呼吸"
-    if change == "sudden" and "weak" in signs:
-        return "urgent", f"{name}，是最近突然變的，而且沒精神"
-    if change in (None, "sudden") or "weak" in signs:
-        why = "沒精神" if "weak" in signs else "是最近突然變的" if change else "不確定是不是突然變的"
+    if change in TONGUE_CHANGED and "weak" in signs:
+        return "urgent", f"{name}，{TONGUE_CHANGED[change]}，而且沒精神"
+    if change is None or change in TONGUE_CHANGED or "weak" in signs:
+        why = "沒精神" if "weak" in signs else TONGUE_CHANGED[change] if change else "不確定是不是突然變的"
         return "urgent" if purple else "soon", f"{name}，{why}"
     if not signs:       # 平常就這樣或其實是粉紅色，但不確定有沒有喘或沒精神；討論的表格沒有這一格
         return "soon", f"{name}，不確定有沒有喘或沒精神"

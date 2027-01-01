@@ -35,7 +35,8 @@ export function generalQuestions(session) {
 }
 export const generalDemoQuestions = generalQuestions;
 
-const onset = (question_id, text) => choice(question_id, text, [{ value: 'today', label: '今天才注意到' }, { value: 'within_7_days', label: '最近 7 天內' }, { value: 'over_7_days', label: '超過 7 天' }, { value: 'recurring', label: '反覆出現' }, { value: 'longstanding', label: '平常就有' }, { value: 'new_change', label: '最近才出現' }, { value: 'unknown', label: '不確定' }]);
+// 14 days only separates shorter from longer lasting changes. It is not a diagnosis.
+const onset = (question_id, text) => choice(question_id, text, [{ value: 'today', label: '今天才注意到' }, { value: 'within_14_days', label: '14 天內（含第 14 天）' }, { value: 'over_14_days', label: '超過 14 天' }, { value: 'recurring', label: '反覆出現' }, { value: 'longstanding', label: '平常就有' }, { value: 'unknown', label: '不確定' }]);
 const eyeRules = {
   redness: [onset('eye_redness_onset', '這隻眼的發紅大約何時開始？')],
   discharge: [choice('eye_discharge_type', '這隻眼的分泌物比較接近哪一種？', [{ value: 'watery', label: '透明水樣' }, { value: 'mucus', label: '黏液／白色' }, { value: 'yellow_green', label: '黃／綠色' }, { value: 'bloody', label: '帶血' }, { value: 'unknown', label: '不確定' }])],
@@ -48,7 +49,7 @@ const eyeRules = {
 };
 // Light can tint a photo, so the owner looks again before a colour counts as urgent.
 const tongueColor = [
-  choice('tongue_color_change', '看起來偏紫或偏白。請在自然光下再看一次舌頭，這個顏色是？', [{ value: 'usual', label: '平常就這樣（含天生黑斑）' }, { value: 'sudden', label: '最近突然變的' }, { value: 'pink', label: '再看一次其實是粉紅色' }, { value: 'unknown', label: '不確定' }]),
+  choice('tongue_color_change', '看起來偏紫或偏白。請在自然光下再看一次舌頭，這個顏色是？', [{ value: 'usual', label: '平常就這樣（含天生黑斑）' }, { value: 'changed_within_14_days', label: '14 天內才變的（含第 14 天）' }, { value: 'changed_over_14_days', label: '超過 14 天前變的' }, { value: 'pink', label: '再看一次其實是粉紅色' }, { value: 'unknown', label: '不確定' }]),
   choice('tongue_color_signs', '牠現在有沒有以下狀況？（可複選）', [{ value: 'breathing', label: '很喘或張口呼吸' }, { value: 'weak', label: '沒精神或虛弱' }, { value: 'none', label: '都沒有' }, { value: 'unknown', label: '不確定' }], 'multiple_choice'),
 ];
 const tongueRules = {
@@ -59,6 +60,23 @@ const tongueRules = {
   ulcer_like_defect: [choice('tongue_oral_discomfort', '最近是否有口臭、流口水或吃東西變慢？', [{ value: 'bad_breath', label: '口臭' }, { value: 'drooling', label: '流口水' }, { value: 'slow_eating', label: '吃東西變慢／不願吃' }, { value: 'none', label: '都沒有' }, { value: 'unknown', label: '不確定' }], 'multiple_choice')],
   visible_blood: [choice('tongue_bleeding', '是否看到舌頭或口腔出血？', [{ value: 'yes', label: '有' }, { value: 'no', label: '沒有' }, { value: 'unknown', label: '不確定' }])],
 };
+
+// Replaced on 2027-01-02. No longer offered, kept so that old answers stay readable; never guess which side of 14 days they were.
+const oldOnset = [{ value: 'within_7_days', label: '最近 7 天內' }, { value: 'over_7_days', label: '超過 7 天' }, { value: 'new_change', label: '最近才出現' }];
+const followupDefinitions = new Map(Object.values({ ...eyeRules, ...tongueRules }).flat().map(q => [q.question_id, q]));
+export const retiredOptions = Object.fromEntries([...[...followupDefinitions.keys()].filter(id => id.endsWith('_onset')).map(id => [id, oldOnset]),
+  ['tongue_color_change', [{ value: 'sudden', label: '最近突然變的' }]]]);
+/** All options an answer may hold, including the ones no longer offered. */
+export function withRetiredOptions(q) {
+  const options = followupDefinitions.get(q.question_id)?.options;
+  return options ? { ...q, options: [...options, ...(retiredOptions[q.question_id] ?? [])] } : q;
+}
+/** Questions are stored with a check, so an older check gets today's options plus the old one its owner chose. */
+export function offeredQuestion(q, answer = null) {
+  const retired = new Set((retiredOptions[q.question_id] ?? []).map(o => o.value));
+  const all = withRetiredOptions(q);
+  return all.options ? { ...all, options: all.options.filter(o => !retired.has(o.value) || o.value === answer?.value) } : all;
+}
 
 function questionFor(session, body, image, definition) {
   const id = createHash('sha256').update(`${session.session_id}:${image.image_id}:${definition.question_id}`).digest('hex').slice(0, 24);
