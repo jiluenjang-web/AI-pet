@@ -35,8 +35,22 @@ function currentPhotos() {
   }
   return photos;
 }
+const viewNames = { left: '左眼', right: '右眼' };
+// 眼睛要左右各一張。只補一側時，另一側用已保存的照片。
+function eyeHint() {
+  const picked = slots.filter(s => s.body === 'eye' && s.file && s.ready);
+  if (!picked.length) return '';
+  if (picked.some(s => !s.view.value)) return '請先選擇照片是寵物的左眼還是右眼。';
+  const chosen = picked.map(s => s.view.value);
+  if (new Set(chosen).size !== chosen.length) return `兩張都標成${viewNames[chosen[0]]}了，請把其中一張改成另一側。`;
+  const have = new Set([...chosen, ...(session?.photos ?? []).filter(p => p.body_part === 'eye').map(p => p.view)]);
+  const missing = Object.keys(viewNames).find(view => !have.has(view));
+  return missing ? `還缺${viewNames[missing]}的照片。左眼和右眼各要一張，兩張都選好才能辨識。` : '';
+}
+function updateEyeHint() { const text = eyeHint(); $('#eye-hint').hidden = !text; if ($('#eye-hint').textContent !== text) $('#eye-hint').textContent = text; }
 function updatePhotoControls() {
   const photos = currentPhotos();
+  updateEyeHint();
   for (const slot of slots) {
     const running = photos.some(p => p.is_analyzing && p.body_part === slot.body && (p.image_id === slot.id || slot.body === 'tongue' || p.view === slot.view?.value));
     slot.input.disabled = running; slot.choose.disabled = running; slot.scenario.disabled = running;
@@ -243,10 +257,11 @@ function makeSlot(parent, body, i) {
   preview.addEventListener('click', () => { const title = body === 'eye' ? (slot.view.value === 'left' ? '寵物左眼照片' : slot.view.value === 'right' ? '寵物右眼照片' : '眼睛照片') : '舌像照片'; if (slot.ready && slot.file) openPhoto({ title, file: slot.file }); else if (slot.savedImageId) openPhoto({ title, url: originalPhotoUrl(session.session_id, slot.savedImageId) }); });
   input.addEventListener('change', async () => {
     if (slot.url) URL.revokeObjectURL(slot.url); slot.file = null; slot.id = null; slot.ready = false; selectionStatus.textContent = '尚未選擇照片'; preview.replaceChildren(node('span', '尚未選擇照片'));
+    updateEyeHint();
     const f = input.files[0]; if (!f) { slot.savedImageId = null; restoreSavedPreviews(); return; }
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type) || f.size > 10 * 1024 * 1024) { input.value = ''; notice('請選擇 10 MB 內的 JPG、PNG 或 WebP。', true); return; }
     const url = URL.createObjectURL(f); slot.url = url; const img = node('img'); img.alt = '待送出的照片預覽'; img.src = url;
-    try { await img.decode(); if (slot.url !== url) return; slot.file = f; slot.id = crypto.randomUUID(); slot.ready = true; choose.textContent = '更換照片'; selectionStatus.textContent = `已選擇：${f.name}（尚未儲存至伺服器）`; preview.replaceChildren(img); preview.title = '點擊放大檢視'; notice('照片已預覽。眼睛照片請選擇寵物自己的左右眼。'); } catch { if (slot.url === url) { notice('照片無法開啟，請換一張。', true); input.value = ''; } }
+    try { await img.decode(); if (slot.url !== url) return; slot.file = f; slot.id = crypto.randomUUID(); slot.ready = true; choose.textContent = '更換照片'; selectionStatus.textContent = `已選擇：${f.name}（尚未儲存至伺服器）`; preview.replaceChildren(img); preview.title = '點擊放大檢視'; notice('照片已預覽。眼睛照片請選擇寵物自己的左右眼。'); updateEyeHint(); } catch { if (slot.url === url) { notice('照片無法開啟，請換一張。', true); input.value = ''; } }
   });
   if (view) view.addEventListener('change', updatePhotoControls);
   parent.append(root);
@@ -303,8 +318,8 @@ async function upload(body, one = null) {
   }
   if (selected.some(s => !s.ready || !s.file)) throw new Error('請先選擇並預覽要更新的照片。');
   if (body === 'eye') {
-    if (selected.some(s => !s.view.value)) throw new Error('請選擇照片屬於寵物左眼或右眼。');
-    if (new Set(selected.map(s => s.view.value)).size !== selected.length) throw new Error('左右眼標記不可重複。');
+    const hint = eyeHint();
+    if (hint) throw new Error(hint);
   }
   const metadata = { pet_id: session.pet_id, session_id: session.session_id, species: session.species, body_part: body, images: selected.map(s => ({ image_id: s.id, ...(body === 'eye' ? { view: s.view.value } : {}) })) };
   const form = new FormData(); form.set('metadata', JSON.stringify(metadata)); form.set('mode', $('#mode').value);

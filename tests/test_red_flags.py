@@ -2,9 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from petrag.red_flags import (ADVICE, BLUE_TONGUE, CHEMICAL, FASTING, FOREIGN_BODY, GDV, HEATSTROKE,
-                              KNOWN_CODES, LAMENESS, REFUSING_UNKNOWN_HOURS, TOXIC, TRAUMA, red_flags,
-                              referral_result, visit_soon)
+from petrag.red_flags import (ADVICE, BLOODY_URINE, BLUE_TONGUE, BREATHING, CHEMICAL, FASTING, FOREIGN_BODY, GDV, HEATSTROKE,
+                              KNOWN_CODES, LAMENESS, REFUSING_UNKNOWN_HOURS, STOOL_BLOOD, TOXIC, TRAUMA, VOMITING,
+                              red_flags, referral_result, visit_soon)
 
 
 def p(notes="", **extra):
@@ -180,6 +180,27 @@ def test_urgent_text(text, reason):
     "喜歡曬太陽", "怕熱，運動後會喘", "吃飽後肚子脹脹的", "聽說狗吃洋蔥會中毒", "坐車會流口水", "體重從5公斤跌到4公斤"])
 def test_ordinary_text_is_not_urgent(text):
     assert red_flags(p(text)) == []
+
+
+@pytest.mark.parametrize("text", [
+    "沒有抽搐，也沒有呼吸困難，一切正常", "沒有抽搐", "沒有血便", "沒有吐血、血便或抽搐", "不會一直吐", "未見血尿",
+    "尿尿沒有血", "大便沒有帶血", "小時候抽搐過", "驗尿有血糖", "尿布疹紅紅的", "有在吃癲癇藥", "運動後一直喘", "玩到一直喘",
+    "尿液顏色正常，鼻子粉紅色", "大便正常，毛是黑色"])
+def test_denied_or_ordinary_text_is_not_an_emergency(text):
+    assert red_flags(p(text)) == []
+
+
+@pytest.mark.parametrize("text,reasons", [
+    ("尿尿有血，一直喘", [BLOODY_URINE, BREATHING]), ("尿尿有血", [BLOODY_URINE]), ("小便帶血", [BLOODY_URINE]),
+    ("尿液變成粉紅色", [BLOODY_URINE]), ("尿是紅色的", [BLOODY_URINE]), ("血尿", [BLOODY_URINE]),
+    ("大便有血絲", [STOOL_BLOOD]), ("便便黑黑的", [STOOL_BLOOD]), ("嘔吐物帶血", ["嘔吐物帶血"]),
+    ("躺著也一直在喘", [BREATHING]), ("張嘴呼吸", [BREATHING]), ("吐了一整天", [VOMITING]), ("吐個不停", [VOMITING]),
+    # 否定只管它後面那件事，其他急症仍要抓到
+    ("沒有抽搐，但是呼吸困難", [BREATHING]), ("沒有精神、抽搐", ["抽搐或痙攣"]), ("沒有食慾，一直吐", [VOMITING]),
+    ("全身無力癱軟", ["意識不清或無力癱軟"]), ("三年前有癲癇，昨天又抽搐", ["抽搐或痙攣"]), ("去年抽搐昨天又抽搐", ["抽搐或痙攣"]),
+    ("半年前開始抽搐", ["抽搐或痙攣"]), ("不確定有沒有血便", [STOOL_BLOOD])])
+def test_owner_words_for_known_emergencies(text, reasons):
+    assert red_flags(p(text)) == reasons
 
 
 # ---------- 眼睛 ----------

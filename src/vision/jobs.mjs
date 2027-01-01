@@ -116,6 +116,8 @@ export function createPhotoJobs({ store, originals, analyze, apiKey, model, groq
           const current = photoInputs(s);
           const incoming = metadata.images.map(d => ({ ...d, body_part: body, mode }));
           const retained = current.filter(x => x.body_part === body && !incoming.some(d => sameSlot(x, d)));
+          const views = new Set([...retained, ...metadata.images].map(x => x.view));
+          assert(body !== 'eye' || (views.has('left') && views.has('right')), '眼睛照片需要左眼和右眼各一張，請補上另一側再辨識。');
           validate('photo-input-metadata', { ...metadata, images: [...retained.map(x => ({ image_id: x.image_id, ...(body === 'eye' ? { view: x.view } : {}) })), ...metadata.images] });
           for (const input of incoming) {
             const previous = [...current, ...(s.image_analysis_operations ?? [])].find(x => x.image_id === input.image_id);

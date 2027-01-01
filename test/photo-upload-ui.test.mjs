@@ -80,3 +80,13 @@ test('top eye analyze reuses both saved eyes once each and binds provider at cli
  for(let n=0;n<20&&!h.pending.length;n++)await new Promise(r=>setImmediate(r));
  assert.equal(h.pending.length,1);assert.equal(h.pending[0].mode,'groq');assert.equal(h.pending[0].metadata.images[0].image_id,'local-2');h.finish();await retry;
 });
+
+test('a single eye photo names the missing side before anything is sent',async()=>{
+ const h=fixture();await h.context.choose('eye',0);
+ assert.match(h.nodes.get('#eye-hint').textContent,/還缺右眼的照片/);assert.equal(h.nodes.get('#eye-hint').hidden,false);
+ await assert.rejects(h.context.upload('eye'),/還缺右眼的照片/);assert.equal(h.pending.length,0);
+ await h.context.choose('eye',1);assert.equal(h.nodes.get('#eye-hint').hidden,true);
+ const both=h.context.upload('eye');h.finish();await both;
+ await h.context.choose('eye',0);assert.equal(h.nodes.get('#eye-hint').hidden,true,'the saved other side counts');
+ const one=h.context.upload('eye');assert.equal(h.pending.length,1);h.finish();await one;
+});

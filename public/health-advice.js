@@ -1,3 +1,10 @@
+// 送出需要至少一張可判讀的照片；說明目前卡在哪裡、該怎麼做。
+export function photoReason(session) {
+  const results=(session?.photos??[]).map(photo=>photo.result).filter(Boolean);
+  if(!results.length)return '還沒有辨識過的照片。請到照片區上傳左右眼各一張，或一張舌頭照片，再按「辨識」。';
+  const names=results.map(x=>(x.view==='left'?'左眼':x.view==='right'?'右眼':'舌頭')+(x.status==='retake_required'?'需要重拍':x.status==='processing_failed'?'辨識失敗':x.status==='unable_to_assess'?'無法判讀':'已辨識'));
+  return `至少要有一張可以判讀的照片，目前：${names.join('、')}。請到照片區更換照片或重試。`;
+}
 export function createHealthAdviceUI({ beforeSubmit=async()=>true, api, notice, getSession, getPhotoBusy, refreshSession, onChange, getLabel }) {
   const $ = selector => document.querySelector(selector);
   const view = $('#health-advice-view');
@@ -162,6 +169,7 @@ export function createHealthAdviceUI({ beforeSubmit=async()=>true, api, notice, 
     }
   }
   $('#health-submit').addEventListener('click',()=>submit().catch(error=>notice(error.message,true)));
+  $('#health-submit-photos').addEventListener('click',()=>$('#photo-panel').scrollIntoView());
   $('#health-missing-confirm').addEventListener('click',()=>submit(true).catch(error=>notice(error.message,true)));
   $('#health-missing-back').addEventListener('click',()=>$('#health-missing').close());
   $('#health-cancel').addEventListener('click',()=>sendCancel());
@@ -176,8 +184,14 @@ export function createHealthAdviceUI({ beforeSubmit=async()=>true, api, notice, 
     sync() {
       const s=getSession();
       const usable=s?.package.image_results.some(block=>block.images.some(x=>x.status==='ok'));
-      $('#health-submit').disabled=!usable||getPhotoBusy()||active()||Boolean(document.querySelector('form[data-saving="true"]'));
-      $('#health-submit-hint').textContent=!usable?'先完成至少一張可判讀照片，即可送出健康建議分析。':getPhotoBusy()?'照片仍在處理，完成後即可送出。':'送出的是已保存的觀察與問卷資料。';
+      const saving=Boolean(document.querySelector('form[data-saving="true"]'));
+      const reason=getPhotoBusy()?'照片還在辨識，完成後就可以送出。':!usable?photoReason(s):saving?'回答還在儲存，完成後就可以送出。':'';
+      $('#health-submit').disabled=Boolean(reason)||active();
+      $('#health-submit-hint').className=reason?'blocked':'';
+      $('#health-submit-title').hidden=!reason;$('#health-submit-title').textContent=reason?'現在還不能送出':'';
+      const text=reason||'送出的是已保存的觀察與問卷資料。';
+      if($('#health-submit-reason').textContent!==text)$('#health-submit-reason').textContent=text;
+      $('#health-submit-photos').hidden=usable||getPhotoBusy();
       if (requestId) view.hidden=false;
     },
   };

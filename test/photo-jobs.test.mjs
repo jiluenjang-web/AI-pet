@@ -197,3 +197,8 @@ test('unconfigured Groq is disabled and rejected before upload or retry without 
  assert.equal((await upload(f,'tongue',[{id:'groq'}],'groq')).status,503);assert.equal((await f.get()).photos.length,0);
  await upload(f,'tongue',[{id:'tongue'}]);const before=await f.get();assert.equal((await fetch(f.path+'/images/tongue/analyze',post({mode:'groq'}))).status,503);assert.deepEqual((await f.get()).photos,before.photos);
 });
+
+test('a first upload with only one eye says in plain words that both are needed',async t=>{
+  const f=await fixture(t);const response=await upload(f,'eye',[{id:'left',view:'left'}]);
+  assert.equal(response.status,400);assert.match((await response.json()).error.message,/左眼和右眼各一張/);
+});

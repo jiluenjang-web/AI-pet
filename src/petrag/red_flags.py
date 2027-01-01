@@ -30,6 +30,7 @@ log = logging.getLogger(__name__)
 
 STOOL_BLOOD = "糞便帶血或呈黑色"
 VOMITING = "持續嘔吐"
+BREATHING = "呼吸困難"
 STRAINING = "排尿費力或每次只有幾滴，可能是尿道阻塞"
 BLOODY_URINE = "尿液呈粉紅或紅色，可能是血尿"
 CAT_LITTER = "貓反覆進出貓砂盆但尿量少，可能是尿道阻塞"
@@ -146,18 +147,6 @@ CAT_LITTER_BOX: tuple[tuple[str, ...], tuple[str, ...]] = (
     ("尿量少", "尿量很少", "尿很少", "尿不多", "沒什麼尿", "沒有尿", "沒尿"),
 )
 
-# (關鍵字, 給飼主看的理由)
-RULES: list[tuple[tuple[str, ...], str]] = [
-    (("血便", "便血", "黑便", "柏油便"), STOOL_BLOOD),
-    (("吐血", "嘔血"), "嘔吐物帶血"),
-    (("呼吸困難", "張口呼吸", "喘不過氣", "呼吸急促"), "呼吸困難"),
-    (("抽搐", "痙攣", "癲癇"), "抽搐或痙攣"),
-    (("昏迷", "昏倒", "叫不醒", "癱軟"), "意識不清或無力癱軟"),
-    (("無法排尿", "尿不出", "排不出尿", "完全沒尿"), "無法排尿（公貓尤其危險，可能是尿道阻塞）"),
-    (("持續嘔吐", "一直吐", "嘔吐不止"), VOMITING),
-]
-
-
 # 飼主自己寫「一天以上沒吃」。問卷沒選拒食時的備援，不分年齡，寧可多提示。
 # 「整天沒吃零食」「兩天沒吃藥」「沒吃完」不是拒食，要排除。
 _NOT_EATING = (r"(?:不吃|[沒没]有?吃|[沒没]有?進食|不進食|未進食|拒食)"
@@ -173,6 +162,24 @@ def _near(n: int) -> str:
     """同一句話裡最多隔 n 個字；中間有否定就不算。"""
     return rf"[^，。；：、！？,.;:!?\n沒没無未不]{{0,{n}}}"
 
+
+# 獸醫系清單上的急症，飼主用文字描述同一件事：(規則, 理由)。和 URGENT_TEXT 一樣會排除「沒有抽搐」這類否定。
+# 玩完、運動完喘很正常，不攔；熱天或悶車後喘由 URGENT_TEXT 的中暑處理。
+_BLOOD = r"(?:有血|帶血|見血|出血|血絲)(?!糖|壓)"
+_RED = r"(?:液|尿)?的?(?:顏色)?(?:有點|偏|是|很|呈現?|變得?|變成)*(?:粉紅|紅)(?![疹腫])"
+_BLACK = r"的?(?:顏色)?(?:有點|偏|是|很|呈現?|變得?|變成)*黑(?!名|眼)"
+_POOP = r"(?:大便|便便|糞便|排便)"
+RULES: list[tuple[re.Pattern[str], str]] = [(re.compile(p), reason) for p, reason in [
+    (rf"血便|便血|黑便|柏油便|拉血|{_POOP}{_near(4)}{_BLOOD}|{_POOP}{_BLACK}", STOOL_BLOOD),
+    (rf"血尿|尿血|(?:尿|小便){_near(4)}{_BLOOD}|(?:尿|小便){_RED}", BLOODY_URINE),
+    (rf"吐血|嘔血|吐{_near(4)}{_BLOOD}", "嘔吐物帶血"),
+    (r"呼吸困難|[張開][口嘴]呼吸|喘不過氣|呼吸急促"
+     r"|(?<!玩到)(?<!玩完)(?<!跑到)(?<!跑完)(?<!運動後)(?<!運動完)(?:一直|不停地?|持續)在?喘", BREATHING),
+    (r"抽搐|痙攣|癲癇(?!藥)", "抽搐或痙攣"),
+    (r"昏迷|昏倒|叫不醒|癱軟", "意識不清或無力癱軟"),
+    (r"無法排尿|尿不出|排不出尿|完全沒尿", "無法排尿（公貓尤其危險，可能是尿道阻塞）"),
+    (r"持續嘔吐|一直吐|嘔吐不止|吐個?不停|吐了一?整[天晚]", VOMITING),
+]]
 
 # 東西的名稱要和「吃了、舔到、吞了」一起出現才算，「零食裡沒有巧克力」「吃了葡萄糖胺」不算。
 _ATE = r"(?:吃了|吃到|吃下|吃掉|吃進|偷吃|誤食|誤吞|吞了|吞下|吞到|吞掉|吞進|吞食)"
@@ -244,13 +251,14 @@ WATERY_TEXT = re.compile(r"水樣便|水便|拉水")
 # 緊接在前面的否定（「沒有乾嘔」），以及「沒有脫毛、口臭或打噴嚏」這種列舉。
 # 立刻就醫的列舉要小心：「沒有精神、乾嘔」不是沒有乾嘔，所以沒有後面接 _LOSS 這類詞時不算。
 # 立刻就醫另外排除差點發生、不讓牠吃，和幾個月以前就結束的事（「去年開始」還在持續，不排除）。
-_NO = r"(?:[沒没]有?|無|未見?|(?<!會)不會|不曾|避免|不要)(?:再|任何|明顯|出現|看到)?"
+# 「有沒有血便」是在問，不是否定
+_NO = r"(?:(?<!有)[沒没]有?|無|未見?|(?<!會)不會|不曾|避免|不要)(?:再|任何|明顯|出現|看到)?"
 _LOSS = r"(?:精神|食慾|胃口|體力|活力|力氣|元氣|反應|吃(?!到|過)|喝|尿|排|便|大便|睡|辦法|動|站|走|什麼|怎麼)"
 _LONG_AGO = r"(?:小時候|去年|前年|[\d一二兩三四五六七八九十幾半]+\s*(?:年|個月)[以之]?前)"
 _NOT_URGENT = re.compile(
     rf"(?:{_NO}|差一?點|以免|聽說[^，。；！？,.;!?\n]{{0,8}}|不(?:讓|給|要|能|可以|准)(?:牠|他|她|它|狗狗?|貓咪?)?"
-    rf"|[沒没]有(?!{_LOSS})(?:[^，。；：！？,.;:!?\n]{{1,8}}[、或和])+"
-    rf"|{_LONG_AGO}(?:(?!開始|起|就|到現在)[^，。；！？,.;!?\n]){{0,10}})$")
+    rf"|(?<!有)[沒没]有(?!{_LOSS})(?:[^，。；：！？,.;:!?\n]{{1,8}}[、或和])+"
+    rf"|{_LONG_AGO}(?:(?!開始|起|就|到現在|昨|今|現在|最近|又|還)[^，。；！？,.;!?\n]){{0,10}})$")
 _NOT_EYE = re.compile(rf"{_NOT_URGENT.pattern}|{_COZY}[^。；！？;!?\n]{{0,8}}$")
 _NOT_SOON = re.compile(rf"{_NO}(?:[^，。；：！？,.;:!?\n]{{1,8}}[、或和])*$")
 
@@ -390,8 +398,10 @@ def red_flags(profile: PetProfile) -> list[str]:
     text = _current_text(profile)
     reasons = _code_flags(species, profile.get("intake", {}))
     reasons += _limit_flags(profile["pet"], profile.get("intake", {}))
-    reasons += [reason for keywords, reason in RULES if any(k in text for k in keywords)]
+    reasons += [reason for pattern, reason in RULES if _mentions(pattern, text, _NOT_URGENT)]
     reasons += [reason for pattern, reason in URGENT_TEXT if _mentions(pattern, text, _NOT_URGENT)]
+    if HEATSTROKE in reasons and BREATHING in reasons:       # 熱天一直喘：講的是同一件事
+        reasons.remove(BREATHING)
     if _mentions(_ATE_BY_MISTAKE, text, _NOT_URGENT) and not {TOXIC, FOREIGN_BODY} & set(reasons):
         reasons.append(ATE_SOMETHING)
     reasons += _graded(profile, text, "urgent")
