@@ -42,7 +42,7 @@ def report_text(report: dict[str, Any]) -> str:
             *_section("請先再確認", [f"・{r}" for r in result.get("reminders", [])]),
             *_section("健康狀態", [health["summary"], *patterns]),
             *_section("飲食建議", [f"・{a['advice']}\n　原因：{a['reason']}" for a in result["diet_advice"]]
-                      or ["這次沒有可引用的飲食建議。"]),
+                      or [result.get("diet_note") or "這次沒有可引用的飲食建議。"]),
             *_section("推薦商品", [_product(p) for p in result["products"]] or ["沒有符合條件的商品。"]),
             *_section("注意事項", warnings),
         ]

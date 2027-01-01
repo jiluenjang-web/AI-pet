@@ -102,7 +102,7 @@ def show_result(result: dict[str, Any], parts: dict[str, str] | None = None) -> 
         for a in result["diet_advice"]:
             st.markdown(f"- **{a['advice']}**　{a['reason']}　出處：{source_chips(a['sources'])}")
         if not result["diet_advice"]:
-            st.caption("這次沒有可引用的飲食建議。")
+            st.write(result.get("diet_note") or "這次沒有可引用的飲食建議。")
 
         st.subheader("推薦商品")
         if result["products"]:

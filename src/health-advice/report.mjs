@@ -14,11 +14,12 @@ const list = value => Array.isArray(value) ? value : [];
 const text = value => typeof value === 'string' ? value : '';
 const texts = value => list(value).filter(x => typeof x === 'string' && x);
 
-let productForms;
-async function formOf(id) {
-  productForms ??= readFile(new URL('../../data/products/products.json', import.meta.url), 'utf8')
-    .then(raw => new Map(JSON.parse(raw).map(p => [p.product_id, p.form]))).catch(() => new Map());
-  return (await productForms).get(id) ?? '';
+// 名稱從商品表拿，加上廠牌之前就存好的舊報告也會顯示廠牌。
+let catalog;
+async function productOf(id) {
+  catalog ??= readFile(new URL('../../data/products/products.json', import.meta.url), 'utf8')
+    .then(raw => new Map(JSON.parse(raw).map(p => [p.product_id, p]))).catch(() => new Map());
+  return (await catalog).get(id) ?? {};
 }
 function show(question, answer) {
   if (question.question_id === 'age') {
@@ -72,7 +73,8 @@ async function analysis(result) {
     summary: text(result.health_status?.summary),
     patterns: list(result.health_status?.patterns).map(p => ({ name: text(p.name), confidence: text(p.confidence), evidence: texts(p.evidence), explain: patternNotes[p.name] ?? '', sources: cite(p.sources) })),
     diet: list(result.diet_advice).map(a => ({ advice: text(a.advice), reason: text(a.reason), sources: cite(a.sources) })),
-    products: await Promise.all(list(result.products).map(async p => ({ name: text(p.name), form: await formOf(p.product_id), reason: text(p.reason), caution: text(p.caution), url: /^https:\/\//.test(p.url) ? p.url : '' }))),
+    diet_note: text(result.diet_note),
+    products: await Promise.all(list(result.products).map(async p => { const item = await productOf(p.product_id); return { name: text(item.display_name) || text(p.name), form: text(item.form), reason: text(p.reason), caution: text(p.caution), url: /^https:\/\//.test(p.url) ? p.url : '' }; })),
     warnings: texts(result.warnings), reminders: texts(result.reminders), vet_visit: texts(result.vet_visit), disclaimer: text(result.disclaimer),
   };
 }

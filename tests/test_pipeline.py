@@ -201,6 +201,7 @@ def test_real_products_dog(builder):
     out = Pipeline(smart_llm(), StubRetriever(), load_products(), builder=builder).run(dog)
     assert out["status"] == "ok" and out["products"]
     assert out["products"][0]["product_id"].startswith("RC-D-")
+    assert all(p["name"].startswith("皇家 ") for p in out["products"])
 
 
 def test_visit_soon_keeps_the_advice_and_is_reported(cat_profile, builder):

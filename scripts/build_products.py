@@ -6,6 +6,7 @@ TSV 來源：法國皇家台灣官網零售商品頁（2026-12-12 抓取），�
 - needs（主打）：官網的需求分類就是這一項，或商品名稱和說明都以它為目的
 - needs_minor（附帶）：官網的特色或說明有提到，但不是商品的主要目的
 - max_age_years：官網標示的年齡上限，只有同時適用成年和熟齡的商品才填
+brand 是廠牌，display_name 是給飼主看的名稱（廠牌＋商品名）；name 保留官網原文。
 allergens 是依官網完整成分對應到過敏原分類，2026-12-23 由 Alan 確認；
 新增或修改商品時，TSV 的 allergens_verified 請先填 0，核對過再改成 1。
 
@@ -25,6 +26,11 @@ def split(s: str) -> list[str]:
     return [x.strip() for x in s.split(",") if x.strip()]
 
 
+def display_name(brand: str, name: str) -> str:
+    """廠牌放最前面；官網名稱裡已經有廠牌的（例如「FHN 皇家老貓…」）不重複寫。"""
+    return f"{brand} {name.replace(brand, '', 1).strip()}"
+
+
 def build() -> list[dict]:
     products = []
     with SRC.open(encoding="utf-8") as f:
@@ -32,7 +38,9 @@ def build() -> list[dict]:
             species = {"c": "cat", "d": "dog"}[row["species"]]
             products.append({
                 "product_id": row["product_id"],
+                "brand": row["brand"],
                 "name": row["name"],
+                "display_name": display_name(row["brand"], row["name"]),
                 "species": species,
                 "life_stage": split(row["life_stage"]),
                 "max_age_years": int(row["max_age_years"]) if row["max_age_years"] else None,
