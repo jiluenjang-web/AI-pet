@@ -1,0 +1,413 @@
+{
+ "obstruction": [
+  "matrix-crystalline plugs in young male cats and uroliths in dogs",
+  "（整理）尿道阻塞常見用力、頻尿、血尿，飼主有時誤認為便祕；完全阻塞時很快出現尿毒症、嘔吐、脫水、體溫低、精神極差。"
+ ],
+ "cystitis": [
+  "Clinical signs of bacterial cystitis include pollakiuria, dysuria, stranguria, hematuria, periuria, and urinary incontinence.",
+  "females have shorter urethras that are in closer proximity to the anus",
+  "（整理）母狗、母貓和 10 歲以上的貓風險較高。"
+ ],
+ "colitis": [
+  "Inciting factors may include infectious (bacterial, parasitic, fungal), traumatic, uremic, and allergic causes.",
+  "（整理）大腸性腹瀉最常見，帶黏液、鮮血、用力，次數增加、每次量減少。"
+ ],
+ "ulcer": [
+  "NSAID administration, neoplasia, and hepatic disease are the most common reported causes",
+  "Combining NSAID and corticosteroid therapies will increase risk of GI ulceration and is contraindicated.",
+  "Animals with severe ulceration or GI perforation may develop clinical signs of pain, weakness, pallor, and shock."
+ ],
+ "dog-gut": [
+  "Hemorrhagic gastroenteritis is characterized by a sudden onset of vomiting and bloody diarrhea in formerly healthy dogs.",
+  "Dogs may develop shock unless fluid support is provided.",
+  "Bloat tends to primarily affect large, deep-chested dogs.",
+  "The incidence increases with age.",
+  "Immediately seek veterinary care if your dog exhibits signs of bloat; doing so can improve its chance of survival."
+ ],
+ "dog-vomiting": [
+  "can be caused by many disorders, including digestive system disease, kidney or liver failure",
+  "vomiting that occurs more often than once or twice daily",
+  "（整理）限制喝水可能讓脫水更嚴重。"
+ ],
+ "cat-vomiting": [
+  "Vomiting can be caused by digestive system disease, kidney or liver failure, pancreatitis, or nervous system disorders.",
+  "See your veterinarians if your cat is having frequency hairballs or vomiting repeatedly."
+ ],
+ "parvo": [
+  "Young (6 weeks–6 months old), unvaccinated, or incompletely vaccinated dogs are most susceptible.",
+  "With appropriate supportive care, 70–90% of dogs with parvoviral enteritis will survive.",
+  "（整理）初期症狀不明顯，常在 24–48 小時內進展成嘔吐和血便。"
+ ],
+ "panleukopenia": [
+  "Kittens are most commonly and severely affected; sudden death is common.",
+  "Acute cases show high fever (40–41.7°C [104–107°F]), depression, severe dehydration leading to shock",
+  "diarrhea is not always present and usually does not contain blood when it occurs."
+ ],
+ "gut-block": [
+  "cats more typically ingest linear foreign bodies",
+  "linear foreign body may be anchored to the base of the tongue.",
+  "must never be pulled in hopes of retrieving the foreign body",
+  "Linear foreign body obstructions are associated with a higher risk of intestinal perforation.",
+  "GI obstruction should be treated as an emergency."
+ ],
+ "triage": [
+  "黏膜蒼白：Anemia or shock；發紫或混濁：Severe hypoxemia or decompensatory shock；黃色：Increased serum bilirubin due to hepatic disease or hemolysis",
+  "Dogs stand with elbows abducted and back arched or high on their rear haunches",
+  "cats may sit crouched on all four limbs with the sternum slightly elevated",
+  "Small, young, and old animals are at higher risk of hypothermia.",
+  "Hot water bottles and hot rice bags should be avoided because of potential burn risk.",
+  "noncardiogenic pulmonary edema (secondary to seizures, electrocution, or acute airway obstruction [choking or near-drowning])"
+ ],
+ "emergency": [
+  "the effects of some injuries take up to 48 hours to appear",
+  "Blunt trauma (such as being hit by a car) can cause internal bleeding, organ rupture, fractures, and head injuries.",
+  "Signs of shock include rapid heart rate, pale gums, low blood pressure, low urine output, and weak pulses.",
+  "Causes of shock include head injury, major blood loss, and severe infection."
+ ],
+ "epilepsy": [
+  "（整理）腦部原因包括退化、先天異常、發炎、腫瘤、感染、外傷和腦血管意外；要先排除腦部以外的原因。飼主有時會把發作後的恢復期也算進發作時間。"
+ ],
+ "heat": [
+  "Signs of heat stroke include skin that is hot to the touch, vomiting, drooling, rapid panting, distress,",
+  "young, elderly, and overweight animals are particularly at risk",
+  "cooled down gradually by hosing them down with cool (not cold) water",
+  "Overheated pets should never be submerged in cold water.",
+  "the temperature inside a car can reach more than 100 degrees in just 10 minutes"
+ ],
+ "food": [
+  "Signs of poisoning usually begin within 6 to 12 hours of eating chocolate.",
+  "Signs may progress to hyperactivity, lack of coordination, tremors, and seizures.",
+  "Kidney failure develops within 1 to 3 days and usually results in death.（葡萄、葡萄乾）",
+  "Signs of hypoglycemia may appear within 30 minutes of ingestion.（木糖醇）",
+  "Early signs can include unproductive attempts at vomiting, a distended stomach, and depression.（生麵團）"
+ ],
+ "corrosive": [
+  "Burns from alkaline agents can take up to 12 hours after exposure to become fully apparent.",
+  "Under no circumstances should emesis be attempted, because of the risk of further mucosal exposure to corrosive material.",
+  "Eyes should be flushed for a minimum of 20 minutes"
+ ],
+ "joint": [
+  "acute lameness, pain, localized swelling, and joint instability",
+  "In some cases, deformity or limb shortening is noticeable.",
+  "Cranial cruciate ligament (CCL) disease is the leading cause of hindlimb lameness in dogs."
+ ],
+ "disc": [
+  "Neurologic signs range from a loss of motor control in the hind legs to paralysis and incontinence.",
+  "If surgery is delayed for more than 24 hours after pain perception is lost, the chances of recovery decrease.",
+  "Mildly affected dogs usually improve within 1–2 weeks, but the outlook is poor for severely affected dogs（脊髓血管阻塞）"
+ ],
+ "clot": [
+  "pulselessness (no femoral pulse), pallor (pale or purple foot pads)",
+  "poikilothermy (decreased rectal temperature and cold hind limbs)",
+  "initially, extreme pain"
+ ],
+ "cornea": [
+  "Pain, irregularity of the cornea, swelling, and eventually development of blood vessels are signs of ulceration.",
+  "the ulcer can create a full-thickness hole in the cornea."
+ ],
+ "glaucoma": [
+  "Glaucoma is a common cause of irreversible blindness in dogs",
+  "In cats, glaucoma is often associated with anterior uveitis, although primary glaucoma can rarely occur as well.",
+  "（整理）急性期：眼瞼痙攣、鞏膜充血、角膜水腫、瞳孔放大、看不見。"
+ ],
+ "uveitis": [
+  "（整理）急性期：眼瞼痙攣、充血、角膜水腫、瞳孔縮小、眼內出血或積膿。",
+  "Systemic diseases should be suspected, particularly when both eyes are involved."
+ ],
+ "itch": [
+  "The most common causes of allergic pruritus are insect bite hypersensitivity（以及異位性皮膚炎）",
+  "Concurrent bacterial and yeast infections are increasingly recognized as a common cause of pruritus."
+ ],
+ "dog-hair": [
+  "（整理）後天掉毛的原因包括細菌、黴菌、寄生蟲感染、發炎、營養不足和甲狀腺低下等荷爾蒙問題；懷孕、哺乳、重病或發燒後可能暫時掉毛。"
+ ],
+ "cat-hair": [
+  "bacterial, fungal, or parasitic infections",
+  "Excessive grooming (usually caused by stress) can cause hair loss in some cats."
+ ],
+ "ear": [
+  "Clinical signs can include head shaking, pruritus, pain, malodor, erythema, erosions, ulcerations, and edema.",
+  "O cynotis should be strongly suspected if the exudate has a dark, 'coffee-ground' appearance.",
+  "It is important to verify that the tympanic membrane is intact before applying topical treatments."
+ ],
+ "nose": [
+  "Cats are more often affected with Cryptococcus spp than dogs, whereas aspergillosis is frequent in dogs but rare in cats.",
+  "Rhinitis or sinusitis may result when an apical tooth root abscess extends into the maxillary recess."
+ ],
+ "conjunctiva": [
+  "may produce conjunctivitis that begins in one eye and may become bilateral（貓疱疹病毒、黴漿菌、披衣菌）",
+  "（整理）單眼要想到異物、淚囊炎、乾眼症；結膜下出血單眼多為外傷，兩眼可能是凝血異常。"
+ ],
+ "arthritis": [
+  "slowness to rise, especially after extended rest",
+  "limited jumping or playing",
+  "（整理）12 歲以上的貓超過 90% 有退化性關節病變。"
+ ],
+ "cat-diarrhea": [
+  "an abrupt change in diet, for example, may cause a cat to experience diarrhea for a few days.",
+  "If the diarrhea persists for longer than a day or two and the cat is also showing systemic signs.",
+  "（整理）有些成藥對貓有害，治療前要先給獸醫檢查。"
+ ],
+ "dog-diarrhea": [
+  "When a bland diet doesn't work after 2-3 days.",
+  "The stool is black or tarry or contains fresh blood.",
+  "（整理）沒有獸醫指示不要給 Pepto Bismol 或 Imodium。"
+ ],
+ "cat-anorexia": [
+  "can have a severe impact on a mature cat's health if it persists for as little as 24 hours.",
+  "For a kitten younger than six weeks of age, food avoidance for just 12 hours can pose a lethal threat."
+ ],
+ "dog-anorexia": [
+  "These signs may indicate potentially life-threatening underlying conditions."
+ ],
+ "cat-vestibular": [
+  "circling or falling to one side, a pronounced head tilt, and nystagmus",
+  "immediate veterinary consultation is certainly in order.",
+  "（整理）多數貓兩三週內恢復。"
+ ],
+ "cat-blind": [
+  "The animal starts bumping into familiar furniture and has trouble finding its food bowl.",
+  "which can cause eventual detachment of the retina and bleeding in the back of the eye."
+ ],
+ "cat-cornea": [
+  "scratches that a cat can sustain in a fight",
+  "In an advanced case, a perforation may develop on the corneal surface,",
+  "can result in blindness and even the loss of the affected eye.",
+  "（整理）反覆的疱疹病毒感染是最常見的原因。"
+ ],
+ "cat-dental": [
+  "the condition is usually reversible.（牙齦炎）",
+  "a condition that eventually cannot be reversed.（牙周炎）",
+  "between 30 and 70% of cats show some sign of this destructive process.（牙齒吸收）",
+  "Tooth resorption can be very painful, so affected cats may be reluctant or unwilling to eat."
+ ],
+ "cat-uri": [
+  "clear or colored discharge from the eyes or nose, coughing, sneezing,",
+  "will periodically shed the virus, usually when stressed.",
+  "（整理）鼻塞會讓貓聞不到食物。"
+ ],
+ "dog-pyometra": [
+  "Often, a dog will develop a pyometra one to two months after their previous heat cycle.",
+  "Vaginal discharge that is cream-colored or bloody",
+  "A pyometra is a medical emergency that requires prompt treatment."
+ ],
+ "tracheal": [
+  "a persistent, harsh and dry cough, sometimes described as a 'goose-honking' cough.",
+  "（整理）呼吸困難、牙齦或舌頭變藍、昏倒屬於急症。"
+ ],
+ "myelopathy": [
+  "typically affecting dogs around eight years of age or older.",
+  "progresses to an inability to walk after six to twelve months."
+ ],
+ "dog-dental": [
+  "may result in oral pain and difficulty eating.",
+  "（整理）口臭、嘴巴出血、臉腫、流口水、帶血鼻分泌物都要聯絡獸醫。"
+ ],
+ "dog-birth": [
+  "Call your veterinarian immediately if you see any of the following",
+  "（整理）強烈收縮超過 20–30 分鐘、兩隻間隔超過 2–4 小時且沒有收縮、綠色分泌物後 15–30 分鐘沒生。子宮收縮無力是最常見的原因。"
+ ],
+ "dog-vestibular": [
+  "Most dogs recover completely within two to three weeks",
+  "If your dog does not improve or gets worse, a more serious underlying disorder may be present.",
+  "（整理）頭 24–48 小時最嚴重。"
+ ],
+ "dog-ataxia": [
+  "an abnormal gait in which the dog is very unsteady on his feet.",
+  "（整理）脊髓問題腳趾拖地、指甲磨損；小腦問題步伐過高、頭抖；也可能是血糖、鉀、鈣過低。建議擋住樓梯。"
+ ],
+ "dog-jaundice": [
+  "jaundice is most easily seen in the gingivae (gums), the sclerae (white part of the eyes), and the pinnae (ear flaps).",
+  "Destruction of red blood cells；Liver disease；Obstruction of the bile duct",
+  "Some diseases that cause icterus are fatal, such as cancer."
+ ],
+ "cat-jaundice": [
+  "Destruction of red blood cells；Liver disease；Obstruction of the bile duct",
+  "The most common causes of bile duct obstruction in cats include pancreatitis.",
+  "Some diseases causing icterus are fatal, but others have a good prognosis for full recovery."
+ ],
+ "dog-allergy": [
+  "An anaphylactic reaction is a medical emergency and immediate treatment is required.",
+  "（整理）會流口水、嘔吐、腹瀉，嚴重時呼吸困難、發紺。"
+ ],
+ "dog-sting": [
+  "Allergic reactions usually occur within 20 minutes of the bite（也可能延後幾小時）",
+  "Severe swelling；Difficulty breathing or wheezing."
+ ],
+ "cat-sting": [
+  "Severe swelling；Hives on any part of the body；Difficulty breathing or wheezing；Vomiting or diarrhea"
+ ],
+ "cat-pupil": [
+  "If anisocoria occurs suddenly, you should consider this an emergency situation."
+ ],
+ "dog-pupil": [
+  "If anisocoria occurs suddenly, you should consider this an emergency and seek veterinary care immediately."
+ ],
+ "cat-emergency": [
+  "（整理）抽搐時手不要伸進嘴裡，超過五分鐘或短時間連續發作要立刻治療；突然撞到東西或瞳孔放大要立刻就醫；吞到異物不要催吐；皮膚沾到腐蝕物沖洗 15 分鐘；咬傷用溫水清洗並蓋住；中暑用涼水淋、濕毛巾包著送醫。"
+ ],
+ "temperature": [
+  "Normal body temperature for dogs and cats is 100.0°F to 102.5°F (37.7°C to 39.2°C).",
+  "（整理）高於 40.0°C 或低於 37.2°C 屬於急症；先休息 10 分鐘再量一次。"
+ ],
+ "dog-fever": [
+  "There may be a viral, bacterial, fungal, or parasitic infection",
+  "（整理）超過 41.1°C 可能腦水腫、凝血異常。"
+ ],
+ "cat-fever": [
+  "Most cases of fever in cats are caused by a viral infection such as FeLV, FIV, FIP",
+  "Acetylsalicylic acid (Aspirin®) and acetaminophen (Tylenol®) are extremely toxic to cats"
+ ],
+ "low-sugar": [
+  "weakness, collapse, disorientation, tremors, and sometimes seizures",
+  "Inadequate nutrition in kittens and toy-breed puppies",
+  "Over-treatment (too much insulin) of diabetes mellitus, also called sugar diabetes",
+  "Congenital portosystemic liver shunts in puppies"
+ ],
+ "weakness": [
+  "Heart disease, such as heart failure, poor circulation, irregular heartbeat",
+  "very pale gums could be a sign of bleeding or severe organ failure."
+ ],
+ "breathing-rate": [
+  "A normal breathing rate while resting calmly or sleeping is between 15 and 30 breaths per minute."
+ ],
+ "cat-cough": [
+  "Asthma attacks in cats are a medical emergency.",
+  "（整理）發作時常張口呼吸，牙齦或舌頭可能變藍、變灰。"
+ ],
+ "cat-acetaminophen": [
+  "Acetaminophen should never be given to a cat under any circumstances.",
+  "Never attempt to induce vomiting in your cat at home."
+ ],
+ "thirst": [
+  "（整理）原因包括腎臟病、子宮蓄膿、糖尿病、甲狀腺亢進、庫欣氏症、高血鈣、肝病和某些藥物。"
+ ],
+ "seizure": [
+  "defines SE as any prolonged seizure lasting >5 minutes.",
+  "broadly defined in humans and animals as >2 self-limiting seizures over a period of 24 hours.（叢集發作）",
+  "can lead to irreversible brain damage and systemic complications, especially if treatment is delayed."
+ ],
+ "gdv-study": [
+  "49·7% survived to discharge overall, but 79·3% of surgical cases survived to discharge."
+ ],
+ "clot-study": [
+  "Cardiomyopathy had been previously diagnosed in 29/250 (11.6%) cats.",
+  "At presentation, 153 cats (61.2%) were euthanized."
+ ],
+ "heat-study": [
+  "with an event fatality rate of 14.18% (95% CI 11.08 – 17.96%).",
+  "Dogs with a brachycephalic skull shape and dogs weighing over 50 kg were also at greater risk."
+ ],
+ "cooling": [
+  "cool first, transport second.",
+  "（整理）建議冷水浸泡（年輕健康的動物）或淋水加吹風（年長或有其他疾病的動物）。"
+ ],
+ "highrise": [
+  "Thoracic trauma was diagnosed in 33.6% of cats.",
+  "Pneumothorax was diagnosed in 20% of cats, and pulmonary contusions in 13.4%.",
+  "46.2% of cats had fractured limbs",
+  "96.5% of the presented cats, survived after the fall."
+ ],
+ "lily": [
+  "The entire lily plant is toxic: the stem, leaves, flowers, pollen, and even the water in a vase.",
+  "Signs of kidney damage start about 12 to 24 hours after ingestion.",
+  "if treatment is delayed by 18 hours or more after ingestion, the cat will generally have irreversible kidney failure."
+ ],
+ "proptosis": [
+  "most commonly caused by blunt trauma",
+  "Approximately 25% of dogs recover vision, whereas the prognosis for vision in cats is grave.",
+  "Corneoconjunctival drying and ulceration follow."
+ ],
+ "retina": [
+  "an important cause of vision loss (either unilateral or bilateral) in animals.",
+  "systemic hypertension (cats and dogs)",
+  "immediate medical or surgical treatment can decrease the resultant retinal degeneration"
+ ],
+ "bite": [
+  "the major tissue damage is usually found beneath the surface of the wound.（狗咬）",
+  "tend to be small, penetrating wounds that frequently become infected（貓咬）"
+ ],
+ "first-aid": [
+  "（整理）用手掌或手指壓住傷口；滲血時往上加，不要拿掉。燒燙傷用涼水輕沖，蓋上不沾黏敷料。減少頭、頸、脊椎移動，用硬板或毯子支撐，貓可放進箱子。"
+ ],
+ "electric": [
+  "Young pets with unexplained labored breathing should be checked for burns in their mouths from cord chewing",
+  "Even if the injury looks mild, complications or shock could develop later.",
+  "live electrical sources could still be present and dangerous"
+ ],
+ "otc": [
+  "Cats are more sensitive to ibuprofen than dogs, and toxicosis is seen at only half the dosage that causes problems in dogs.",
+  "Large dosages can be fatal in cats.（阿斯匹靈）",
+  "mucous membranes becoming brown or muddy in color.（貓，乙醯胺酚）"
+ ],
+ "rodenticide": [
+  "clinical evidence of bleeding typically noted 3–7 days after ingestion of a toxic dose."
+ ],
+ "onion": [
+  "Cats are the most susceptible species, followed by dogs.",
+  "dehydrated flakes, powders, or dry onion soup mixes",
+  "less than a teaspoon of cooked onions",
+  "（整理）溶血通常在接觸後 3–5 天發生。"
+ ],
+ "snake": [
+  "Venomous snakebites are emergency situations requiring prompt veterinary attention.",
+  "Owners should not spend time on first aid other than to keep the animal quiet and limit its activity.",
+  "（整理）冰敷、切開吸毒、止血帶都無效且可能有害。"
+ ],
+ "cold": [
+  "pets typically act weak or disoriented, breathe shallowly, have a slow pulse",
+  "Signs of antifreeze poisoning include clumsiness and excess thirst and urination"
+ ],
+ "heart": [
+  "A normal dog has an SRR of < 30 breaths/minute, so a rate greater than that is abnormally high.",
+  "In cats, congestive heart failure (CHF) also commonly manifests as pleural effusion.",
+  "Cats also often stop eating and may stop drinking when in heart failure."
+ ],
+ "dog-anemia": [
+  "the animal usually has an increased heart rate, pale gums, and low blood pressure.（急性失血）",
+  "loss of energy, weakness, and loss of appetite.（慢性）",
+  "（整理）狗的溶血最常見原因是免疫系統破壞紅血球。"
+ ],
+ "cat-anemia": [
+  "often has a fast heart rate, pale gums, and low blood pressure.（快速失血）",
+  "Signs of chronic anemia include tiredness, weakness, and poor appetite."
+ ],
+ "dog-paralysis": [
+  "Trauma is the most common cause of sudden limb paralysis."
+ ],
+ "cat-spine": [
+  "Common causes in cats include automobile accidents, bite wounds, and gunshot wounds."
+ ],
+ "cat-nerve": [
+  "Signs include weakness, loss of motor control, and muscle wasting.",
+  "Affected animals often have nerve dysfunction in their lower legs, which results in a flat-footed stance."
+ ],
+ "cat-allergy": [
+  "within seconds to minutes after exposure.",
+  "Anaphylaxis is an extreme emergency."
+ ],
+ "birth": [
+  "Uterine inertia：the most common cause of dystocia in dogs.",
+  "（整理）母體或胎兒因素都可能造成；鬥牛犬、巴哥、波斯貓、暹羅貓風險較高。"
+ ],
+ "cat-repro": [
+  "Signs can progress rapidly to shock and death.（子宮蓄膿）",
+  "strong contractions for more than 1 to 2 hours with no birth",
+  "a resting period during labor that lasts more than 4 to 6 hours",
+  "it must be delivered within 10 to 20 minutes or the kitten will die."
+ ],
+ "rectal": [
+  "an elongated, cylindrical mass protruding through the anal orifice.",
+  "Rectal prolapse is common in young animals in association with severe diarrhea and tenesmus."
+ ],
+ "plants": [
+  "Entire plant is toxic. Kidney system failure in cats 2 to 4 days post-ingestion."
+ ],
+ "gastritis": [
+  "The vomitus may contain bile, food, froth, blood (frank or digested)"
+ ],
+ "dog-digestive": [
+  "Black, tarry feces may be a sign of bleeding in the stomach or small intestine.",
+  "Dehydration and electrolyte (salt) imbalance, which may lead to shock"
+ ]
+}

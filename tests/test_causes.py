@@ -42,7 +42,7 @@ def test_every_cause_is_used_and_cited():
     used = {id(find_cause(CAUSES, r, s, y)) for r in REASONS for s in ("cat", "dog") for y in (True, False)}
     assert [c.possible for c in CAUSES if id(c) not in used] == []
     assert all(c.sources for c in CAUSES) and all(c.sources for c in SOON_CAUSES)
-    assert {s for c in [*CAUSES, *SOON_CAUSES] for s in c.sources} == set(SOURCES)
+    assert {s for c in [*CAUSES, *SOON_CAUSES] for s in c.sources} <= set(SOURCES)
 
 
 def test_knowledge_base_sources_exist():

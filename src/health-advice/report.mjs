@@ -71,9 +71,10 @@ function photos(session) {
 }
 // 「作者 (年份). 書名. 出版社、ISBN、各章…」只留到書名。
 const bookOf = source => /^.+?\(\d{4}\)\.\s+(.+?)\./.exec(source)?.[1] ?? source.split(/[（(]/)[0];
-// 就醫提醒的每一項：發現、依據、可能的問題、出處。
-const causes = value => list(value).map(u => ({ finding: text(u.finding), basis: text(u.basis), possible: text(u.possible), why: text(u.why), advice: text(u.advice),
-  sources: list(u.sources).map(s => ({ name: text(s.name), url: /^https:\/\//.test(s.url) ? s.url : '' })) }));
+const links = value => list(value).map(s => ({ name: text(s.name), url: /^https:\/\//.test(s.url) ? s.url : '' }));
+// 就醫提醒的每一項：發現、依據、可能的問題、注意事項、詳細說明、出處。
+const causes = value => list(value).map(u => ({ finding: text(u.finding), basis: text(u.basis), possible: text(u.possible), why: text(u.why), advice: text(u.advice), care: text(u.care),
+  details: list(u.details).map(d => ({ name: text(d.name), text: text(d.text), sources: links(d.sources) })), sources: links(u.sources) }));
 async function analysis(result) {
   const sources = new Map(list(result.sources).map(s => [s.chunk_id, `${text(s.section)}（${bookOf(text(s.source))}）`]));
   const cite = ids => [...new Set(texts(ids).map(id => sources.get(id)).filter(Boolean))];

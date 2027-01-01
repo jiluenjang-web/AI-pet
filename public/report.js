@@ -81,11 +81,15 @@ function board(items) {
 }
 const reveal = node => node.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 
-// 就醫提醒的一項：看到什麼、從哪裡看出來、可能是什麼問題。
+const cite = s => s.url ? el('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer' }, s.name) : s.name;
+// 每個可能的問題各自附出處；收起來，才不會蓋過就醫提醒。
+const more = u => u.details.length ? el('details', { class: 'sources more' }, el('summary', {}, '更多說明與出處'),
+  el('ul', {}, u.details.map(d => el('li', {}, el('strong', {}, d.name), el('p', {}, d.text), el('p', { class: 'cite' }, '出處：', d.sources.flatMap((s, i) => [i ? '、' : '', cite(s)]))))),
+  el('p', { class: 'cite' }, '上方摘要的出處：', u.sources.flatMap((s, i) => [i ? '、' : '', cite(s)]))) : sources(u.sources.map(cite));
+// 就醫提醒的一項：看到什麼、從哪裡看出來、可能是什麼問題、現在要注意什麼。
 const causeItem = u => el('li', {},
   el('h3', {}, u.finding), el('p', { class: 'basis' }, `依據：${u.basis}`),
-  u.possible && el('p', { class: 'possible' }, el('span', {}, '可能的問題'), u.possible), u.why && el('p', {}, u.why), u.advice && el('p', {}, u.advice),
-  sources(u.sources.map(s => s.url ? el('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer' }, s.name) : s.name)));
+  u.possible && el('p', { class: 'possible' }, el('span', {}, '可能的問題'), u.possible), u.why && el('p', {}, u.why), u.care && el('p', { class: 'care' }, el('span', {}, '請注意'), u.care), u.advice && el('p', {}, u.advice), more(u));
 const causeList = items => [el('ul', { class: 'causes' }, items.map(causeItem)), el('p', {}, '以上是可能的方向，不是診斷，實際原因要由獸醫檢查才能確定。')];
 function referral(data) {
   const a = data.analysis;
