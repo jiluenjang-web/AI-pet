@@ -23,6 +23,8 @@ DEFAULT_PRODUCTS = Path(__file__).resolve().parents[2] / "data" / "products" / "
 class Product(TypedDict):
     product_id: str
     name: str
+    brand: NotRequired[str]
+    display_name: NotRequired[str]  # 廠牌＋商品名，給飼主看的；沒有時用 name
     species: Species
     life_stage: list[str]          # kitten | puppy | adult | senior
     needs: list[str]               # 主打需求
@@ -108,16 +110,16 @@ def senior_from(species: str, weight_kg: float | None = None) -> int:
     return 7 if species == "cat" else DOG_STAGE_BY_SIZE[dog_size(weight_kg) or "中型"][1]
 
 
-_NAME_AGE = re.compile(r"(\d+)\s*\+?\s*歲")
+_NAME_AGE = re.compile(r"(\d+)\s*\+?\s*歲|\+(\d+)")
 
 
 def min_age_years(product: "Product") -> int | None:
-    """商品名稱標示的最低歲數，例如「老貓11+歲主食罐」→ 11；沒標就 None。
+    """商品名稱標示的最低歲數，例如「老貓11+歲主食罐」→ 11、「MN+12W」→ 12；沒標就 None。
 
     life_stage 的 senior 從 7 歲（貓）起算，但 11+、15+ 的老貓糧不適合剛滿 7 歲的貓。
     """
     m = _NAME_AGE.search(product["name"])
-    return int(m.group(1)) if m else None
+    return int(m.group(1) or m.group(2)) if m else None
 
 
 def allergen_hits(product_allergens: list[str], pet_allergies: list[str]) -> list[str]:
@@ -186,6 +188,11 @@ def needs_score(product: "Product", want: set[str]) -> int:
             + len(want & set(product.get("needs_minor", []))))
 
 
+def special_purposes(product: "Product", want: set[str]) -> int:
+    """這隻寵物沒有、商品卻主打的需求有幾項；0 代表可以當一般主食。"""
+    return len(set(product["needs"]) - want - {"高齡"})
+
+
 class ProductFilter:
     def __init__(self, products: list[Product], strict_uncertain: bool = False):
         """strict_uncertain：飼主有填過敏原時，成分不明確的商品也排除。
@@ -197,7 +204,7 @@ class ProductFilter:
         self.strict_uncertain = strict_uncertain
         self.by_id = {p["product_id"]: p for p in products}
 
-    def filter(self, profile: PetProfile, needs: list[str], limit: int = 8) -> list[Product]:
+    def filter(self, profile: PetProfile, needs: list[str], limit: int | None = 8) -> list[Product]:
         pet = profile["pet"]
         species = pet["species"]
         stage = life_stage(species, pet.get("age_years"), pet.get("weight_kg"))
@@ -230,5 +237,60 @@ class ProductFilter:
                 continue
             kept.append(p)
         # 分數高的在前；同分維持商品表原本順序（sorted 是穩定排序）
-        kept = sorted(kept, key=lambda p: -needs_score(p, want))
+        # 沒有特別需求時一般主食在前，否則候選會全是各種專用糧
+        kept = sorted(kept, key=lambda p: -needs_score(p, want) if want else special_purposes(p, want))
         return kept[:limit]
+
+
+_SIZES = [size for _, size in DOG_SIZE_LIMITS]
+GENERAL_CAUTION = "這不是針對牠的狀況挑的。有慢性病、懷孕、正在用藥或吃處方飼料時，請先問獸醫再更換。"
+
+
+def general_picks(eligible: list[Product], profile: PetProfile, needs: list[str],
+                  limit: int = 2) -> list[dict[str, str]]:
+    """模型沒有選商品時由程式補上的一般選擇，格式和 Result 的 products 相同。
+
+    eligible 是 ProductFilter.filter() 的完整結果，已排除物種、年齡、體型和過敏原不合的。
+    先挑符合需求的；沒有需求時挑一般主食，不把泌尿道、體重控制等專用糧當成一般選擇。
+    """
+    pet = profile["pet"]
+    report = profile.get("owner_report", {})
+    want = set(needs)
+    size = dog_size(pet.get("weight_kg")) if pet["species"] == "dog" else None
+    stage = (life_stage(pet["species"], pet.get("age_years"), pet.get("weight_kg"))
+             or group_stage(pet["species"], pet.get("age_group")))
+
+    def size_gap(p: Product) -> int:
+        """幼犬糧依成犬後的體型分款，filter() 不篩；現在的體重只能確定不會比這個體型小。"""
+        if stage != "puppy" or size is None:
+            return 0
+        if not p.get("size"):
+            return len(_SIZES)
+        gap = _SIZES.index(p["size"]) - _SIZES.index(size)
+        return gap if gap >= 0 else len(_SIZES) + 1
+
+    def rank(p: Product) -> tuple:
+        return ("母貓" in p["name"] or "母犬" in p["name"],     # 離乳與懷孕哺乳用
+                stage is None and ("adult" not in p["life_stage"] or min_age_years(p) is not None),
+                size_gap(p), -needs_score(p, want), special_purposes(p, want))
+
+    ranked = sorted(eligible, key=rank)
+    # 第二款只在同樣合適時才放，不拿專用糧或體型不合的湊數
+    picks = ranked[:1] + [p for p in ranked[1:limit] if size_gap(p) < len(_SIZES)
+                          and special_purposes(p, want) <= special_purposes(ranked[0], want)]
+
+    fits = ["年齡"] if stage else []
+    fits += ["體型"] if size and stage != "puppy" else []
+    fits += ["飼主填的過敏原"] if any(a.strip() for a in report.get("allergies", [])) else []
+    reason = f"一般選擇：由系統依{'、'.join(fits) or '貓狗'}篩選的日常主食。"
+    cautions = [GENERAL_CAUTION]
+    if stage is None:
+        cautions.append("這次沒有年齡資料，請確認包裝上的適用年齡。")
+    if pet["species"] == "dog" and size is None:
+        cautions.append("這次沒有體重資料，請確認適用體型。")
+    elif stage == "puppy":
+        cautions.append("幼犬糧依成犬後的體型分款，請選牠長大後的體型。")
+    if "allergies" not in report:
+        cautions.append("購買前請先核對成分。")
+    return [{"product_id": p["product_id"], "reason": reason, "caution": "".join(cautions)}
+            for p in picks]

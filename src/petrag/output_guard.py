@@ -18,6 +18,9 @@ from petrag.profile import PetProfile
 DISCLAIMER = "本結果僅供參考，不取代獸醫診斷。如有疑慮或症狀持續，請帶寵物就醫。"
 NO_ALLERGY_DATA_NOTE = "這次沒有過敏資料，推薦的商品沒有排除任何過敏原。如果寵物對食物過敏，購買前請先核對成分。"
 ALLERGY_NOTE = "飼主填寫對{allergies}過敏，請不要餵食這些或同類的食材。"
+KEEP_DIET_NOTE = "可以維持原本的飲食。"
+KEEP_DIET_PRODUCTS = "下面的商品供想更換時參考。"
+NO_PRODUCT = "products 是空的：候選商品都已篩選過，請從【候選商品】挑 1–3 個，沒有明確對應的需求就挑一般日常主食"
 MAX_PRODUCTS = 3
 CONFIDENCE = ("高", "中", "低")
 
@@ -137,9 +140,19 @@ def sanitize(result: Any, chunks: list[RetrievedChunk], products: list[Product],
             "diet_advice": advice, "products": recs[:MAX_PRODUCTS], "warnings": warnings}
 
 
+def keeps_current_diet(result: dict[str, Any], profile: PetProfile) -> bool:
+    """模型明確判斷不用改飲食時才算。沒有飲食建議也可能是資料不足，不能拿來推論。
+
+    給了飲食建議、沒寫目前吃什麼，或目前吃的就有飼主填的過敏食材時，都不能說可以維持。
+    """
+    food = profile.get("owner_report", {}).get("current_food", "")
+    return (result.get("keep_current_diet") is True and not result["diet_advice"]
+            and bool(food.strip()) and not find_foods(food, _allergies(profile)))
+
+
 def finalize(result: dict[str, Any], products: list[Product],
              profile: PetProfile | None = None) -> dict[str, Any]:
-    """加上免責聲明、補上商品名稱；成分不明確的商品一律在 caution 加上確認提醒；
+    """加上免責聲明、補上商品名稱（前面帶廠牌）；成分不明確的商品一律在 caution 加上確認提醒；
     有過敏原時在 warnings 提醒不要餵食；沒問到過敏原（不是「沒有過敏」）時也在 warnings 說明。
 
     提醒由程式加，不靠 LLM 記得寫。
@@ -150,7 +163,7 @@ def finalize(result: dict[str, Any], products: list[Product],
     recs = []
     for r in result["products"]:
         p = by_id.get(r["product_id"], {})
-        rec = {**r, "name": p.get("name", "")}
+        rec = {**r, "name": p.get("display_name") or p.get("name", "")}
         note = uncertain_allergen_note(p, allergies) if p else None
         if note and note not in (rec.get("caution") or ""):
             rec["caution"] = f"{rec.get('caution', '').strip()} {note}".strip()

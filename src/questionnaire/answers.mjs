@@ -1,6 +1,6 @@
 import { mergeIntake, intakeVersion, intakeQuestions } from './intake.mjs';
 import { ajv, validate, assert } from '../validation.mjs';
-import { version, generalVersion, generalQuestions } from './templates.mjs';
+import { version, generalVersion, generalQuestions, withRetiredOptions } from './templates.mjs';
 export function validateAnswer(question, answer) {
   assert(answer.question_id === question.question_id && answer.question_instance_id === question.question_instance_id, '題目識別碼不符。');
   assert(answer.answer_state !== 'not_asked', '未問狀態由系統記錄。');
@@ -29,7 +29,7 @@ export function acceptAnswers(s, payload) {
   assert(payload.pet_id === s.pet_id && payload.session_id === s.session_id, '回答不屬於這次檢查。');
   const general = payload.questionnaire_id === 'general';
   assert(payload.questionnaire_version === (general ? (s.intake?intakeVersion:generalVersion) : version), '問卷版本不符。');
-  const questions = general ? (s.intake?intakeQuestions(s):generalQuestions(s)) : s.questions;
+  const questions = general ? (s.intake?intakeQuestions(s):generalQuestions(s)) : s.questions.map(withRetiredOptions);
   const seen = new Set();
   for (const answer of payload.answers) {
     assert(!seen.has(answer.question_instance_id), '同題回答重複。'); seen.add(answer.question_instance_id);

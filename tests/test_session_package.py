@@ -88,8 +88,9 @@ def test_no_usable_photo_leaves_observation_out():
 
 def test_same_followup_for_both_eyes_is_merged():
     p = from_session_package(package(followup=[
-        answer("eye_redness_onset", "today"), answer("eye_redness_onset", "over_7_days")]))
-    assert p["owner_report"]["notes"] == "眼睛發紅何時開始：今天才注意到、超過 7 天"
+        answer("eye_redness_onset", "today"), answer("eye_redness_onset", "over_14_days")]))
+    assert p["owner_report"]["notes"] == ("眼睛發紅何時開始：今天才注意到、超過 14 天\n"
+                                          "14 天內的變化：眼睛發紅\n持續超過 14 天：眼睛發紅")
 
 
 def test_red_flag_questions_go_to_intake():
@@ -171,7 +172,7 @@ def test_data_notes_tell_what_is_missing():
     assert "年齡" not in notes and "體重" not in notes
 
 
-# ---------- 50 題問卷 ----------
+# ---------- 51 題問卷 ----------
 
 def test_intake_answers_map_to_profile(caplog):
     p = from_session_package(intake(
@@ -192,6 +193,13 @@ def test_intake_answers_map_to_profile(caplog):
     assert p["intake"] == {"appetite": "less", "energy": "less", "stool": ["soft", "mucus"], "vomiting_days": 1, "vomiting_24h": 1}
     assert red_flags(p) == [] and "咪咪" not in json.dumps(p, ensure_ascii=False)
     assert caplog.text == ""
+
+
+def test_vaccine_date_and_name_reach_history():
+    p = from_session_package(intake(vaccine_notes="八合一", vaccine_date="2026-10-01", vaccination="yes"))
+    assert p["owner_report"]["history"] == "接種過疫苗：有\n最近一次接種日期：2026-10-01\n疫苗名稱：八合一"
+    old = from_session_package(intake(vaccination="yes", vaccine_notes="2025/10 八合一"))   # 舊紀錄寫在同一欄
+    assert old["owner_report"]["history"] == "接種過疫苗：有\n疫苗名稱：2025/10 八合一"
 
 
 def test_intake_unknown_is_missing():
@@ -270,6 +278,29 @@ def test_eye_discharge_and_redness_are_visit_soon():
         assert red_flags(p) == [] and visit_soon(p) == ["眼睛發紅或腫脹"]
 
 
+def test_fourteen_days_reach_the_ai_without_changing_the_alerts(builder):
+    answers = [answer("eye_tearing_onset", "over_14_days"), answer("eye_redness_onset", "within_14_days"),
+               answer("tongue_redness_onset", "today"), answer("tongue_dark_area_onset", "recurring")]
+    p = from_session_package(intake(images=eye_images(), followup=answers))
+    lines = p["owner_report"]["notes"].split("\n")
+    assert lines[-2:] == ["14 天內的變化：眼睛發紅、舌頭發紅", "持續超過 14 天：流眼淚"]
+    assert "持續超過 14 天：流眼淚" in json.dumps(builder.build("plan", profile=p).messages, ensure_ascii=False)
+    for images in (tongue_images(pale_tongue="observed"), tongue_images(blue_purple_tongue="observed")):
+        for signs in (["none"], ["weak"]):
+            old, *new = [from_session_package(intake(images=images, followup=[
+                answer("tongue_color_change", c), answer("tongue_color_signs", signs)]))
+                for c in ("sudden", "changed_within_14_days", "changed_over_14_days")]
+            for p in new:
+                assert (len(red_flags(p)), len(visit_soon(p))) == (len(red_flags(old)), len(visit_soon(old)))
+                assert "14 天" in (red_flags(p) + visit_soon(p))[0] or signs == ["weak"]
+
+
+def test_old_onset_answers_are_not_put_on_either_side():
+    for old, label in (("new_change", "最近才出現"), ("within_7_days", "最近 7 天內"), ("over_7_days", "超過 7 天")):
+        p = from_session_package(package(followup=[answer("eye_tearing_onset", old)]))
+        assert p["owner_report"]["notes"] == f"流眼淚何時開始：{label}"
+
+
 def test_count_must_be_a_number():
     for value in ("few", True, ["2"]):
         with pytest.raises(ProfileError, match="vomiting_days"):
@@ -278,7 +309,7 @@ def test_count_must_be_a_number():
 
 def test_followup_is_added_after_intake_notes():
     p = from_session_package(intake(vomiting_days=0, followup=[answer("eye_redness_onset", "today")]))
-    assert p["owner_report"]["notes"] == "過去 7 天嘔吐：0 天\n眼睛發紅何時開始：今天才注意到"
+    assert p["owner_report"]["notes"] == "過去 7 天嘔吐：0 天\n眼睛發紅何時開始：今天才注意到\n14 天內的變化：眼睛發紅"
 
 
 @pytest.mark.parametrize("value,expected", [
@@ -353,7 +384,7 @@ def test_missing_allergy_data_adds_a_warning():
 # ---------- 和夥伴的程式比對，對方改題目或特徵時要失敗 ----------
 
 DUMP = """
-import { generalQuestions, questionsForFinding } from './src/questionnaire/templates.mjs';
+import { generalQuestions, questionsForFinding, retiredOptions } from './src/questionnaire/templates.mjs';
 import { eyeFields, tongueFields } from './src/vision/features.mjs';
 import { intakeQuestions, intakeVersion, retiredQuestions } from './src/questionnaire/intake.mjs';
 const s = { session_id: 's' };
@@ -361,7 +392,7 @@ const all = (fields, wrap) => Object.fromEntries(Object.keys(fields).map(k => [k
 const questions = [...generalQuestions(s),
   ...questionsForFinding(s, 'eye', { image_id: 'e', view: 'left', observations: all(eyeFields, x => x) }),
   ...questionsForFinding(s, 'tongue', { image_id: 't', observations: all(tongueFields, x => ({ finding: x })) })];
-console.log(JSON.stringify({ questions, eyeFields, tongueFields, intakeVersion, intake: intakeQuestions(s), retired: retiredQuestions }));
+console.log(JSON.stringify({ questions, eyeFields, tongueFields, intakeVersion, intake: intakeQuestions(s), retired: retiredQuestions, retiredOptions }));
 """
 
 
@@ -379,13 +410,14 @@ def test_codes_match_partner_source():
         seen.add(qid)
         assert qid in sp.CHOICES or qid in sp.HANDLED | sp.IGNORED, f"沒有處理 {qid}"
         codes = {o["value"]: o["label"] for o in q.get("options") or [] if o["value"] != sp.UNKNOWN}
+        codes |= {o["value"]: o["label"] for o in theirs["retiredOptions"].get(qid, [])}
         if qid in sp.CHOICES:
             assert sp.CHOICES[qid][1] == codes, qid
         if qid == "age_group":
             assert set(codes) == set(sp.AGE_GROUPS)
     assert set(sp.CHOICES) <= seen, "我們有、但夥伴已經拿掉的題目"
 
-    # 50 題問卷
+    # 51 題問卷
     assert intake_v1.VERSION == theirs["intakeVersion"]
     questions = {q["question_id"]: q for q in theirs["intake"]}
     retired = {q["question_id"]: q for q in theirs["retired"]}
@@ -401,5 +433,5 @@ def test_codes_match_partner_source():
     followups = {q["question_id"]: q for q in theirs["questions"]}
     for qid, known in KNOWN_CODES.items():          # frequent_small 是我們提議、對方還沒加的選項
         assert known - {"frequent_small"} == {
-            o["value"] for o in (questions.get(qid) or followups[qid])["options"]} - {sp.UNKNOWN}, qid
+            o["value"] for o in (questions.get(qid) or followups[qid])["options"] + theirs["retiredOptions"].get(qid, [])} - {sp.UNKNOWN}, qid
     assert {o["value"] for o in questions["neutered"]["options"]} == {"yes", "no"}

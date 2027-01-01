@@ -1,11 +1,11 @@
 # 夥伴資料 → PetProfile 對照
 
-2026-12-27，對照本分支的 `general-intake-v1`（50 題）和 `followup-v0.1`（照片追問）。
+2026-12-27，對照本分支的 `general-intake-v1`（51 題）和 `followup-v0.1`（照片追問）。
 程式在 `src/petrag/sources/session_package.py` 與 `intake_v1.py`。
 問卷原本是夥伴 `integration/vision-questionnaire-intake`（0dddcd8）的 46 題，我們在 2026-12-27 改了嘔吐和食慾的問法、加上皮膚、耳朵口鼻兩題和舌頭追問，見「嘔吐與拒食」「皮膚、耳朵口鼻與行為」「舌頭追問」。
 舊版 11 題（`general-v0.1`）仍然讀得懂，已建立的舊紀錄可以照樣送。
 
-## 50 題放到哪裡
+## 51 題放到哪裡
 
 | PetProfile 欄位 | 夥伴的題目 | 說明 |
 | --- | --- | --- |
@@ -24,6 +24,10 @@
 | `unsure` | `appetite` 選了不確定 | 報告最上面提醒再確認 |
 | `observations.tongue`、`observations.eyes` | 舌頭 19 項、眼睛 8 項特徵 | 代碼轉成中文 |
 | 不使用 | `pet_name` | 和建議無關，也不送給 LLM |
+
+## 疫苗日期與名稱（2027-01-02）
+
+`vaccination` 選「有」才出現兩題選填：`vaccine_date`（最近一次接種日期，`date` 題型，1990-01-01 到今天）和 `vaccine_notes`（疫苗名稱）。以前日期和名稱一起寫在 `vaccine_notes`，所以 ID 保留不變，舊答案照原文顯示和帶入，不拆日期。
 
 ## 嘔吐與拒食（2026-12-27）
 
@@ -72,18 +76,32 @@
 
 ## 舌頭追問（2026-12-27）
 
-照片的 `blue_purple_tongue` 或 `pale_tongue` 是 `observed` 時，問 `tongue_color_change`（`usual`／`sudden`／`pink`）和 `tongue_color_signs`（可複選 `breathing`／`weak`／`none`）。兩種顏色都看到時只問一次，照偏紫判斷。原本的 `tongue_pallor_onset` 因為名稱對不上，從來沒有出現過，由這兩題取代；`tongue_redness_onset` 改成由 `red_tongue` 觸發。
+照片的 `blue_purple_tongue` 或 `pale_tongue` 是 `observed` 時，問 `tongue_color_change`（`usual`／`changed_within_14_days`／`changed_over_14_days`／`pink`，舊紀錄另有 `sudden`）和 `tongue_color_signs`（可複選 `breathing`／`weak`／`none`）。兩種顏色都看到時只問一次，照偏紫判斷。原本的 `tongue_pallor_onset` 因為名稱對不上，從來沒有出現過，由這兩題取代；`tongue_redness_onset` 改成由 `red_tongue` 觸發。
 
 | 飼主回答 | 偏紫 | 蒼白 |
 | --- | --- | --- |
 | 很喘或張口呼吸 | 立刻就醫 | 立刻就醫 |
-| 突然變，而且沒精神 | 立刻就醫 | 立刻就醫 |
-| 只有突然變，或只有沒精神 | 立刻就醫 | 近期看診 |
-| 不確定（或沒回答）是不是突然變的 | 立刻就醫 | 近期看診 |
+| 變了顏色（不論 14 天內或超過 14 天），而且沒精神 | 立刻就醫 | 立刻就醫 |
+| 只有變了顏色（不論 14 天內或超過 14 天），或只有沒精神 | 立刻就醫 | 近期看診 |
+| 不確定（或沒回答）有沒有變 | 立刻就醫 | 近期看診 |
 | 平常就這樣或其實是粉紅色，不確定有沒有喘或沒精神 | 近期看診 | 近期看診 |
 | 平常就這樣或其實是粉紅色，也沒有其他症狀 | 照常分析 | 照常分析 |
 
 倒數第二列是實作時補上的，討論的表格沒有這一格。
+
+## 發生時間以 14 天區分（2027-01-02）
+
+照片追問裡問「何時開始／注意到」的題目（`*_onset`）和 `tongue_color_change`，用 14 天粗略分成較短期和較長期，第 14 天算 14 天內。
+
+| 選項 | 代碼 | 給 AI 的說法 |
+| --- | --- | --- |
+| 今天才注意到、14 天內 | `today`、`within_14_days`、`changed_within_14_days` | 14 天內的變化：（哪些狀況） |
+| 超過 14 天 | `over_14_days`、`changed_over_14_days` | 持續超過 14 天：（哪些狀況） |
+| 反覆出現、平常就有、不確定 | `recurring`、`longstanding`、`unknown` | 不歸類 |
+
+- 舊選項 `within_7_days`、`over_7_days`、`new_change`、`sudden` 不再提供，但舊紀錄仍可打開、顯示和送出，不歸類。清單在 `templates.mjs` 的 `retiredOptions`。
+- 舊版 11 題問卷的 `symptom_onset` 沒有改。
+- 就醫分級不看 14 天。
 
 ## 兩級就醫提示
 
@@ -106,6 +124,8 @@
 | 眼睛瞇眼、混濁、外傷或出血 | 眼睛照片或飼主文字 | 照片是獸醫系看過的；文字比照照片是我們的判斷 |
 | 碰撞、從高處摔下、接觸化學品 | 飼主文字 | 我們的判斷 |
 | 水樣便，而且未滿 1 歲、同時嘔吐或精神變差 | 問卷，水樣便也看文字 | 我們的判斷 |
+
+兩級的每個理由都附上「依據」（眼睛照片、舌頭照片、問卷的回答或飼主填寫的描述）和「可能的問題」，放在結果的 `urgent`（立刻就醫）或 `visit_details`（近期看診）清單。內容來自 `src/petrag/urgent_causes.py` 和 `soon_causes.py` 的固定對照表，依物種和是否未滿 1 歲區分，不經過 LLM。知識庫只有泌尿道阻塞、胃扭轉、貓脂肪肝、洋蔥中毒等少數急症的內容，其餘引用 Merck、Cornell、VCA 的公開頁面；整張表還沒經獸醫審閱。新增就醫理由時，對照表也要加。
 
 | 近期看診 | 從哪裡知道 | 分級依據 |
 | --- | --- | --- |

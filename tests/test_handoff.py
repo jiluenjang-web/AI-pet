@@ -309,7 +309,7 @@ def test_visit_soon_survives_a_cut_report():
 
 
 def test_referral_text_only_tells_to_see_a_vet():
-    text = report_text({"data_notes": [], "result": referral_result(["持續嘔吐"])})
+    text = report_text({"data_notes": [], "result": referral_result(["持續嘔吐"], {"pet": {"species": "cat"}})})
     assert text.startswith("【建議盡快就醫】") and "持續嘔吐" in text
     assert "推薦商品" not in text and "飲食建議】" not in text
 

@@ -90,13 +90,13 @@
 3. 推薦的商品不含飼主的過敏原（再查一次）。
 4. 每個 `sources` 裡的 id 都在這次的檢索結果中。
 
-不通過就重試 1 次；仍失敗時，拿掉有問題的商品或引用後回傳，並記錄 log。最後一律加上免責聲明。
+不通過就重試 1 次；仍失敗時，拿掉有問題的商品或引用後回傳，並記錄 log。商品因此變成空的時，由程式補上一般選擇。最後一律加上免責聲明。
 
 ### 6. Pipeline
 
 ```python
 def run(profile) -> Result:
-    if red_flags(profile): return referral_result(profile)
+    if red_flags(profile): return referral_result(red_flags(profile), profile)
     plan = planner.plan(profile)                 # ① + ②
     chunks = retriever.retrieve(plan["queries"]) # ③ 甲的模組
     products = product_filter.filter(profile, plan["needs"])  # ④

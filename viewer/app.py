@@ -19,7 +19,7 @@ sys.path[:0] = [str(HERE.parent / "src"), str(HERE)]
 import streamlit as st  # noqa: E402
 
 import demo_backend as backend  # noqa: E402
-from petrag.red_flags import VISIT_SOON  # noqa: E402
+from petrag.red_flags import VISIT_SOON, soon_line  # noqa: E402
 from petrag.sources import ProfileError, SourceError, load_profile, make_source  # noqa: E402
 
 SPECIES = {"cat": "貓", "dog": "狗"}
@@ -102,7 +102,7 @@ def show_result(result: dict[str, Any], parts: dict[str, str] | None = None) -> 
         for a in result["diet_advice"]:
             st.markdown(f"- **{a['advice']}**　{a['reason']}　出處：{source_chips(a['sources'])}")
         if not result["diet_advice"]:
-            st.caption("這次沒有可引用的飲食建議。")
+            st.write(result.get("diet_note") or "這次沒有可引用的飲食建議。")
 
         st.subheader("推薦商品")
         if result["products"]:
@@ -124,7 +124,8 @@ def show_result(result: dict[str, Any], parts: dict[str, str] | None = None) -> 
             for w in result["warnings"]:
                 st.write(f"- {w}")
         if result.get("vet_visit"):
-            st.warning(f"**建議近期安排看診**　{VISIT_SOON}\n\n" + "\n".join(f"- {r}" for r in result["vet_visit"]))
+            visit = [soon_line(d) for d in result.get("visit_details", [])] or result["vet_visit"]
+            st.warning(f"**建議近期安排看診**　{VISIT_SOON}\n\n" + "\n".join(f"- {r}" for r in visit))
 
         with st.expander("參考段落出處"):
             for s in result.get("sources", []):

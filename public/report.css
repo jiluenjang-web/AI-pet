@@ -38,11 +38,23 @@ article{background:var(--card);border:1px solid var(--line);border-radius:6px;ov
 
 .soon{background:#f7d58c;color:#432a05;border-radius:6px;padding:22px 24px;flex-flow:row wrap;align-items:center;gap:14px 36px}
 .soon>*{flex:1 1 280px}
-.soon ul{font-size:17px;font-weight:600}
+.soon>ul:not(.causes){font-size:17px;font-weight:600}
 main>.soon+.soon{margin-top:-36px}
 .urgent{background:#a3271f;color:#fff;border-radius:6px;padding:34px 28px;font-size:18px}
 .urgent h2{font-size:34px}
-.urgent ul{font-size:21px;line-height:1.6;font-weight:700}
+.urgent>ul:not(.causes){font-size:21px;line-height:1.6;font-weight:700}
+.causes{list-style:none;padding:0;display:flex;flex-direction:column;gap:14px}
+.causes>li{background:#fffaf0;color:#3b2a20;border-radius:5px;padding:18px 20px;display:flex;flex-direction:column;gap:8px;font-size:17px;line-height:1.65}
+.causes h3{font-size:21px;color:#8f1f18}
+.causes .sources,.causes .sources a{color:#6b5744}
+.soon .causes{flex:1 1 100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.soon .causes>li{gap:5px;padding:14px 16px;font-size:16px}
+.soon .causes h3{font-size:18px;color:#6b3d05}
+.soon .causes .possible{font-size:17px}
+.soon .causes .possible span{color:#6b3d05}
+.causes .basis{font-size:15px;color:#6b5744}
+.causes .possible{font-size:19px;font-weight:700}
+.causes .possible span{display:block;font-size:15px;color:#8f1f18}
 
 /* 四格選單：一疊米色紙卡，中間十字細線 */
 .sheet{position:relative;isolation:isolate;width:min(760px,calc(100% - 20px));margin:8px auto;padding:26px 30px 22px;gap:10px;text-align:center;scroll-margin-top:20px}

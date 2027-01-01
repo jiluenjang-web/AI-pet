@@ -2,7 +2,7 @@
 import { readFile } from 'node:fs/promises';
 import { assert, InputError } from '../validation.mjs';
 import { intakeQuestions } from '../questionnaire/intake.mjs';
-import { questionsForFinding } from '../questionnaire/templates.mjs';
+import { questionsForFinding, withRetiredOptions } from '../questionnaire/templates.mjs';
 import { fields } from '../vision/features.mjs';
 import { patternNotes, reviewed } from './pattern-notes.mjs';
 
@@ -10,15 +10,19 @@ const regionLabels = { tip: '舌尖', body: '舌中段', root: '舌根' };
 const statusNotes = { retake_required: '照片需要重拍，這次沒有判讀。', unable_to_assess: '照片無法判讀。', processing_failed: '照片處理失敗，這次沒有判讀。' };
 // 問診區塊的題目與短標題，依顯示順序。沒回答、不確定或跳過的不顯示。
 const asked = { skin_coat: '皮膚與毛髮', ear_airway: '耳朵與口鼻', appetite: '食慾', hours_since_meal: '上次進食', water_intake: '飲水量', stool: '糞便', urination: '排尿', vomiting_days: '過去 7 天嘔吐', vomiting_24h: '24 小時內嘔吐', energy: '精神', behavior: '行為變化', temperature_preference: '常休息的地方', concern: '飼主最想記錄的事', notes: '其他補充' };
+// 追問的時間分成 14 天內和超過 14 天，只描述時間長短，不是診斷。舊選項分不出是哪一邊，不加說明。
+const shorter = '較短期的變化', longer = '持續較久的狀況';
+const durations = { today: shorter, within_14_days: shorter, changed_within_14_days: shorter, over_14_days: longer, changed_over_14_days: longer };
 const list = value => Array.isArray(value) ? value : [];
 const text = value => typeof value === 'string' ? value : '';
 const texts = value => list(value).filter(x => typeof x === 'string' && x);
 
-let productForms;
-async function formOf(id) {
-  productForms ??= readFile(new URL('../../data/products/products.json', import.meta.url), 'utf8')
-    .then(raw => new Map(JSON.parse(raw).map(p => [p.product_id, p.form]))).catch(() => new Map());
-  return (await productForms).get(id) ?? '';
+// 名稱從商品表拿，加上廠牌之前就存好的舊報告也會顯示廠牌。
+let catalog;
+async function productOf(id) {
+  catalog ??= readFile(new URL('../../data/products/products.json', import.meta.url), 'utf8')
+    .then(raw => new Map(JSON.parse(raw).map(p => [p.product_id, p]))).catch(() => new Map());
+  return (await catalog).get(id) ?? {};
 }
 function show(question, answer) {
   if (question.question_id === 'age') {
@@ -42,7 +46,7 @@ function owner(session, species) {
   const followups = new Map(session.image_results.flatMap(b => b.images.filter(i => i.status === 'ok').flatMap(i => questionsForFinding(session, b.body_part, i))).map(q => [q.question_instance_id, q]));
   for (const a of followup) {
     const q = followups.get(a.question_instance_id);
-    if (q && a.answer_state === 'answered' && a.value !== 'unknown') answers.push({ label: q.text, value: show(q, a) });
+    if (q && a.answer_state === 'answered' && a.value !== 'unknown') answers.push({ label: q.text, value: [show(withRetiredOptions(q), a), durations[a.value]].filter(Boolean).join('，') });
   }
   return { pet: { name: said('pet_name'), facts }, answers };
 }
@@ -64,6 +68,9 @@ function photos(session) {
 }
 // 「作者 (年份). 書名. 出版社、ISBN、各章…」只留到書名。
 const bookOf = source => /^.+?\(\d{4}\)\.\s+(.+?)\./.exec(source)?.[1] ?? source.split(/[（(]/)[0];
+// 就醫提醒的每一項：發現、依據、可能的問題、出處。
+const causes = value => list(value).map(u => ({ finding: text(u.finding), basis: text(u.basis), possible: text(u.possible), why: text(u.why), advice: text(u.advice),
+  sources: list(u.sources).map(s => ({ name: text(s.name), url: /^https:\/\//.test(s.url) ? s.url : '' })) }));
 async function analysis(result) {
   const sources = new Map(list(result.sources).map(s => [s.chunk_id, `${text(s.section)}（${bookOf(text(s.source))}）`]));
   const cite = ids => [...new Set(texts(ids).map(id => sources.get(id)).filter(Boolean))];
@@ -72,7 +79,9 @@ async function analysis(result) {
     summary: text(result.health_status?.summary),
     patterns: list(result.health_status?.patterns).map(p => ({ name: text(p.name), confidence: text(p.confidence), evidence: texts(p.evidence), explain: patternNotes[p.name] ?? '', sources: cite(p.sources) })),
     diet: list(result.diet_advice).map(a => ({ advice: text(a.advice), reason: text(a.reason), sources: cite(a.sources) })),
-    products: await Promise.all(list(result.products).map(async p => ({ name: text(p.name), form: await formOf(p.product_id), reason: text(p.reason), caution: text(p.caution), url: /^https:\/\//.test(p.url) ? p.url : '' }))),
+    diet_note: text(result.diet_note),
+    products: await Promise.all(list(result.products).map(async p => { const item = await productOf(p.product_id); return { name: text(item.display_name) || text(p.name), form: text(item.form), reason: text(p.reason), caution: text(p.caution), url: /^https:\/\//.test(p.url) ? p.url : '' }; })),
+    urgent: causes(result.urgent), visit_details: causes(result.visit_details),
     warnings: texts(result.warnings), reminders: texts(result.reminders), vet_visit: texts(result.vet_visit), disclaimer: text(result.disclaimer),
   };
 }

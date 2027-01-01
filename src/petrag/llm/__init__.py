@@ -12,6 +12,6 @@ def make_llm(cfg: dict[str, Any]) -> LLMClient:
         from petrag.llm.gemini import GeminiClient
         return GeminiClient(model=cfg.get("model", ""),
                             temperature=cfg.get("temperature"),
-                            timeout=cfg.get("timeout", 60),
+                            timeout=cfg.get("timeout", 120),
                             api_attempts=cfg.get("api_attempts", 3))
     raise LLMError(f"未知的 llm.provider：{provider!r}")

@@ -21,10 +21,12 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any
+from typing import Any, Callable
 
 from petrag.product_filter import group_stage, life_stage
 from petrag.profile import PetInfo, PetProfile
+from petrag.soon_causes import SOON_CAUSES
+from petrag.urgent_causes import CAUSES, SOURCES, Cause, find_cause
 
 log = logging.getLogger(__name__)
 
@@ -137,7 +139,7 @@ KNOWN_CODES: dict[str, set[str]] = {
     "ear_airway": {"ear_discharge", "ear_dry", "bad_breath", "sneeze", "dry_cough", "wet_cough", "none"},
     # 照片追問
     "eye_discharge_type": {"watery", "mucus", "yellow_green", "bloody"},
-    "tongue_color_change": {"usual", "sudden", "pink"},
+    "tongue_color_change": {"usual", "changed_within_14_days", "changed_over_14_days", "sudden", "pink"},   # sudden 是舊選項
     "tongue_color_signs": {"breathing", "weak", "none"},
 }
 
@@ -331,6 +333,11 @@ def _eye_text(profile: PetProfile, rules: list[tuple[set[str], re.Pattern[str], 
     return [reason for signs, pattern, reason in rules if not signs & seen and _mentions(pattern, text, negated)]
 
 
+# 14 天只用來描述時間長短，不影響就醫分級：兩邊都和舊選項「最近突然變的」一樣處理
+TONGUE_CHANGED = {"changed_within_14_days": "是 14 天內才變的", "changed_over_14_days": "是超過 14 天前變的",
+                  "sudden": "是最近突然變的"}
+
+
 def _tongue_level(profile: PetProfile) -> tuple[str, str] | None:
     """舌頭照片偏紫或蒼白 → ("urgent" | "soon", 理由)；照常分析時回 None。
 
@@ -345,10 +352,10 @@ def _tongue_level(profile: PetProfile) -> tuple[str, str] | None:
     name = "舌頭顏色偏紫" if purple else "舌頭顏色蒼白"
     if "breathing" in signs:
         return "urgent", f"{name}，而且很喘或張口呼吸"
-    if change == "sudden" and "weak" in signs:
-        return "urgent", f"{name}，是最近突然變的，而且沒精神"
-    if change in (None, "sudden") or "weak" in signs:
-        why = "沒精神" if "weak" in signs else "是最近突然變的" if change else "不確定是不是突然變的"
+    if change in TONGUE_CHANGED and "weak" in signs:
+        return "urgent", f"{name}，{TONGUE_CHANGED[change]}，而且沒精神"
+    if change is None or change in TONGUE_CHANGED or "weak" in signs:
+        why = "沒精神" if "weak" in signs else TONGUE_CHANGED[change] if change else "不確定是不是突然變的"
         return "urgent" if purple else "soon", f"{name}，{why}"
     if not signs:       # 平常就這樣或其實是粉紅色，但不確定有沒有喘或沒精神；討論的表格沒有這一格
         return "soon", f"{name}，不確定有沒有喘或沒精神"
@@ -412,14 +419,70 @@ def red_flags(profile: PetProfile) -> list[str]:
     return list(dict.fromkeys(reasons))  # 代碼和文字講同一件事時只列一次
 
 
-def referral_result(reasons: list[str]) -> dict[str, Any]:
+Rule = Callable[[PetProfile], list[str]]
+
+
+def _basis(reason: str, profile: PetProfile, rule: Rule) -> str:
+    """這個理由是從哪裡看出來的：只留一種資料重跑一次規則，還在就是它。"""
+    if reason.startswith("舌頭顏色"):
+        return "舌頭照片和追問的回答" if {"tongue_color_change", "tongue_color_signs"} & set(profile.get("intake", {})) \
+            else "舌頭照片"
+    no_text: PetProfile = {**profile, "owner_report": {}, "observations": {}}
+    if reason in rule({**no_text, "intake": {}}):
+        return "眼睛照片"
+    return "問卷的回答" if reason in rule(no_text) else "你填寫的描述"
+
+
+# 理由裡附帶的猜測（「，可能是胃扭轉」）改放在「可能的問題」，同一件事不講兩次
+_GUESS = re.compile(r"，(?:可能是|需要先排除).*$")
+
+
+def _details(reasons: list[str], profile: PetProfile, rule: Rule, causes: list[Cause]) -> list[dict[str, Any]]:
+    species, young = profile["pet"]["species"], _age_group(profile["pet"]) == "young"
+    details = []
+    for reason in reasons:
+        cause = find_cause(causes, reason, species, young)
+        if cause is None:
+            log.warning("就醫理由沒有對應的可能問題：%s", reason)
+        details.append({
+            "finding": _GUESS.sub("", reason), "basis": _basis(reason, profile, rule),
+            "possible": cause.possible if cause else "", "why": cause.why if cause else "",
+            "advice": ADVICE.get(reason, ""),
+            "sources": [dict(SOURCES[s]) for s in cause.sources] if cause else [],
+        })
+    return details
+
+
+def urgent_details(reasons: list[str], profile: PetProfile) -> list[dict[str, Any]]:
+    """立刻就醫每個理由的發現、依據、可能的問題。對照表見 urgent_causes.py。"""
+    return _details(reasons, profile, red_flags, CAUSES)
+
+
+def soon_details(reasons: list[str], profile: PetProfile) -> list[dict[str, Any]]:
+    """近期看診的同一份資料。對照表見 soon_causes.py。"""
+    return _details(reasons, profile, visit_soon, SOON_CAUSES)
+
+
+def soon_line(d: dict[str, Any]) -> str:
+    possible = f"。可能的問題：{d['possible']}。{d['why']}" if d["possible"] else ""
+    return f"{d['finding']}（依據：{d['basis']}）{possible}"
+
+
+def _warning(d: dict[str, Any]) -> str:
+    possible = f"可能的問題：{d['possible']}。{d['why']}" if d["possible"] else ""
+    return f"{d['finding']}（依據：{d['basis']}）：請盡快帶寵物就醫。{possible}{d['advice']}"
+
+
+def referral_result(reasons: list[str], profile: PetProfile) -> dict[str, Any]:
     from petrag.output_guard import DISCLAIMER
+    details = urgent_details(reasons, profile)
     return {
         "status": "referral",
         "health_status": {"summary": "資料中出現需要盡快就醫的狀況，這次不提供飲食建議與商品推薦。",
                           "patterns": []},
         "diet_advice": [],
         "products": [],
-        "warnings": [f"{r}：請盡快帶寵物就醫。{ADVICE.get(r, '')}" for r in reasons],
+        "warnings": [_warning(d) for d in details],     # 純文字報告和 demo 頁用
+        "urgent": details,                              # 報告頁用
         "disclaimer": DISCLAIMER,
     }

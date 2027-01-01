@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from petrag.red_flags import VISIT_SOON
+from petrag.red_flags import VISIT_SOON, soon_line
 
 MAX_CHARS = 20_000
 _CUT = "\n…（內容過長，後面省略）"
@@ -42,12 +42,13 @@ def report_text(report: dict[str, Any]) -> str:
             *_section("請先再確認", [f"・{r}" for r in result.get("reminders", [])]),
             *_section("健康狀態", [health["summary"], *patterns]),
             *_section("飲食建議", [f"・{a['advice']}\n　原因：{a['reason']}" for a in result["diet_advice"]]
-                      or ["這次沒有可引用的飲食建議。"]),
+                      or [result.get("diet_note") or "這次沒有可引用的飲食建議。"]),
             *_section("推薦商品", [_product(p) for p in result["products"]] or ["沒有符合條件的商品。"]),
             *_section("注意事項", warnings),
         ]
     parts += _section("這份報告的限制", [f"・{n}" for n in report["data_notes"]])
-    visit = [f"・{r}" for r in result.get("vet_visit", [])]
+    visit = [f"・{r}" for r in map(soon_line, result.get("visit_details", []))] \
+        or [f"・{r}" for r in result.get("vet_visit", [])]
     last = [*_section("建議近期安排看診", [VISIT_SOON, *visit] if visit else []), result["disclaimer"]]
     text, end = "\n\n".join(parts), "\n\n" + "\n\n".join(last)
     if len(text) + len(end) > MAX_CHARS:           # 看診提醒和免責聲明一定要留著

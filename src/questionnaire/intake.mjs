@@ -8,7 +8,7 @@ export const required =
   );
 const auto = new Set(['species', 'pet_name', 'breed', 'sex']);
 const confirm = new Set(
-  'age neutered weight_kg living_environment temperature_preference strangers diet ration extras feeding water_source activity_baseline history history_notes medications medication_notes reactions reaction_notes vaccination vaccine_notes'.split(
+  'age neutered weight_kg living_environment temperature_preference strangers diet ration extras feeding water_source activity_baseline history history_notes medications medication_notes reactions reaction_notes vaccination vaccine_date vaccine_notes'.split(
     ' ',
   ),
 );
@@ -16,6 +16,7 @@ const depends = {
   history_notes: 'history',
   medication_notes: 'medications',
   reaction_notes: 'reactions',
+  vaccine_date: 'vaccination',
   vaccine_notes: 'vaccination',
   vomiting_24h: 'vomiting_days',
   hours_since_meal: 'appetite',
@@ -43,6 +44,8 @@ export const intakeLayout = fields.map(({ id, title, page, required, parent, par
   prefill,
   hint,
 }));
+// Today in the earliest time zone, so an owner's own "today" is never refused.
+const latestToday = () => new Date(Date.now() + 14 * 3600000).toISOString().slice(0, 10);
 const optionsOf = (q) => Object.entries(q.choices).map(([value, label]) => ({ value, label }));
 // Only for showing answers saved before a question was replaced. Not part of any contract.
 export const retiredQuestions = retired.map((q) => ({
@@ -59,6 +62,9 @@ export function intakeQuestions(s) {
     answer_type: q.type === 'age' ? 'text' : q.type,
     ...(q.choices ? { options: optionsOf(q) } : {}),
     ...(q.type === 'text' ? { constraints: { maxLength: 500 } } : {}),
+    ...(q.type === 'date'
+      ? { constraints: { format: 'date', formatMinimum: '1990-01-01', formatMaximum: latestToday() } }
+      : {}),
     ...(q.id === 'weight_kg' ? { constraints: { minimum: 0.001 }, unit: 'kg' } : {}),
     ...(q.max ? { constraints: { type: 'integer', minimum: 0, maximum: q.max }, unit: q.unit } : {}),
     ...(q.id === 'age'
