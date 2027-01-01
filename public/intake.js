@@ -54,6 +54,20 @@ export function invalidReason(q, a) {
     ? '請填 ' + c.minimum + ' 至 ' + c.maximum + ' 的整數。'
     : '請填大於 0 的數字。';
 }
+// What a card shows. A card whose face is unchanged keeps its DOM node on redraw.
+const face = (q, f, a) =>
+  JSON.stringify([q, f, a ? [a.answer_state, a.value ?? null, Boolean(a.invalid)] : null]);
+// Replacing one of these while it has focus ends IME composition, closes an
+// open menu and loses the caret.
+const editing = (n) =>
+  Boolean(n?.matches('textarea, select, input:not([type=radio]):not([type=checkbox])'));
+// Put nodes in order without moving the ones already in place: moving a node blurs it.
+function arrange(parent, nodes) {
+  for (const n of [...parent.children]) if (!nodes.includes(n)) n.remove();
+  nodes.forEach((n, i) => {
+    if (parent.children[i] !== n) parent.insertBefore(n, parent.children[i] ?? null);
+  });
+}
 export function intakeUI({ get, api, apply, notice, photos }) {
   let id,
     page = 0,
@@ -61,6 +75,7 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     inFlight,
     problem = '',
     drawn = '',
+    stale = false,
     prior = {},
     versionKey = '',
     blocked = false;
@@ -307,6 +322,7 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     const box = el('fieldset', undefined, 'intake-card');
     box.id = 'field-' + f.id;
     box.tabIndex = -1;
+    box.face = face(q, f, a);
     box.append(el('legend', shortLabel(q) + (f.required ? ' · 必回應' : ' · 選填')));
     const old = prior[f.id];
     if (f.prefill === 'confirm' && old && !a && old.answer_state === 'answered') {
@@ -315,6 +331,7 @@ export function intakeUI({ get, api, apply, notice, photos }) {
         el('span', '上次（' + prior.date + '） ' + format(q, old)),
         button('確認沿用', () => {
           enqueue(q, 'answered', old.value);
+          box.face = null;
           draw();
         }),
       );
@@ -333,7 +350,9 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     const save = (next, invalid = false) => {
       value = next;
       const empty = !invalid && (value === null || value === '' || (Array.isArray(value) && !value.length));
-      enqueue(q, empty ? 'cleared' : 'answered', empty ? null : value, invalid);
+      const answer = { answer_state: empty ? 'cleared' : 'answered', value: empty ? null : value, invalid };
+      enqueue(q, answer.answer_state, answer.value, invalid);
+      box.face = face(q, f, answer);
       box.querySelector('.previous')?.remove();
       summary.textContent = invalid ? '' : empty ? '尚未填寫' : '已填寫';
       flag(invalid);
@@ -419,13 +438,15 @@ export function intakeUI({ get, api, apply, notice, photos }) {
           .map((x) => String(x).padStart(2, '0'))
           .join('-');
         Object.assign(n, { type: 'date', min: q.constraints.formatMinimum, max: today });
-        // Catch up on the redraw that sessionView puts off while the date has focus.
-        // The delay lets a click on a button in this card land first.
-        n.onblur = () => setTimeout(() => get() && sessionView(get()), 300);
       } else n.maxLength = 500;
       n.setAttribute('aria-label', q.text);
       n.value = value ?? '';
-      n.oninput = () => save(!n.value.trim() ? null : numeric ? Number(n.value) : n.value, !n.validity.valid);
+      n.oninput = (e) => {
+        // Half-composed 注音 or 拼音 is not an answer yet.
+        if (e?.isComposing) return;
+        save(!n.value.trim() ? null : numeric ? Number(n.value) : n.value, !n.validity.valid);
+      };
+      n.addEventListener('compositionend', () => n.oninput());
       if (stepper) {
         controls.classList.add('stepper');
         // The first press on an empty box gives 0, so "none" also takes one press.
@@ -450,6 +471,7 @@ export function intakeUI({ get, api, apply, notice, photos }) {
         const field = get().general_questions.questions.find((x) => x.question_id === child.id);
         enqueue(field, 'cleared', null);
       }
+      box.face = null;
       draw();
     };
     actions.append(button('不確定', () => choose('unknown')));
@@ -461,29 +483,48 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     box.append(actions);
     return box;
   }
+  // The card already on screen when it still shows the right thing. One being
+  // typed in also stays, and is brought up to date once it loses focus.
+  function place(q, f, a) {
+    const old = document.getElementById('field-' + f.id);
+    if (!old?.face) return card(q, f, a);
+    if (old.face !== face(q, f, a)) {
+      const active = document.activeElement;
+      if (!old.contains(active) || !editing(active)) return card(q, f, a);
+      stale = true;
+      return old;
+    }
+    if (!a?.invalid) old.querySelector('.recorded').textContent = format(q, a);
+    return old;
+  }
   function draw() {
     const s = get();
     if (!s?.layout) return;
+    stale = false;
     const fields = view(s).filter((f) => f.page === page);
     $('#general-demo-title').textContent = fields[0].title;
     $('#intake-back').hidden = page === 0;
     $('#general-continue').textContent = page === 0 ? '前往拍照' : page === 5 ? '查看補充問卷' : '下一頁';
-    root.replaceChildren();
-    for (const f of fields) {
-      if (f.id === 'species')
-        root.append(el('p', '物種 · ' + (s.species === 'dog' ? '狗' : '貓') + '（建立檢查時已確認）'));
-      else root.append(card(f.q, f, f.a));
-    }
+    arrange(
+      root,
+      fields.map(({ q, a, ...f }) =>
+        f.id === 'species'
+          ? el('p', '物種 · ' + (s.species === 'dog' ? '狗' : '貓') + '（建立檢查時已確認）')
+          : place(q, f, a),
+      ),
+    );
     const map = answers(s);
     const follow = $('#followup');
-    follow.replaceChildren();
     $('#answer-history').hidden = true;
     const followups = [...s.answered.map((a) => a.question), ...s.pending.questions]
       .filter(Boolean)
       .sort((a, b) => a.question_instance_id.localeCompare(b.question_instance_id));
-    for (const q of followups)
-      follow.append(card(q, { id: q.question_instance_id }, map.get(q.question_instance_id)));
-    if (!followups.length) follow.append(el('p', '目前沒有補充題目，影像結果更新後會自動調整。'));
+    arrange(
+      follow,
+      followups.length
+        ? followups.map((q) => place(q, { id: q.question_instance_id }, map.get(q.question_instance_id)))
+        : [el('p', '目前沒有補充題目，影像結果更新後會自動調整。')],
+    );
     drawn = JSON.stringify([s.session_version, s.edits]);
     updateSummary();
     status();
@@ -539,6 +580,10 @@ export function intakeUI({ get, api, apply, notice, photos }) {
   };
   $('#start-general').onclick = () => go(Math.max(1, page));
   $('#retry-save').onclick = flush;
+  // Catch up on what place() put off. The delay lets a click on a button in the
+  // card land first.
+  for (const list of [root, $('#followup')])
+    list.addEventListener('focusout', () => setTimeout(() => stale && get() && sessionView(get()), 300));
   function sessionView(s) {
     if (!s.layout) return;
     if (s.session_id !== id) {
@@ -563,18 +608,15 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     const name = general(s).find((x) => x.question_id === 'pet_name')?.value;
     if (read(key('record'))?.name !== name) write(key('record'), { ...read(key('record')), name });
     const active = document.activeElement;
-    // Redrawing would throw a half-typed date back to its first part.
-    if (active?.type === 'date' && root.contains(active)) updateSummary();
-    else if (JSON.stringify([s.session_version, s.edits]) !== drawn) {
+    if (stale || JSON.stringify([s.session_version, s.edits]) !== drawn) {
       const field = active?.closest('.intake-card');
       const index = field ? [...field.querySelectorAll('input,textarea,select,button')].indexOf(active) : -1;
-      const selection = active?.selectionStart;
       draw();
-      if (field && index >= 0) {
-        const n = document.getElementById(field.id)?.querySelectorAll('input,textarea,select,button')[index];
-        n?.focus({ preventScroll: true });
-        if (n && selection != null && n.setSelectionRange) n.setSelectionRange(selection, selection);
-      }
+      if (index >= 0 && !active.isConnected)
+        document
+          .getElementById(field.id)
+          ?.querySelectorAll('input,textarea,select,button')
+          [index]?.focus({ preventScroll: true });
     }
     visibility();
   }
