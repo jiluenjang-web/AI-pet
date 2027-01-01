@@ -25,6 +25,9 @@ SOON_CAUSES: list[Cause] = [Cause(re.compile(p), *rest) for p, *rest in [
     (r"分泌物帶血", "結膜出血或發炎，可能是眼睛受過傷", "如果牠瞇眼、眼睛混濁或流血，請立刻就醫。", ("conjunctiva",)),
     (r"眼睛有分泌物|眼睛發紅", "結膜炎（感染、過敏或灰塵刺激）、乾眼症，或眼睛裡有異物", "如果牠瞇眼、眼睛混濁或流血，請立刻就醫。",
      ("conjunctiva",)),
+    (r"後腳無力", "糖尿病影響神經、關節炎，或貧血、心臟病", "如果突然站不起來、後腳冰冷或很痛，請立刻就醫。", ("cat-nerve", "arthritis", "weakness"), "cat"),
+    (r"後腳無力", "脊髓退化、椎間盤突出、關節炎，或貧血、心臟病", "如果突然站不起來、很痛或大小便失禁，請立刻就醫。", ("myelopathy", "disc", "arthritis", "weakness")),
+    (r"^舌頭看起來蒼白", "貧血", _WATCH_BREATH, ("triage",)),
     (r"^舌頭顏色蒼白", "貧血", _WATCH_BREATH, ("triage",)),
     (r"^舌頭顏色偏紫", "血液含氧量不足，可能和心臟、肺或呼吸道有關", _WATCH_BREATH, ("triage",)),
 ]]

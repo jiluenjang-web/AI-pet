@@ -21,11 +21,12 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 
 from petrag.product_filter import group_stage, life_stage
 from petrag.profile import PetInfo, PetProfile
 from petrag.soon_causes import SOON_CAUSES
+from petrag.symptom_details import SOON_NOTES, URGENT_NOTES, Notes, find_notes
 from petrag.urgent_causes import CAUSES, SOURCES, Cause, find_cause
 
 log = logging.getLogger(__name__)
@@ -437,40 +438,48 @@ def _basis(reason: str, profile: PetProfile, rule: Rule) -> str:
 _GUESS = re.compile(r"，(?:可能是|需要先排除).*$")
 
 
-def _details(reasons: list[str], profile: PetProfile, rule: Rule, causes: list[Cause]) -> list[dict[str, Any]]:
+def _cite(ids: Iterable[str]) -> list[dict[str, str]]:
+    return [dict(SOURCES[s]) for s in dict.fromkeys(ids)]
+
+
+def _details(reasons: list[str], profile: PetProfile, rule: Rule, causes: list[Cause],
+             table: list[Notes]) -> list[dict[str, Any]]:
     species, young = profile["pet"]["species"], _age_group(profile["pet"]) == "young"
     details = []
     for reason in reasons:
         cause = find_cause(causes, reason, species, young)
         if cause is None:
             log.warning("就醫理由沒有對應的可能問題：%s", reason)
+        notes = find_notes(table, reason, species, young)
         details.append({
             "finding": _GUESS.sub("", reason), "basis": _basis(reason, profile, rule),
             "possible": cause.possible if cause else "", "why": cause.why if cause else "",
             "advice": ADVICE.get(reason, ""),
-            "sources": [dict(SOURCES[s]) for s in cause.sources] if cause else [],
+            "care": notes.care if notes else "",
+            "details": [{"name": d.name, "text": d.text, "sources": _cite(d.sources)} for d in notes.details] if notes else [],
+            "sources": _cite([*(cause.sources if cause else ()), *(notes.care_sources if notes else ())]),
         })
     return details
 
 
 def urgent_details(reasons: list[str], profile: PetProfile) -> list[dict[str, Any]]:
     """立刻就醫每個理由的發現、依據、可能的問題。對照表見 urgent_causes.py。"""
-    return _details(reasons, profile, red_flags, CAUSES)
+    return _details(reasons, profile, red_flags, CAUSES, URGENT_NOTES)
 
 
 def soon_details(reasons: list[str], profile: PetProfile) -> list[dict[str, Any]]:
     """近期看診的同一份資料。對照表見 soon_causes.py。"""
-    return _details(reasons, profile, visit_soon, SOON_CAUSES)
+    return _details(reasons, profile, visit_soon, SOON_CAUSES, SOON_NOTES)
 
 
 def soon_line(d: dict[str, Any]) -> str:
     possible = f"。可能的問題：{d['possible']}。{d['why']}" if d["possible"] else ""
-    return f"{d['finding']}（依據：{d['basis']}）{possible}"
+    return f"{d['finding']}（依據：{d['basis']}）{possible}{d['care']}"
 
 
 def _warning(d: dict[str, Any]) -> str:
     possible = f"可能的問題：{d['possible']}。{d['why']}" if d["possible"] else ""
-    return f"{d['finding']}（依據：{d['basis']}）：請盡快帶寵物就醫。{possible}{d['advice']}"
+    return f"{d['finding']}（依據：{d['basis']}）：請盡快帶寵物就醫。{possible}{d['care']}{d['advice']}"
 
 
 def referral_result(reasons: list[str], profile: PetProfile) -> dict[str, Any]:
