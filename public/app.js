@@ -331,8 +331,15 @@ async function upload(body, one = null) {
   }
 }
 $('#analyze-eye').addEventListener('click', () => action(() => upload('eye'))); $('#analyze-tongue').addEventListener('click', () => action(() => upload('tongue')));
+let resultsDrawn = '';
 function renderResults() {
-  const target = $('#results'); target.replaceChildren(); const photos = currentPhotos(); if (!photos.length) { target.append(node('p', '尚未分析照片。', 'muted')); return; }
+  const photos = currentPhotos();
+  // Saving an answer also lands here. Rebuilding unchanged results reloads the
+  // thumbnails and makes the questions below them jump while someone is typing.
+  const shown = JSON.stringify([session.session_id, photos, session.photos, session.package.image_results, [...cancellingPhotos], modeSelectedByUser, $('#mode').value, slots.map(s => [s.id, s.url])]);
+  if (shown === resultsDrawn) return;
+  resultsDrawn = shown;
+  const target = $('#results'); target.replaceChildren(); if (!photos.length) { target.append(node('p', '尚未分析照片。', 'muted')); return; }
   target.append(node('h3', '目前已保存的分析結果'));
   for (const photo of photos) {
     const block = { body_part: photo.body_part };
