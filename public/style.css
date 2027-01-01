@@ -95,6 +95,12 @@ td,th{border-bottom:1px solid var(--line);padding:7px 10px 7px 0;text-align:left
 th{color:var(--muted);font-size:14px}
 .finding-observed{color:#6b4206;font-weight:700}
 .finding-unknown{color:var(--muted)}
+.module .photo-error{margin-block:10px;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.keep-photo{margin-bottom:14px}
+.module .photo-error{scroll-margin:16px}
+#report-ready{margin:16px 0;padding:16px 18px;border:1px solid var(--line);border-radius:6px;background:var(--tint)}
+#report-ready p{margin:0}
+#report-ready .button{margin-top:12px}
 .photo-error,.question-error,#photo-viewer-status.photo-error{color:#a3271f}
 
 /* 問診：問卷 */

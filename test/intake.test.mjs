@@ -47,9 +47,14 @@ test('53 fields, six pages, prefill rules, distinct drafts and required response
   await assert.rejects(save(edit('species', 'cat')));
   await assert.rejects(save(edit('age', '3y12m:exact')));
   await assert.rejects(save(edit('weight_kg', 0)));
+  await assert.rejects(save(edit('weight_kg', 161)));
+  await save(edit('weight_kg', 110, 50));
   await assert.rejects(save(edit('stool', ['unseen', 'dry'])));
   const s = await save(...required.slice(1).map((k) => edit(k, k === 'age' ? '3y5m:estimated' : null)));
   requireComplete(s);
+  const old = structuredClone(s);
+  old.general_response.answers.find((a) => a.question_id === 'weight_kg').value = 9999;
+  assert.throws(() => requireComplete(old), { code: 'weight_out_of_range' });
   assert.equal(publicSession(s).missing.length, 0);
   assert.equal(answer(s, 'age').value, '3y5m:estimated');
   assert.equal(JSON.stringify(packageOf(s)).includes('edited_at'), false);

@@ -42,6 +42,19 @@ export function createHealthAdviceUI({ beforeSubmit=async()=>true, api, notice, 
     if (delivery) $('#health-delivery').textContent = delivery.request_status === 'delivered' ? '請求已送達，等待分析結果。' : delivery.request_status === 'failed' ? `${delivery.last_request_error || '尚未取得送達確認。'} 可按「再通知一次」，沿用原資料與請求。` : '正在通知健康建議服務…';
     onChange();
   }
+  // 報告做好後，重新整理或返回資料都還找得到。用最近一份完成的，後來送出失敗也不影響。
+  async function showReport() {
+    const s = getSession(); if (!s) return;
+    const box = $('#report-ready'), link = $('#report-ready-link');
+    try {
+      const rows = await api(`/api/sessions/${encode(s.session_id)}/history`);
+      if (getSession()?.session_id !== s.session_id) return;
+      const done = rows.find(row => row.status === 'completed');
+      box.hidden = !done; if (!done) return;
+      link.hidden = false; link.href = `/report.html?id=${encode(done.health_advice_request_id)}`;
+      $('#report-ready-text').textContent = `體質調養報告已完成，依 ${new Date(done.created_at).toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' })} 送出的資料產生。`;
+    } catch { if (!link.getAttribute('href').includes('?id=')) { box.hidden = false; link.hidden = true; $('#report-ready-text').textContent = '暫時讀不到之前的報告，請重新整理再試一次。'; } }
+  }
   function hide() {
     closeStream(); clearCancelTimer(); requestId = null; status = null; delivery = null; intent = null; creating = false; createUnconfirmed = false; cancelRequested = false; cancelSending = false;
     localStorage.removeItem(key); $('#health-connection').textContent = ''; render();
@@ -53,6 +66,7 @@ export function createHealthAdviceUI({ beforeSubmit=async()=>true, api, notice, 
     if (status === 'failed') $('#health-message').dataset.failure = data.error?.message || '健康建議分析失敗，請稍後再試。';
     if (status === 'cancelled') { const sessionId = getSession().session_id; hide(); refreshSession(sessionId).catch(error => notice(error.message,true)); notice('分析已中斷，原資料已保留。'); return; }
     if (['completed','failed'].includes(status)) { closeStream(); clearCancelTimer(); creating = false; createUnconfirmed = false; cancelRequested = false; localStorage.removeItem(key); }
+    if (status === 'completed') showReport();
     if (status === 'cancelling' && !cancelTimer) armCancelTimer();
     render();
   }
@@ -152,6 +166,7 @@ export function createHealthAdviceUI({ beforeSubmit=async()=>true, api, notice, 
     const pending=saved?.session_id===s.session_id?saved:null;
     const id=pending?.payload?.health_advice_request_id || s.health_advice_request_id;
     if (!id) return;
+    showReport();
     requestId=id; intent=pending?.payload||null;cancelRequested=Boolean(pending?.cancel_requested);status='processing';delivery=null;
     try {
       const data=await api(endpoint('/status'));
@@ -177,7 +192,7 @@ export function createHealthAdviceUI({ beforeSubmit=async()=>true, api, notice, 
   $('#health-retry-create').addEventListener('click',()=>createRequest());
   $('#health-retry-analysis').addEventListener('click',()=>begin({ use_previous_snapshot:true, health_advice_request_id:requestId }));
   $('#health-dispatch').addEventListener('click',async()=>{ const button=$('#health-dispatch');button.disabled=true;try{await api(endpoint('/dispatch'),{method:'POST'});}catch(error){$('#health-connection').textContent=error.message;}finally{button.disabled=false;} });
-  $('#health-back').addEventListener('click',()=>{hide();refreshSession(getSession().session_id).catch(e=>notice(e.message,true));});
+  $('#health-back').addEventListener('click',()=>{hide();if(!$('#report-ready').hidden)$('#session-summary').scrollIntoView({block:'center'});refreshSession(getSession().session_id).catch(e=>notice(e.message,true));});
   return {
     active, visible:()=>Boolean(requestId), restore,
     reset:hide,

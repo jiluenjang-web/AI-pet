@@ -32,7 +32,7 @@ function fixture() {
     render=()=>{renderResults();restoreSavedPreviews();}; updatePhotoControls=()=>{};schedulePhotoPoll=()=>{};notice=()=>{};
     session={pet_id:'pet',session_id:'session',session_version:1,species:'dog',photos:[],package:{image_results:[]}};config={labels:{eye:{},tongue:{}}};
     globalThis.choose=async(body,index=0)=>{const slot=slots.filter(s=>s.body===body)[index];if(slot.view)slot.view.value=index===0?'left':'right';slot.input.files=[new File(['synthetic'],'synthetic.png',{type:'image/png'})];await slot.input.listeners.change();};
-    globalThis.upload=upload;globalThis.slots=slots;
+    globalThis.restoreSavedPreviews=restoreSavedPreviews;globalThis.upload=upload;globalThis.slots=slots;
     globalThis.selectMode=mode=>{document.querySelector('#mode').value=mode;document.querySelector('#mode').listeners.change();};
   `,context);
   function finish(success=true,resultStatus='ok'){for(const work of pending.splice(0)){
@@ -89,4 +89,29 @@ test('a single eye photo names the missing side before anything is sent',async()
  const both=h.context.upload('eye');h.finish();await both;
  await h.context.choose('eye',0);assert.equal(h.nodes.get('#eye-hint').hidden,true,'the saved other side counts');
  const one=h.context.upload('eye');assert.equal(h.pending.length,1);h.finish();await one;
+});
+
+test('a rejected new photo blocks analysis of the old one until the owner picks again or keeps the old one',async()=>{
+ const h=fixture();await h.context.choose('tongue');const first=h.context.upload('tongue');h.finish();await first;
+ const slot=h.context.slots.find(s=>s.body==='tongue');
+ const pick=async file=>{slot.input.files=[file];await slot.input.listeners.change();};
+ const shown=()=>slot.keep.hidden;
+ assert.equal(shown(),true);
+ await pick(new File(['x'],'貓.heic',{type:'image/heic'}));
+ assert.match(slot.problem,/舌像照片」沒有換成功.*沿用原本的照片/);assert.equal(shown(),false);
+ h.context.restoreSavedPreviews();assert.match(slot.selectionStatus.textContent,/沒有選用/,'a poll must not put the old photo back');
+ await assert.rejects(h.context.upload('tongue'),/沒有換成功/);assert.equal(h.pending.length,0);
+ slot.keep.focus=slot.choose.focus=()=>{};slot.keep.listeners.click();
+ assert.equal(slot.problem,'');assert.match(slot.selectionStatus.textContent,/照片已保存/);
+ const again=h.context.upload('tongue');assert.equal(h.pending[0].kind,'retry');h.finish();await again;
+ await pick(new File([new Uint8Array(10*1024*1024+1)],'big.png',{type:'image/png'}));
+ await assert.rejects(h.context.upload('tongue'),/沒有換成功/);
+ await h.context.choose('tongue');assert.equal(slot.problem,'');
+ const fresh=h.context.upload('tongue');assert.equal(h.pending[0].kind,'upload');h.finish();await fresh;
+});
+
+test('one rejected eye photo also stops the other new eye photo',async()=>{
+ const h=fixture();await h.context.choose('eye',0);await h.context.choose('eye',1);const first=h.context.upload('eye');h.finish();await first;
+ await h.context.choose('eye',1);const slot=h.context.slots[0];slot.input.files=[new File(['x'],'a.txt',{type:'text/plain'})];await slot.input.listeners.change();
+ await assert.rejects(h.context.upload('eye'),/眼睛照片 1」沒有換成功/);assert.equal(h.pending.length,0);
 });
