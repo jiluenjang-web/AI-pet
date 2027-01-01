@@ -34,7 +34,7 @@ const fields = groups.flatMap(([title, items], page) =>
     prefill: auto.has(q.id) ? 'auto' : confirm.has(q.id) ? 'confirm' : 'none',
   })),
 );
-export const intakeLayout = fields.map(({ id, title, page, required, parent, parent_value, prefill, hint }) => ({
+export const intakeLayout = fields.map(({ id, title, page, required, parent, parent_value, prefill, hint, menu }) => ({
   id,
   title,
   page,
@@ -43,6 +43,7 @@ export const intakeLayout = fields.map(({ id, title, page, required, parent, par
   parent_value,
   prefill,
   hint,
+  menu,
 }));
 // Today in the earliest time zone, so an owner's own "today" is never refused.
 const latestToday = () => new Date(Date.now() + 14 * 3600000).toISOString().slice(0, 10);

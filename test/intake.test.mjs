@@ -41,6 +41,7 @@ test('53 fields, six pages, prefill rules, distinct drafts and required response
   );
   assert.equal(new Set(view.layout.map((f) => f.page)).size, 6);
   assert.equal(required.length, 18);
+  assert.deepEqual(view.layout.filter((f) => f.menu).map((f) => f.id), ['emergency_signs', 'food_allergies']);
   assert.throws(() => requireComplete(session), { code: 'intake_incomplete' });
   await assert.rejects(save(edit('age', null, 123, 'skipped')));
   await assert.rejects(save(edit('species', 'cat')));
