@@ -163,6 +163,8 @@ def test_other_tongue_photo_signs_are_left_to_the_ai(sign):
 
 @pytest.mark.parametrize("change,signs,purple,pale", [
     ("usual", ["breathing"], URGENT, URGENT), ("pink", ["breathing"], URGENT, URGENT),
+    *[row for changed in ("changed_within_14_days", "changed_over_14_days") for row in [      # 兩種時間的分級相同
+        (changed, ["breathing"], URGENT, URGENT), (changed, ["weak"], URGENT, URGENT), (changed, ["none"], URGENT, SOON)]],
     ("sudden", ["breathing"], URGENT, URGENT), ("sudden", ["weak"], URGENT, URGENT),
     ("sudden", ["none"], URGENT, SOON), ("usual", ["weak"], URGENT, SOON),
     ("unknown", ["none"], URGENT, SOON), ("unknown", ["breathing"], URGENT, URGENT),
