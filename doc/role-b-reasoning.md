@@ -96,7 +96,7 @@
 
 ```python
 def run(profile) -> Result:
-    if red_flags(profile): return referral_result(profile)
+    if red_flags(profile): return referral_result(red_flags(profile), profile)
     plan = planner.plan(profile)                 # ① + ②
     chunks = retriever.retrieve(plan["queries"]) # ③ 甲的模組
     products = product_filter.filter(profile, plan["needs"])  # ④

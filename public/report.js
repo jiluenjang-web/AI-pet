@@ -81,10 +81,17 @@ function board(items) {
 }
 const reveal = node => node.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 
+// 一個急症發現：看到什麼、從哪裡看出來、可能是什麼問題。
+const urgentItem = u => el('li', {},
+  el('h3', {}, u.finding), el('p', { class: 'basis' }, `依據：${u.basis}`),
+  u.possible && el('p', { class: 'possible' }, el('span', {}, '可能的問題'), u.possible), u.why && el('p', {}, u.why), u.advice && el('p', {}, u.advice),
+  sources(u.sources.map(s => s.url ? el('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer' }, s.name) : s.name)));
 function referral(data) {
   const a = data.analysis;
   return [
-    el('section', { class: 'urgent' }, el('h2', {}, '請盡快帶牠就醫'), el('p', {}, '這次的資料出現需要獸醫盡快檢查的狀況：'), bullets(a.warnings)),
+    el('section', { class: 'urgent' }, el('h2', {}, '請盡快帶牠就醫'), el('p', {}, '這次的資料出現需要獸醫盡快檢查的狀況：'), 
+      // 加上可能的問題之前存的舊報告只有 warnings
+      a.urgent.length ? [el('ul', { class: 'causes' }, a.urgent.map(urgentItem)), el('p', {}, '以上是可能的方向，不是診斷，實際原因要由獸醫檢查才能確定。')] : bullets(a.warnings)),
     data.answers.length ? el('section', {}, el('h2', { class: 'plain' }, '可以告訴獸醫的資訊'), el('p', { class: 'small' }, '來自這次送出的問卷。'), answered(data)) : null,
     el('p', {}, `為了不耽誤就醫，這次不提供體質分析、飲食建議和推薦商品。${a.disclaimer}`),
   ];
