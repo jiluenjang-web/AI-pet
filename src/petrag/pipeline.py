@@ -70,7 +70,7 @@ class Pipeline:
     def run(self, profile: PetProfile) -> dict[str, Any]:
         reasons = red_flags(profile)
         if reasons:
-            return referral_result(reasons)
+            return referral_result(reasons, profile)
         try:
             plan = self.planner.plan(profile)                                      # ① ②
             chunks = self._retrieve(profile, plan["queries"])                      # ③

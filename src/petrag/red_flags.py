@@ -25,6 +25,7 @@ from typing import Any
 
 from petrag.product_filter import group_stage, life_stage
 from petrag.profile import PetInfo, PetProfile
+from petrag.urgent_causes import SOURCES, find_cause
 
 log = logging.getLogger(__name__)
 
@@ -412,14 +413,53 @@ def red_flags(profile: PetProfile) -> list[str]:
     return list(dict.fromkeys(reasons))  # 代碼和文字講同一件事時只列一次
 
 
-def referral_result(reasons: list[str]) -> dict[str, Any]:
+def _basis(reason: str, profile: PetProfile) -> str:
+    """這個理由是從哪裡看出來的。"""
+    if reason in PHOTO_RULES.values():
+        return "眼睛照片"
+    if reason.startswith("舌頭顏色"):
+        return "舌頭照片和追問的回答" if {"tongue_color_change", "tongue_color_signs"} & set(profile.get("intake", {})) \
+            else "舌頭照片"
+    answers_only: PetProfile = {**profile, "owner_report": {}, "observations": {}}
+    return "問卷的回答" if reason in red_flags(answers_only) else "你填寫的描述"
+
+
+# 理由裡附帶的猜測（「，可能是胃扭轉」）改放在「可能的問題」，同一件事不講兩次
+_GUESS = re.compile(r"，(?:可能是|需要先排除).*$")
+
+
+def urgent_details(reasons: list[str], profile: PetProfile) -> list[dict[str, Any]]:
+    """每個理由的發現、依據、可能的問題。對照表見 urgent_causes.py。"""
+    species, young = profile["pet"]["species"], _age_group(profile["pet"]) == "young"
+    details = []
+    for reason in reasons:
+        cause = find_cause(reason, species, young)
+        if cause is None:
+            log.warning("就醫理由沒有對應的可能問題：%s", reason)
+        details.append({
+            "finding": _GUESS.sub("", reason), "basis": _basis(reason, profile),
+            "possible": cause.possible if cause else "", "why": cause.why if cause else "",
+            "advice": ADVICE.get(reason, ""),
+            "sources": [dict(SOURCES[s]) for s in cause.sources] if cause else [],
+        })
+    return details
+
+
+def _warning(d: dict[str, Any]) -> str:
+    possible = f"可能的問題：{d['possible']}。{d['why']}" if d["possible"] else ""
+    return f"{d['finding']}（依據：{d['basis']}）：請盡快帶寵物就醫。{possible}{d['advice']}"
+
+
+def referral_result(reasons: list[str], profile: PetProfile) -> dict[str, Any]:
     from petrag.output_guard import DISCLAIMER
+    details = urgent_details(reasons, profile)
     return {
         "status": "referral",
         "health_status": {"summary": "資料中出現需要盡快就醫的狀況，這次不提供飲食建議與商品推薦。",
                           "patterns": []},
         "diet_advice": [],
         "products": [],
-        "warnings": [f"{r}：請盡快帶寵物就醫。{ADVICE.get(r, '')}" for r in reasons],
+        "warnings": [_warning(d) for d in details],     # 純文字報告和 demo 頁用
+        "urgent": details,                              # 報告頁用
         "disclaimer": DISCLAIMER,
     }

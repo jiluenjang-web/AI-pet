@@ -68,6 +68,10 @@ test('referral reaches the page without advice, and the text report is the fallb
   await f.finish('urgent');
   const urgent = await (await f.view('urgent')).json();
   assert.equal(urgent.analysis.status, 'referral'); assert.deepEqual([urgent.analysis.diet, urgent.analysis.products, urgent.analysis.patterns], [[], [], []]);
+  assert.deepEqual([urgent.analysis.urgent, urgent.analysis.warnings], [[], ['嘔吐：請盡快帶寵物就醫。']]);   // 舊報告沒有 urgent
+  const old = f.reports.get('urgent'), item = { finding: '嘔吐', basis: '問卷的回答', possible: '腸胃疾病', why: '會脫水。', advice: '' };
+  f.reports.set('urgent', { ...old, result: { ...old.result, urgent: [{ ...item, sources: [{ name: '手冊', url: 'https://example.com/a' }, { name: '壞連結', url: 'javascript:alert(1)' }] }] } });
+  assert.deepEqual((await (await f.view('urgent')).json()).analysis.urgent, [{ ...item, sources: [{ name: '手冊', url: 'https://example.com/a' }, { name: '壞連結', url: '' }] }]);
   for (const broken of [undefined, { health_advice_request_id: 'other', result: result() }]) {
     if (broken) f.reports.set('urgent', broken); else f.reports.delete('urgent');
     const view = await (await f.view('urgent')).json();

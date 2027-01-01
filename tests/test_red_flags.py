@@ -24,7 +24,7 @@ def test_flags_found_in_any_field():
 
 
 def test_referral_result_has_no_products():
-    r = referral_result(["呼吸困難"])
+    r = referral_result(["呼吸困難"], p("呼吸困難"))
     assert r["status"] == "referral" and r["products"] == []
     assert "呼吸困難" in r["warnings"][0] and r["disclaimer"]
 
@@ -146,7 +146,7 @@ def test_referral_sample_reads_intake_through_adapter():
 # ---------- 飼主文字提到的急症 ----------
 
 def test_swallowed_things_have_their_own_advice():
-    toxic, foreign = referral_result(red_flags(p("吃了巧克力，還吞了襪子")))["warnings"]
+    toxic, foreign = referral_result(red_flags(p("吃了巧克力，還吞了襪子")), p("吃了巧克力，還吞了襪子"))["warnings"]
     assert "包裝" in toxic and "線頭" in foreign and set(ADVICE) == {TOXIC, FOREIGN_BODY}
 
 

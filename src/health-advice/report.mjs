@@ -75,6 +75,8 @@ async function analysis(result) {
     diet: list(result.diet_advice).map(a => ({ advice: text(a.advice), reason: text(a.reason), sources: cite(a.sources) })),
     diet_note: text(result.diet_note),
     products: await Promise.all(list(result.products).map(async p => { const item = await productOf(p.product_id); return { name: text(item.display_name) || text(p.name), form: text(item.form), reason: text(p.reason), caution: text(p.caution), url: /^https:\/\//.test(p.url) ? p.url : '' }; })),
+    urgent: list(result.urgent).map(u => ({ finding: text(u.finding), basis: text(u.basis), possible: text(u.possible), why: text(u.why), advice: text(u.advice),
+      sources: list(u.sources).map(s => ({ name: text(s.name), url: /^https:\/\//.test(s.url) ? s.url : '' })) })),
     warnings: texts(result.warnings), reminders: texts(result.reminders), vet_visit: texts(result.vet_visit), disclaimer: text(result.disclaimer),
   };
 }
