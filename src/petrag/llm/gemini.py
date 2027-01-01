@@ -26,7 +26,7 @@ class GeminiClient:
     def __init__(self, model: str, api_key: str | None = None,
                  client: Any = None, json_retries: int = 2,
                  temperature: float | None = None,
-                 timeout: float = 60, api_attempts: int = 3):
+                 timeout: float = 120, api_attempts: int = 3):
         """
         model：讀 config.llm.model，不寫死。
         client：測試時可以塞假的 client；不給就用 GEMINI_API_KEY 建立。

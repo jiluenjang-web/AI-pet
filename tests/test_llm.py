@@ -121,6 +121,7 @@ def test_make_llm(monkeypatch):
 
 def test_make_llm_sets_timeout_and_retries(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    assert make_llm({"model": "m"})._client._api_client._http_options.timeout == 120_000
     llm = make_llm({"model": "m", "timeout": 30, "api_attempts": 2})
     opts = llm._client._api_client._http_options
     assert opts.timeout == 30_000

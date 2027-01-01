@@ -62,6 +62,7 @@ RESULT_SCHEMA: dict = {
                 "required": ["advice", "reason", "sources"],
             },
         },
+        "keep_current_diet": {"type": "boolean"},
         "products": {
             "type": "array",
             "items": {
@@ -76,5 +77,5 @@ RESULT_SCHEMA: dict = {
         },
         "warnings": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["health_status", "diet_advice", "products", "warnings"],
+    "required": ["health_status", "diet_advice", "keep_current_diet", "products", "warnings"],
 }

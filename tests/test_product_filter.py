@@ -120,6 +120,12 @@ def test_real_products_shape(real):
         assert p["allergens_verified"] is True  # 2026-12-23 Alan 確認
 
 
+def test_real_products_show_their_brand_once(real):
+    for p in real:
+        assert p["brand"] and p["display_name"].startswith(p["brand"] + " "), p["name"]
+        assert p["display_name"].count(p["brand"]) == 1, p["name"]
+
+
 def test_real_products_match_build_script(real):
     """products.json 要和 TSV 一致（改了 TSV 記得重跑 scripts/build_products.py）。"""
     import importlib.util

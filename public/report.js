@@ -100,7 +100,7 @@ function full(data) {
       !data.explain_reviewed && a.patterns.some(p => p.explain) ? el('p', { class: 'small' }, '證型的白話解釋是草稿，尚未經獸醫確認。') : null) },
       { id: 'photos', name: '照片觀察', about: '眼睛與舌頭的特徵', body: looking(data) },
       { id: 'answers', name: '飼主回答', about: '這次問卷的重點', body: asking(data) },
-      { id: 'diet', name: '飲食調養', about: '適合的吃法與商品', body: [section('養', '食養：調整飲食', '根據可能的體質，從飲食知識庫整理。', a.diet.length ? el('div', { class: 'row' }, a.diet.map(diet)) : el('p', {}, '這次沒有可引用的飲食建議。')),
+      { id: 'diet', name: '飲食調養', about: '適合的吃法與商品', body: [section('養', '食養：調整飲食', '根據可能的體質，從飲食知識庫整理。', a.diet.length ? el('div', { class: 'row' }, a.diet.map(diet)) : el('p', {}, a.diet_note || '這次沒有可引用的飲食建議。')),
     el('section', {}, el('h2', { class: 'plain' }, '推薦商品'), el('p', { class: 'small' }, '依營養需求挑選，不是中獸醫處方。'),
       a.products.length ? el('div', { class: 'row' }, a.products.map(product)) : el('p', {}, '沒有符合條件的商品。'))] },
     ]),

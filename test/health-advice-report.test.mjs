@@ -49,7 +49,7 @@ const result = changes => ({ status: 'ok', health_status: { summary: '摘要', p
 test('report view joins the snapshot with the stored analysis and leaves out internals', async t => {
   const f = await fixture(t); await f.create('r1');
   assert.equal((await f.view('r1')).status, 409); assert.equal((await f.view('nope')).status, 404);
-  f.reports.set('r1', { health_advice_request_id: 'r1', result: result(), data_notes: ['年齡是飼主估計的。'] });
+  f.reports.set('r1', { health_advice_request_id: 'r1', result: result({ diet_note: '可以維持原本的飲食。' }), data_notes: ['年齡是飼主估計的。'] });
   await f.finish('r1');
   const raw = await (await f.view('r1')).text(), view = JSON.parse(raw);
   assert.ok(!raw.includes('secret') && !raw.includes('javascript:'));
@@ -59,6 +59,7 @@ test('report view joins the snapshot with the stored analysis and leaves out int
   assert.equal((await fetch(f.base + view.photos[0].src)).status, 200);
   assert.deepEqual(view.analysis.patterns[0].sources, ['皮膚病 > 血熱（Manual of Natural Veterinary Medicine: Science and Tradition）']);
   assert.equal(view.analysis.patterns[0].explain, patternNotes['血熱生風']); assert.equal(view.analysis.products[0].form, '濕糧');
+  assert.deepEqual(view.analysis.products.map(p => p.name), ['皇家 HS33W 亮毛貓主食濕糧', '壞連結']); assert.equal(view.analysis.diet_note, '可以維持原本的飲食。');
   assert.deepEqual(view.analysis.vet_visit, ['軟便']); assert.deepEqual(view.notes, ['年齡是飼主估計的。']); assert.equal(view.text, '');
 });
 test('referral reaches the page without advice, and the text report is the fallback', async t => {

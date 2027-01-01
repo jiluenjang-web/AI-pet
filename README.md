@@ -140,9 +140,11 @@ plan = llm.generate_json(p.system, p.messages, schema=p.schema)
 
 - `red_flags.py`：看問卷代碼（PetProfile 的選填欄位 `intake`，例如 `{"stool": ["blood"]}`）、嘔吐天數與次數、拒食時多久沒進食（標準依年齡層，在 `LIMITS` 調整）、眼睛照片的急症特徵（`photo_signs`：瞇眼、混濁、外傷或出血）和飼主描述的關鍵字，分成「立刻就醫」（只提示就醫）和「近期看診」（照常給建議，報告最後提醒）兩級，完整規則見 [doc/intake-mapping.md](doc/intake-mapping.md)。範例：`data/pets/sample-cat-referral.json`
 - `product_filter.py`：物種、年齡層、商品名稱標示的歲數（例如 11+ 歲）、官網年齡上限、犬隻體型、過敏原硬篩，再依需求計分排序（主打 `needs` 2 分、附帶 `needs_minor` 1 分）
-- 商品表 `data/products/products.json`：法國皇家台灣官網 71 個零售商品（貓 38、狗 33，2026-12-12 抓取），由 `scripts/build_products.py` 從 `royalcanin_tw.tsv` 產生。needs、needs_minor、年齡層和年齡上限已對照官網核對，並由 Alan 確認（2026-12-25）；過敏原已用官網完整成分核對，並由 Alan 確認（2026-12-23，`allergens_verified: true`），新增商品時請先填 0。成分有未標明來源的項目（例如「肉及相關產品」「動物脂肪」「穀物」）的商品（`allergens_uncertain`）不排除，但飼主有過敏原時 caution 一定會加上確認提醒
+- 商品表 `data/products/products.json`：法國皇家台灣官網 71 個零售商品（貓 38、狗 33，2026-12-12 抓取），由 `scripts/build_products.py` 從 `royalcanin_tw.tsv` 產生。報告顯示的是 `display_name`（廠牌＋商品名，例如「皇家 S33W 腸胃保健貓主食濕糧」），新增商品時 TSV 的 `brand` 要填廠牌。needs、needs_minor、年齡層和年齡上限已對照官網核對，並由 Alan 確認（2026-12-25）；過敏原已用官網完整成分核對，並由 Alan 確認（2026-12-23，`allergens_verified: true`），新增商品時請先填 0。成分有未標明來源的項目（例如「肉及相關產品」「動物脂肪」「穀物」）的商品（`allergens_uncertain`）不排除，但飼主有過敏原時 caution 一定會加上確認提醒
 - 測試用的假商品表在 `tests/data/products_sample.json`
-- `output_guard.py`：檢查欄位、商品在候選內、過敏原、引用的 chunk_id；不通過由 pipeline 帶錯誤重試 1 次，仍失敗就拿掉有問題的部分
+- `output_guard.py`：檢查欄位、商品在候選內、過敏原、引用的 chunk_id；不通過由 pipeline 帶錯誤重試 1 次，仍失敗就拿掉有問題的部分。
+  - 有候選商品但模型沒選時也會重試；還是空的，就由 `product_filter.general_picks` 補上 1–2 款，標明「一般選擇」。沒有任何商品通過年齡、體型、過敏原篩選時才會是空的
+  - 模型明確判斷不用改飲食（`keep_current_diet`）時，飲食建議顯示「可以維持原本的飲食。」；資料不足、內容被檢查清掉或建議近期看診時不顯示
 - 回傳的 `status`：`ok`、`referral`（紅旗，只提示就醫）、`error`（檢索或 LLM 失敗）
 - 串接測試在 `tests/test_pipeline.py`，用假 LLM 和 `tests/stub_retriever.py`（等甲的 FakeRetriever）
 
