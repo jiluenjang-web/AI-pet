@@ -55,6 +55,7 @@ button:hover,.button:hover{background:var(--deep)}
 .secondary{background:#fff;color:var(--green)}
 .secondary:hover{background:var(--tint)}
 button:disabled{opacity:.5;cursor:wait}
+#health-submit:disabled{cursor:not-allowed}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:680px}
 
 /* 望診：照片 */
@@ -151,7 +152,12 @@ th{color:var(--muted);font-size:14px}
 #missing-fields{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 #missing-fields p{flex-basis:100%;margin:0}
 #missing-fields button,.save-row button{min-height:40px;padding:4px 14px;font-size:15px}
-#health-submit-hint{margin:8px 0 18px}
+#health-submit-hint{margin:0 0 14px;color:var(--muted);font-size:14px}
+#health-submit-hint p{margin:0}
+#health-submit-hint.blocked{padding:16px 18px;border:1px solid #a3271f;border-radius:6px;background:var(--card);color:var(--ink);font-size:16px}
+#health-submit-hint.blocked strong{display:block;margin-bottom:4px;color:#a3271f}
+#health-submit-hint.blocked button{margin-top:12px}
+#health-submit{margin-bottom:14px}
 #versions,#health-message{white-space:pre-wrap}
 .health-view{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:48px 24px;min-height:320px;text-align:center}
 .health-view h2{margin-bottom:12px}

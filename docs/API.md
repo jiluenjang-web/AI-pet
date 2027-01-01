@@ -69,7 +69,7 @@ API 回覆包含 pet_id、session_id、session_version、species、created_at、
 
 完整 metadata 範例見 [照片輸入](../contracts/examples/photo-input-metadata.json)。檔案本體不是 JSON，也不是 Base64 塞進 metadata。
 
-metadata 的 pet_id、session_id、species 必須與目前檢查相同，body_part 為 eye／tongue。初次眼睛上傳兩張且一左一右，舌像一張。已有兩眼結果後單側補件可只送一張；伺服器先與保留側組合，驗證完整 metadata，再產出完整兩眼結果。因此單張補件不是直接通過完整兩眼 Schema 的獨立文件。
+metadata 的 pet_id、session_id、species 必須與目前檢查相同，body_part 為 eye／tongue。初次眼睛上傳兩張且一左一右，舌像一張。已有兩眼結果後單側補件可只送一張；伺服器先與保留側組合，驗證完整 metadata，再產出完整兩眼結果。初次只送一側時回 400，訊息說明需要左右眼各一張。因此單張補件不是直接通過完整兩眼 Schema 的獨立文件。
 
 已確認第一版格式／大小限制：JPEG（JPG）／PNG／WebP，每張最多 10 MB；保存與 AI 呼叫前應驗證實際類型及可否解碼。現行上傳在保存與 AI 呼叫前使用 sharp 完整解碼並依實際內容判定類型；短邊不足 200 px 提示重拍仍屬現有暫行做法。圖片 ID 在目前實作限英數、底線與連字號、最多 80 字元；以雜湊防止同 ID 靜默換內容。JSON Schema 的 ID 字串限制較寬，這項差異須留意。
 
