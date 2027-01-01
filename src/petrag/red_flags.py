@@ -21,11 +21,12 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any
+from typing import Any, Callable
 
 from petrag.product_filter import group_stage, life_stage
 from petrag.profile import PetInfo, PetProfile
-from petrag.urgent_causes import SOURCES, find_cause
+from petrag.soon_causes import SOON_CAUSES
+from petrag.urgent_causes import CAUSES, SOURCES, Cause, find_cause
 
 log = logging.getLogger(__name__)
 
@@ -413,36 +414,53 @@ def red_flags(profile: PetProfile) -> list[str]:
     return list(dict.fromkeys(reasons))  # 代碼和文字講同一件事時只列一次
 
 
-def _basis(reason: str, profile: PetProfile) -> str:
-    """這個理由是從哪裡看出來的。"""
-    if reason in PHOTO_RULES.values():
-        return "眼睛照片"
+Rule = Callable[[PetProfile], list[str]]
+
+
+def _basis(reason: str, profile: PetProfile, rule: Rule) -> str:
+    """這個理由是從哪裡看出來的：只留一種資料重跑一次規則，還在就是它。"""
     if reason.startswith("舌頭顏色"):
         return "舌頭照片和追問的回答" if {"tongue_color_change", "tongue_color_signs"} & set(profile.get("intake", {})) \
             else "舌頭照片"
-    answers_only: PetProfile = {**profile, "owner_report": {}, "observations": {}}
-    return "問卷的回答" if reason in red_flags(answers_only) else "你填寫的描述"
+    no_text: PetProfile = {**profile, "owner_report": {}, "observations": {}}
+    if reason in rule({**no_text, "intake": {}}):
+        return "眼睛照片"
+    return "問卷的回答" if reason in rule(no_text) else "你填寫的描述"
 
 
 # 理由裡附帶的猜測（「，可能是胃扭轉」）改放在「可能的問題」，同一件事不講兩次
 _GUESS = re.compile(r"，(?:可能是|需要先排除).*$")
 
 
-def urgent_details(reasons: list[str], profile: PetProfile) -> list[dict[str, Any]]:
-    """每個理由的發現、依據、可能的問題。對照表見 urgent_causes.py。"""
+def _details(reasons: list[str], profile: PetProfile, rule: Rule, causes: list[Cause]) -> list[dict[str, Any]]:
     species, young = profile["pet"]["species"], _age_group(profile["pet"]) == "young"
     details = []
     for reason in reasons:
-        cause = find_cause(reason, species, young)
+        cause = find_cause(causes, reason, species, young)
         if cause is None:
             log.warning("就醫理由沒有對應的可能問題：%s", reason)
         details.append({
-            "finding": _GUESS.sub("", reason), "basis": _basis(reason, profile),
+            "finding": _GUESS.sub("", reason), "basis": _basis(reason, profile, rule),
             "possible": cause.possible if cause else "", "why": cause.why if cause else "",
             "advice": ADVICE.get(reason, ""),
             "sources": [dict(SOURCES[s]) for s in cause.sources] if cause else [],
         })
     return details
+
+
+def urgent_details(reasons: list[str], profile: PetProfile) -> list[dict[str, Any]]:
+    """立刻就醫每個理由的發現、依據、可能的問題。對照表見 urgent_causes.py。"""
+    return _details(reasons, profile, red_flags, CAUSES)
+
+
+def soon_details(reasons: list[str], profile: PetProfile) -> list[dict[str, Any]]:
+    """近期看診的同一份資料。對照表見 soon_causes.py。"""
+    return _details(reasons, profile, visit_soon, SOON_CAUSES)
+
+
+def soon_line(d: dict[str, Any]) -> str:
+    possible = f"。可能的問題：{d['possible']}。{d['why']}" if d["possible"] else ""
+    return f"{d['finding']}（依據：{d['basis']}）{possible}"
 
 
 def _warning(d: dict[str, Any]) -> str:

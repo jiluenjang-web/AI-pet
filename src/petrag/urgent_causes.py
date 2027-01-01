@@ -1,8 +1,8 @@
-"""立刻就醫的理由 → 可能是什麼問題、為什麼不能等、出處。
+"""立刻就醫的理由 → 可能是什麼問題、為什麼不能等、出處。近期看診的在 soon_causes.py，出處共用這裡的 SOURCES。
 
 固定對照表，不經過 LLM：急症只能說有出處的內容。都是「可能」，不是診斷，獸醫系還沒看過。
 知識庫（data/kb）有的急症引用知識庫，id 列在出處後面；知識庫沒有的查 Merck、VCA 這類獸醫手冊，
-2027-01-02 逐頁看過。改內容時出處要一起改，新增急症理由時這裡也要加，tests/test_urgent_causes.py 會檢查。
+2027-01-02 逐頁看過。改內容時出處要一起改，新增急症理由時這裡也要加，tests/test_causes.py 會檢查。
 """
 from __future__ import annotations
 
@@ -39,6 +39,16 @@ SOURCES: dict[str, Source] = {
     "cat-anorexia": {"name": "Cornell Feline Health Center：貓不吃東西",
                      "url": "https://www.vet.cornell.edu/departments-centers-and-institutes/cornell-feline-health-center/"
                             "health-information/feline-health-topics/anorexia"},
+    "B-case-004": {"name": _CASE + "異位性皮膚炎", "url": ""},
+    "B-case-005": {"name": _CASE + "食物不良反應", "url": ""},
+    "B-case-095": {"name": _CASE + "牙周病與口臭", "url": ""},
+    "B-case-101": {"name": _CASE + "骨關節炎", "url": ""},
+    "cat-diarrhea": {"name": "Cornell Feline Health Center：貓腹瀉",
+                     "url": "https://www.vet.cornell.edu/departments-centers-and-institutes/cornell-feline-health-center/"
+                            "health-information/feline-health-topics/diarrhea"},
+    "dog-diarrhea": {"name": "Cornell Riney Canine Health Center：狗腹瀉",
+                     "url": "https://www.vet.cornell.edu/departments-centers-and-institutes/riney-canine-health-center/"
+                            "canine-health-topics/diarrhea"},
     "dog-anorexia": {"name": "VCA Animal Hospitals：狗不吃東西",
                      "url": "https://vcahospitals.com/know-your-pet/anorexia-in-dogs"},
     **{key: {"name": _MERCK + title, "url": _MERCK_URL + path} for key, title, path in [
@@ -77,6 +87,13 @@ SOURCES: dict[str, Source] = {
         ("cornea", "狗的角膜疾病", "dog-owners/eye-disorders-of-dogs/disorders-of-the-cornea-in-dogs"),
         ("glaucoma", "急性青光眼", "emergency-medicine-and-critical-care/ophthalmic-emergencies-in-small-animals/"
                               "acute-glaucoma-in-small-animals"),
+        ("itch", "皮膚搔癢", "integumentary-system/integumentary-system-introduction/pruritus-in-animals"),
+        ("dog-hair", "狗掉毛", "dog-owners/skin-disorders-of-dogs/hair-loss-alopecia-in-dogs"),
+        ("cat-hair", "貓掉毛", "cat-owners/skin-disorders-of-cats/hair-loss-alopecia-in-cats"),
+        ("ear", "外耳炎", "ear-disorders/otitis-externa/otitis-externa-in-animals"),
+        ("nose", "鼻炎與鼻竇炎", "respiratory-system/respiratory-diseases-of-small-animals/rhinitis-and-sinusitis-in-dogs-and-cats"),
+        ("conjunctiva", "結膜疾病", "eye-diseases-and-disorders/ophthalmology/the-conjunctiva-in-animals"),
+        ("arthritis", "骨關節炎", "musculoskeletal-system/osteoarthritis-in-dogs-and-cats/osteoarthritis-in-dogs-and-cats"),
         ("uveitis", "葡萄膜炎", "emergency-medicine-and-critical-care/ophthalmic-emergencies-in-small-animals/"
                             "anterior-uveitis-in-small-animals"),
     ]},
@@ -150,6 +167,6 @@ CAUSES: list[Cause] = [Cause(re.compile(p), *rest) for p, *rest in [
 ]]
 
 
-def find_cause(reason: str, species: str, young: bool) -> Cause | None:
-    return next((c for c in CAUSES if c.reason.search(reason) and c.species in (None, species)
+def find_cause(causes: list[Cause], reason: str, species: str, young: bool) -> Cause | None:
+    return next((c for c in causes if c.reason.search(reason) and c.species in (None, species)
                  and (young or not c.young)), None)
