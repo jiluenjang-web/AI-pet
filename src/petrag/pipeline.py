@@ -5,7 +5,7 @@
 → 有候選卻沒選商品時，由程式補上一般選擇
 
 回傳的 Result 多一個 status 欄位：
-- "ok"：正常結果。vet_visit 是「近期看診」的理由，reminders 是要飼主再確認的事，沒有就是空清單
+- "ok"：正常結果。vet_visit 是「近期看診」的理由，visit_details 是每個理由的依據和可能的問題，reminders 是要飼主再確認的事，沒有就是空清單
 - "referral"：紅旗命中，只提示就醫
 - "error"：檢索或 LLM 失敗，回友善訊息，不讓 app 當掉
 """
@@ -23,7 +23,7 @@ from petrag.planner import Planner, PlanError
 from petrag.product_filter import Product, ProductFilter, general_picks
 from petrag.profile import PetProfile
 from petrag.prompts import PromptBuilder
-from petrag.red_flags import red_flags, referral_result, reminders, visit_soon
+from petrag.red_flags import red_flags, referral_result, reminders, soon_details, visit_soon
 from petrag.retrieval.merge import merge_results
 
 log = logging.getLogger(__name__)
@@ -123,6 +123,7 @@ class Pipeline:
             out["diet_note"] = output_guard.KEEP_DIET_NOTE + (output_guard.KEEP_DIET_PRODUCTS if out["products"] else "")
         out["status"] = "ok"
         out["vet_visit"] = vet_visit
+        out["visit_details"] = soon_details(vet_visit, profile)
         out["reminders"] = reminders(profile)
         out["sources"] = [{"chunk_id": c["chunk_id"], "source": c["source"],
                            "section": c["section"]} for c in chunks]

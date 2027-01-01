@@ -211,4 +211,5 @@ def test_visit_soon_keeps_the_advice_and_is_reported(cat_profile, builder):
     pipe = Pipeline(smart_llm(), StubRetriever(), load_products(SAMPLE_PRODUCTS), builder=builder)
     out = pipe.run(profile)
     assert out["status"] == "ok" and out["products"] and out["diet_advice"]
+    assert [d["finding"] for d in out["visit_details"]] == out["vet_visit"]
     assert any("口臭" in r for r in out["vet_visit"]) and "單獨餵食" in out["reminders"][0]

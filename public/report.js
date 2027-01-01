@@ -81,17 +81,18 @@ function board(items) {
 }
 const reveal = node => node.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 
-// 一個急症發現：看到什麼、從哪裡看出來、可能是什麼問題。
-const urgentItem = u => el('li', {},
+// 就醫提醒的一項：看到什麼、從哪裡看出來、可能是什麼問題。
+const causeItem = u => el('li', {},
   el('h3', {}, u.finding), el('p', { class: 'basis' }, `依據：${u.basis}`),
   u.possible && el('p', { class: 'possible' }, el('span', {}, '可能的問題'), u.possible), u.why && el('p', {}, u.why), u.advice && el('p', {}, u.advice),
   sources(u.sources.map(s => s.url ? el('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer' }, s.name) : s.name)));
+const causeList = items => [el('ul', { class: 'causes' }, items.map(causeItem)), el('p', {}, '以上是可能的方向，不是診斷，實際原因要由獸醫檢查才能確定。')];
 function referral(data) {
   const a = data.analysis;
   return [
     el('section', { class: 'urgent' }, el('h2', {}, '請盡快帶牠就醫'), el('p', {}, '這次的資料出現需要獸醫盡快檢查的狀況：'), 
       // 加上可能的問題之前存的舊報告只有 warnings
-      a.urgent.length ? [el('ul', { class: 'causes' }, a.urgent.map(urgentItem)), el('p', {}, '以上是可能的方向，不是診斷，實際原因要由獸醫檢查才能確定。')] : bullets(a.warnings)),
+      a.urgent.length ? causeList(a.urgent) : bullets(a.warnings)),
     data.answers.length ? el('section', {}, el('h2', { class: 'plain' }, '可以告訴獸醫的資訊'), el('p', { class: 'small' }, '來自這次送出的問卷。'), answered(data)) : null,
     el('p', {}, `為了不耽誤就醫，這次不提供體質分析、飲食建議和推薦商品。${a.disclaimer}`),
   ];
@@ -99,7 +100,7 @@ function referral(data) {
 function full(data) {
   const a = data.analysis;
   return [
-    a.vet_visit.length ? el('section', { class: 'soon' }, el('div', {}, el('h2', {}, '建議近期安排看診'), el('p', {}, '以下狀況不算緊急，但請近期帶牠給獸醫檢查。飲食建議不能取代看診。')), bullets(a.vet_visit)) : null,
+    a.vet_visit.length ? el('section', { class: 'soon' }, el('div', {}, el('h2', {}, '建議近期安排看診'), el('p', {}, '以下狀況不算緊急，但請近期帶牠給獸醫檢查。飲食建議不能取代看診。')), a.visit_details.length ? causeList(a.visit_details) : bullets(a.vet_visit)) : null,
     a.reminders.length ? el('section', { class: 'soon' }, el('h2', {}, '請先再確認'), bullets(a.reminders)) : null,
     ...board([
       { id: 'constitution', name: '體質傾向', about: '綜合照片與問卷推測', body: section('辨', '辨證：可能的體質', '綜合照片與問卷推測的體質傾向，不是疾病診斷。',

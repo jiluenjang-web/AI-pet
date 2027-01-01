@@ -65,6 +65,9 @@ function photos(session) {
 }
 // 「作者 (年份). 書名. 出版社、ISBN、各章…」只留到書名。
 const bookOf = source => /^.+?\(\d{4}\)\.\s+(.+?)\./.exec(source)?.[1] ?? source.split(/[（(]/)[0];
+// 就醫提醒的每一項：發現、依據、可能的問題、出處。
+const causes = value => list(value).map(u => ({ finding: text(u.finding), basis: text(u.basis), possible: text(u.possible), why: text(u.why), advice: text(u.advice),
+  sources: list(u.sources).map(s => ({ name: text(s.name), url: /^https:\/\//.test(s.url) ? s.url : '' })) }));
 async function analysis(result) {
   const sources = new Map(list(result.sources).map(s => [s.chunk_id, `${text(s.section)}（${bookOf(text(s.source))}）`]));
   const cite = ids => [...new Set(texts(ids).map(id => sources.get(id)).filter(Boolean))];
@@ -75,8 +78,7 @@ async function analysis(result) {
     diet: list(result.diet_advice).map(a => ({ advice: text(a.advice), reason: text(a.reason), sources: cite(a.sources) })),
     diet_note: text(result.diet_note),
     products: await Promise.all(list(result.products).map(async p => { const item = await productOf(p.product_id); return { name: text(item.display_name) || text(p.name), form: text(item.form), reason: text(p.reason), caution: text(p.caution), url: /^https:\/\//.test(p.url) ? p.url : '' }; })),
-    urgent: list(result.urgent).map(u => ({ finding: text(u.finding), basis: text(u.basis), possible: text(u.possible), why: text(u.why), advice: text(u.advice),
-      sources: list(u.sources).map(s => ({ name: text(s.name), url: /^https:\/\//.test(s.url) ? s.url : '' })) })),
+    urgent: causes(result.urgent), visit_details: causes(result.visit_details),
     warnings: texts(result.warnings), reminders: texts(result.reminders), vet_visit: texts(result.vet_visit), disclaimer: text(result.disclaimer),
   };
 }
