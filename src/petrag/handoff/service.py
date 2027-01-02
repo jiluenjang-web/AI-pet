@@ -1,6 +1,6 @@
 """收到請求後的流程：讀固定快照 → 轉成 PetProfile → 跑 pipeline → 存報告 → 回報 Node。
 
-規則來自 docs/HEALTH-ADVICE.md：同一個 ID 只分析一次、先到的取消要記住、
+規則來自 doc/spec/health-advice.md：同一個 ID 只分析一次、先到的取消要記住、
 終態不覆寫、回報沒被確認就重送但不重新分析。
 """
 from __future__ import annotations

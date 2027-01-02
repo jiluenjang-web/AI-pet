@@ -4,7 +4,7 @@
 
 ## 目前已能操作
 
-general 確認物種、左右眼與舌像上傳、逐張結果及重試、固定示範追問、答案修改與保存、恢復和 JSON 下載。正式功能範圍見 [WORKFLOW](WORKFLOW.md)。
+general 確認物種、左右眼與舌像上傳、逐張結果及重試、固定示範追問、答案修改與保存、恢復和 JSON 下載。正式功能範圍見 [WORKFLOW](../spec/workflow.md)。
 
 ## Questionnaire v0.1 已完成初稿
 
@@ -12,7 +12,7 @@ general 確認物種、左右眼與舌像上傳、逐張結果及重試、固定
 
 ## 健康建議交接已接入，正式分析仍待串接
 
-第三階段已完成 Node 建立／固定快照、Python 通知與讀取、送達重試、取消、狀態回報、SSE 與 UI 恢復。提供獨立 Python 流程測試工具；正式健康建議分析、報告格式／API 與報告畫面仍未接入。預設 Node 8766、Python 8767，可設定同機網址；框架由下游自選。見 [交接實作](HEALTH-ADVICE.md)。
+第三階段已完成 Node 建立／固定快照、Python 通知與讀取、送達重試、取消、狀態回報、SSE 與 UI 恢復。提供獨立 Python 流程測試工具；正式健康建議分析、報告格式／API 與報告畫面仍未接入。預設 Node 8766、Python 8767，可設定同機網址；框架由下游自選。見 [交接實作](../spec/health-advice.md)。
 
 ## 現有暫行做法，尚非正式產品定案
 
@@ -40,7 +40,7 @@ general 確認物種、左右眼與舌像上傳、逐張結果及重試、固定
 
 目前建立契約已合併為 UI 產生的 health_advice_request_id，source.use_previous_snapshot 區分目前 session 與原快照；一般送出核對 session_version。Schema 已同步，版本初始／更新與儲存約束已於第一階段完成，健康建議交接執行程式已於第三階段完成。
 
-原圖現行政策：上傳保存成功後 30 天，每次成功讀取未到期原圖重設 expires_at 為讀取後 30 天，uploaded_at 不變；結果與快照保留。重拍新 ID、不覆寫舊圖；刪檔失敗保留路徑、記錯誤，下輪再試。讀取與清理協調、SQL 約束與保存已於第一階段實作，見 [保存實作](STORAGE.md)。
+原圖現行政策：上傳保存成功後 30 天，每次成功讀取未到期原圖重設 expires_at 為讀取後 30 天，uploaded_at 不變；結果與快照保留。重拍新 ID、不覆寫舊圖；刪檔失敗保留路徑、記錯誤，下輪再試。讀取與清理協調、SQL 約束與保存已於第一階段實作，見 [保存實作](../spec/storage.md)。
 
 資料庫已確認新增第三張 images 表，每張上傳原圖一筆，管理檔案位置與期限；與 sessions、health_advice_requests 共存 data/ai-pet.sqlite。images 五個基本欄位已定：image_id、session_id、file_path、uploaded_at、expires_at；識別已定 session_id + image_id，同組不同內容不得覆寫；SQL 約束、三表與原圖清理已於第一階段實作；HTTP 交接已接入，正式健康報告仍未接入。
 

@@ -6,8 +6,8 @@
 
 第一週開會時逐項確認，確認後把版本改成 v1.0。之後要改這份文件，照最後一節〈變更規則〉處理。
 
-- 甲的工作內容：[role-a-retrieval.md](role-a-retrieval.md)
-- 乙的工作內容：[role-b-reasoning.md](role-b-reasoning.md)
+- 甲的工作內容：[role-a-retrieval.md](../history/plans/role-a-retrieval.md)
+- 乙的工作內容：[role-b-reasoning.md](../history/plans/role-b-reasoning.md)
 - 模組設計的來龍去脈：[RAG 模組互動規格](https://claude.ai/artifact/PaEuoMX3GmZwk673Ttpth5)
 
 ## 1. 交接點總覽
@@ -240,7 +240,7 @@ retrieval:
 
 ### 用工具擋，不靠記性
 
-- `CODEOWNERS` 把 `src/petrag/contracts.py`、`src/petrag/config.py`、`src/petrag/vocab/`、`fixtures/`、`config.example.yaml`、`doc/shared-contract.md` 設成兩人都是 owner。
+- `CODEOWNERS` 把 `src/petrag/contracts.py`、`src/petrag/config.py`、`src/petrag/vocab/`、`fixtures/`、`config.example.yaml`、`doc/spec/retrieval.md` 設成兩人都是 owner。
 - `main` 開 branch protection：PR 必須經過 code owner review，CI 必須通過。
 - 改了契約卻沒更新 fixtures 時，`test_contracts.py` 會讓 CI 失敗。
 

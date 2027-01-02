@@ -1,4 +1,4 @@
-"""甲乙共用的資料格式與介面（doc/shared-contract.md 第 4 節）。
+"""甲乙共用的資料格式與介面（doc/spec/retrieval.md 第 4 節）。
 
 改這個檔案要照 shared-contract.md〈變更規則〉處理。
 """

@@ -2,7 +2,7 @@
 
 2026-12-10
 
-你負責「答案出去」這一半：把飼主的輸入整理成 PetProfile，規劃要查什麼，拿到甲的檢索結果和商品候選後生成建議，驗證後輸出，並做出可以展示的 demo。和甲之間的所有約定都寫在 [shared-contract.md](shared-contract.md)，開工前先讀那份。
+你負責「答案出去」這一半：把飼主的輸入整理成 PetProfile，規劃要查什麼，拿到甲的檢索結果和商品候選後生成建議，驗證後輸出，並做出可以展示的 demo。和甲之間的所有約定都寫在 [shared-contract.md](../../spec/retrieval.md)，開工前先讀那份。
 
 你**不用等甲**：開發期間一律用 `FakeRetriever`（`config.retrieval.impl: fake`），等甲的索引好了再切換成 `chroma`。
 

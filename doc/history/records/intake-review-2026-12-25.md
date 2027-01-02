@@ -1,6 +1,6 @@
 # 展示版驗收與隔日交接
 
-工作分支 `integration/vision-questionnaire-intake`。整合來源及 46 題分配見[交接規劃](VISION-INTAKE-HANDOFF.md)。只在本機展示，使用虛構資料。原個人版的測試資料和兩個來源分支均保留。
+工作分支 `integration/vision-questionnaire-intake`。整合來源及 46 題分配見[交接規劃](../design/vision-intake-handoff.md)。只在本機展示，使用虛構資料。原個人版的測試資料和兩個來源分支均保留。
 
 ## 先試這一輪
 

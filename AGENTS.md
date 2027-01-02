@@ -2,8 +2,8 @@
 
 ## 開始工作前
 
-1. 先讀 [當前共用決策](agent-shared/DECISIONS.md)，區分已確認規格、暫行實作、待決與歷史。
-2. 再讀 [文件導航](docs/README.md)，依任務查主要文件；資料格式以 [contracts](contracts/README.md) 為入口。
+1. 先讀 [當前共用決策](doc/core/decisions.md)，區分已確認規格、暫行實作、待決與歷史。
+2. 再讀 [文件導航](README.md)，依任務查主要文件；資料格式以 [contracts](doc/spec/contracts.md) 為入口。
 3. 修改前確認分支與現有變更；不要自行切換分支、覆蓋他人變更或提交／推送。使用者當次明確授權優先。
 
 ## 規格與文件

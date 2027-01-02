@@ -1,6 +1,6 @@
 # 健康建議交接：第三階段實作
 
-> 整合分支的新版規則見 [驗收與交接](../docs/INTAKE-REVIEW.md) 及 [新版 API](../docs/API.md)。舊版示範與下游只回報狀態的說明仍適用於舊客戶端。
+> 整合分支的新版規則見 [驗收與交接](../history/records/intake-review-2026-12-25.md) 及 [新版 API](api.md)。舊版示範與下游只回報狀態的說明仍適用於舊客戶端。
 
 更新：2026-12-13。Node 入口、UI 與本機 HTTP 交接已接入；正式 Python 健康建議分析與報告顯示尚未接入。`tools/mock-health-advice.py` 是可獨立啟動的流程測試工具，不進行醫療推論，不產生健康建議。
 
@@ -42,7 +42,7 @@ python tools/mock-health-advice.py --node-url http://127.0.0.1:8766 --port 8767
 
 ## 每條線的契約
 
-以下 Node 路徑以前綴 `/api/health-advice-requests` 為基準；`{id}` 都是 health_advice_request_id。Schema 與完整範例見 [契約索引](../contracts/README.md)。
+以下 Node 路徑以前綴 `/api/health-advice-requests` 為基準；`{id}` 都是 health_advice_request_id。Schema 與完整範例見 [契約索引](contracts.md)。
 
 | 方向／方法 | 路徑 | JSON Schema／回覆 |
 | --- | --- | --- |
@@ -77,7 +77,7 @@ SQLite 仍為三張表。請求列、固定 snapshot_json 與 sessions.data_json
 - Python 先完成就保留 completed。Node 先保存的有效終態固定，重複同態回報照常確認，不重複切畫面；不同終態拒絕覆寫。
 - Python 回報終態後等待 Node 確認最多 10 秒，失敗後等 10 秒、30 秒，共三次。測試工具保存未確認終態，重啟後補送，不重新分析；服務執行期間不無限自動補送。
 
-原圖期限與清理依 [STORAGE](STORAGE.md)。讀固定快照不讀取原圖 bytes，不延長原圖期限。測試工具自己的持久資料是 data/mock-health-advice.sqlite，與 Node 的 data/ai-pet.sqlite 分開，均不進 Git。
+原圖期限與清理依 [STORAGE](storage.md)。讀固定快照不讀取原圖 bytes，不延長原圖期限。測試工具自己的持久資料是 data/mock-health-advice.sqlite，與 Node 的 data/ai-pet.sqlite 分開，均不進 Git。
 
 ## 接正式 Python 時
 

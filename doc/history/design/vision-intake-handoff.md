@@ -1,13 +1,13 @@
 # 犬貓影像與問卷整合交接
 
-工作分支 `integration/vision-questionnaire-intake`。展示流程已接入。[實測與待確認事項](INTAKE-REVIEW.md)
+工作分支 `integration/vision-questionnaire-intake`。展示流程已接入。[實測與待確認事項](../records/intake-review-2026-12-25.md)
 
 | 來源 | 保留內容 |
 |---|---|
 | `feat/vision-questionnaire` @ 4265853 | 共用 Node 服務、SQLite、眼睛與舌像辨識、動態追問與健康建議交接 |
 | `feature/eye-tcvm-analysis` @ 6a9e9ca | 46 題題庫、眼睛清晰度檢查及結果格式。來源檔放在 `integration/intake/`，不啟動個人版伺服器 |
 
-下一位開發者請先看 [問卷介面](QUESTIONNAIRE-INTERFACE.md)、[儲存](STORAGE.md) 與 [API](API.md)。新版欄位映射與驗證位於 src/questionnaire/intake.mjs，畫面位於 public/intake.js。根目錄沿用整合版套件與啟動方式。原個人版的 general.js 可從來源提交查閱。勿加入金鑰、照片或實際資料庫。
+下一位開發者請先看 [問卷介面](questionnaire-interface.md)、[儲存](../../spec/storage.md) 與 [API](../../spec/api.md)。新版欄位映射與驗證位於 src/questionnaire/intake.mjs，畫面位於 public/intake.js。根目錄沿用整合版套件與啟動方式。原個人版的 general.js 可從來源提交查閱。勿加入金鑰、照片或實際資料庫。
 
 以下是專題決策及建議配置，未代表隊友已完成實作。舊客戶端維持 general-v0.1，新介面使用 general-intake-v1。
 
@@ -39,7 +39,7 @@
 
 **已確認**　以下規則適用於原有 46 題，不含影像辨識後的補充問卷。
 
-> 2026-12-27 更新：嘔吐題改為 `vomiting_days`（仍必答），`appetite` 加選項 `refuse`，新增選填的 `vomiting_24h`、`hours_since_meal`、`skin_coat`、`ear_airway`，`behavior` 加三個選項，共 50 題、16 題必答、34 題選填；這些題都是當次重新填寫。以下保留原分配。見 [欄位對照](../doc/intake-mapping.md)。
+> 2026-12-27 更新：嘔吐題改為 `vomiting_days`（仍必答），`appetite` 加選項 `refuse`，新增選填的 `vomiting_24h`、`hours_since_meal`、`skin_coat`、`ear_airway`，`behavior` 加三個選項，共 50 題、16 題必答、34 題選填；這些題都是當次重新填寫。以下保留原分配。見 [欄位對照](../../spec/intake-mapping.md)。
 
 **16 題必須回應，30 題選填**。物種須選犬或貓，其餘 15 題可選「不確定」。不新增題目。
 

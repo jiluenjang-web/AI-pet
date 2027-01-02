@@ -1,6 +1,6 @@
 # 模組測試教學
 
-這份給組員用：一次只測一個模組，看它收到什麼、交出什麼、結果正不正常，不用開網站。網站怎麼用、流程在做什麼，請看 [README](../README.md)。
+這份給組員用：一次只測一個模組，看它收到什麼、交出什麼、結果正不正常，不用開網站。網站怎麼用、流程在做什麼，請看 [README](../../README.md)。
 
 對應分支 `feature/connect-intake-to-petrag`（`d111090`，2026-12-27）。文中的輸出都是在這一版實際執行的結果。
 
@@ -141,9 +141,9 @@ llm = make_llm(cfg["llm"])
 
 箭頭上是傳過去的資料，編號對應第 3 節。
 
-![模組關係圖](module-testing-flow.png)
+![模組關係圖](../images/module-testing-flow.png)
 
-紅色是檢查點，黃色會呼叫模型，紫色是組 prompt，藍色是有存檔的地方。圖的原始碼是 [module-testing-flow.mmd](module-testing-flow.mmd)。
+紅色是檢查點，黃色會呼叫模型，紫色是組 prompt，藍色是有存檔的地方。圖的原始碼是 [module-testing-flow.mmd](../images/module-testing-flow.mmd)。
 
 ## 3. 逐個模組測試
 
@@ -304,7 +304,7 @@ print(*data_notes(pkg, profile), sep="\n")
 過敏原是從飼主寫的不良反應說明找出來的：家禽，推薦商品時會排除，請再自行核對。
 ```
 
-**怎樣算正常**：「吃雞肉會抓癢」變成 `allergies: ["家禽"]`；`intake` 保留代號給 P2 用。每一題對應到哪個欄位，見 [doc/intake-mapping.md](intake-mapping.md)。
+**怎樣算正常**：「吃雞肉會抓癢」變成 `allergies: ["家禽"]`；`intake` 保留代號給 P2 用。每一題對應到哪個欄位，見 [intake-mapping.md](../spec/intake-mapping.md)。
 
 ### P2 就醫攔截
 
@@ -582,7 +582,7 @@ python scripts/run_handoff.py --offline
 npm.cmd start
 ```
 
-打開 <http://127.0.0.1:8766/>，填問卷、拍照、送出。要填什麼、該看到什麼，照 [doc/acceptance.md](acceptance.md) 的表格做。想用 Gemini 就拿掉 `--offline`。
+打開 <http://127.0.0.1:8766/>，填問卷、拍照、送出。要填什麼、該看到什麼，照 [acceptance.md](acceptance.md) 的表格做。想用 Gemini 就拿掉 `--offline`。
 
 送出一次後，兩邊依序做這些事：
 
@@ -602,7 +602,7 @@ row[0], row[1]
 show(json.loads(row[2] or "{}"))
 ```
 
-`row[0]` 是請求 ID，用瀏覽器開 `http://127.0.0.1:8767/api/health-advice-requests/<ID>/report` 也看得到同一份。要先從網頁送出過一次，不然 `row` 是空的。完整的接口說明在 [docs/HEALTH-ADVICE.md](../docs/HEALTH-ADVICE.md)。
+`row[0]` 是請求 ID，用瀏覽器開 `http://127.0.0.1:8767/api/health-advice-requests/<ID>/report` 也看得到同一份。要先從網頁送出過一次，不然 `row` 是空的。完整的接口說明在 [docs/HEALTH-ADVICE.md](../spec/health-advice.md)。
 
 ### 一次跑多隻寵物
 

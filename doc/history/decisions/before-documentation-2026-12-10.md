@@ -1,6 +1,6 @@
 # 文件整理前的決策紀錄快照
 
-狀態：歷史紀錄，2026-12-10 保存。包含當時尚未更新的描述，不能當成目前規格。現況見 [共用決策](../../agent-shared/DECISIONS.md)。
+狀態：歷史紀錄，2026-12-10 保存。包含當時尚未更新的描述，不能當成目前規格。現況見 [共用決策](../../core/decisions.md)。
 
 ---
 
@@ -88,7 +88,7 @@
 
 ## 6. 最新已確認的契約決策（優先於歷史基準）
 
-詳細規格與範例：[contracts/README.md](../../contracts/README.md)。目前整合分支為 feat/vision-questionnaire，新 App 使用契約。舊 API 不自動遷移；legacy 副本已移除，原版本保留在眼睛分支，見第 8 節。
+詳細規格與範例：[contracts/README.md](../../spec/contracts.md)。目前整合分支為 feat/vision-questionnaire，新 App 使用契約。舊 API 不自動遷移；legacy 副本已移除，原版本保留在眼睛分支，見第 8 節。
 
 - 同次檢查以 pet_id/session_id 配對。眼睛左右各一張、預覽後選側；舌像一張、不帶 view。結果使用 images 清單。
 - 每張結果有 image_id、meta、status、image_quality、observations、retake_instructions、error。眼睛分側保留，不自動合併。

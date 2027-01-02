@@ -1,6 +1,6 @@
 # 健康建議請求與資料存取設計
 
-更新：2026-12-13。前三階段已接入 Node／UI：SQLite、照片重試、固定快照、Python HTTP 交接、取消／回報與 SSE。啟動方式與現況見 [交接實作](HEALTH-ADVICE.md)。正式 Python 健康建議與報告未接入；下文保留分次設計紀錄，其中「未實作」時間狀態由本段及實作文件取代。
+更新：2026-12-13。前三階段已接入 Node／UI：SQLite、照片重試、固定快照、Python HTTP 交接、取消／回報與 SSE。啟動方式與現況見 [交接實作](../../spec/health-advice.md)。正式 Python 健康建議與報告未接入；下文保留分次設計紀錄，其中「未實作」時間狀態由本段及實作文件取代。
 
 ## 已確認方向
 
@@ -132,11 +132,11 @@ images 不取代 sessions 中的視覺辨識結果，也不把原圖到期當成
 | uploaded_at | 原始上傳保存成功時間，讀取原圖時不改動 |
 | expires_at | 初始為 uploaded_at 後 30 天；成功讀取未到期原圖後改為該次讀取時間後 30 天 |
 
-續期示例：若原圖於 2026-12-20T02:05:00.000Z 再次成功讀取，到期改為 2027-01-19T02:05:00.000Z，uploaded_at 不變；見 [續期範例](examples/image-row-renewed.json)。此示例不增加第六個欄位。
+續期示例：若原圖於 2026-12-20T02:05:00.000Z 再次成功讀取，到期改為 2027-01-19T02:05:00.000Z，uploaded_at 不變；見 [續期範例](../../examples/image-row-renewed.json)。此示例不增加第六個欄位。
 
-使用者已確認這五個基本欄位。每張上傳原圖一筆，不把辨識 observations 複製到此表；辨識結果仍放檢查資料與固定快照。虛構單筆範例見 [image-row](examples/image-row.json)。
+使用者已確認這五個基本欄位。每張上傳原圖一筆，不把辨識 observations 複製到此表；辨識結果仍放檢查資料與固定快照。虛構單筆範例見 [image-row](../../examples/image-row.json)。
 
-已確認原圖到期且刪檔成功後，保留 images 的原紀錄，只將 file_path 改為 null；image_id、session_id、uploaded_at、expires_at 保留。UI 可顯示「原圖已到期刪除」，辨識結果與健康建議固定快照不隨之變動，見 [到期後範例](examples/image-row-expired.json)。
+已確認原圖到期且刪檔成功後，保留 images 的原紀錄，只將 file_path 改為 null；image_id、session_id、uploaded_at、expires_at 保留。UI 可顯示「原圖已到期刪除」，辨識結果與健康建議固定快照不隨之變動，見 [到期後範例](../../examples/image-row-expired.json)。
 
 不能只因到期就宣稱已刪除或先清空路徑。第一階段已實作：刪檔成功或確認缺檔後才清空路徑，其他失敗保留路徑記錄錯誤，下輪重試；續期／清理由同一佇列協調。
 
@@ -154,7 +154,7 @@ images 不取代 sessions 中的視覺辨識結果，也不把原圖到期當成
 
 sessions 目前確認七個欄位。session_version 與 data_json 一起成功保存，讀取時將版本一併回給 UI；Node 重啟不重設已保存版本。新 session 成功建立保存時 session_version=1；SQL 型別／約束仍待設計。
 
-一筆示意紀錄見 [session-row](examples/session-row.json)，使用虛構 ID／時間；data_json 為 JSON 字串，內容依現有內部 state 示範，並非正式資料表已建立或公開 API 契約。
+一筆示意紀錄見 [session-row](../../examples/session-row.json)，使用虛構 ID／時間；data_json 為 JSON 字串，內容依現有內部 state 示範，並非正式資料表已建立或公開 API 契約。
 
 data_json 保留影像結果、問卷及恢復所需內部資料，不是直接交付下游的公開資料包。送出時仍由彙整模組產生 session-package，再固定保存於健康建議請求。SQL 型別與完整性約束另待設計。
 
@@ -170,7 +170,7 @@ data_json 保留影像結果、問卷及恢復所需內部資料，不是直接�
 | status | 任務狀態：processing／cancelling／cancelled／completed／failed |
 | error_json | 任務 failed 時的分析錯誤 code／message；其他狀態為 null |
 
-一筆剛保存成功、尚未發送 request 的虛構紀錄見 [health-advice-request-row](examples/health-advice-request-row.json)。目前確認共十欄，snapshot_json 是 JSON 字串，內容與 [session-row](examples/session-row.json) 的資料配對。這是內部資料表示意，不是 HTTP API 回覆，也範例快照包含 ok 照片以符合已確認的最低門檻，不表示其他缺漏已補齊。
+一筆剛保存成功、尚未發送 request 的虛構紀錄見 [health-advice-request-row](../../examples/health-advice-request-row.json)。目前確認共十欄，snapshot_json 是 JSON 字串，內容與 [session-row](../../examples/session-row.json) 的資料配對。這是內部資料表示意，不是 HTTP API 回覆，也範例快照包含 ok 照片以符合已確認的最低門檻，不表示其他缺漏已補齊。
 
 前四項建立後固定；任務 status、error_json 與 request_status 可更新。修改 session 不改舊快照，再次正式送出建立新請求。通知狀態值與重試紀錄欄位已確認；SQL 約束仍待定；通知重試策略見下節。
 
@@ -251,7 +251,7 @@ health_advice_requests 的通知紀錄使用以下三欄；與七個核心欄位
 
 ## 通知內容
 
-入口通知下游時，JSON 只包含 health_advice_request_id。完整格式見 [Schema](../contracts/schemas/health-advice-notification.schema.json) 與 [範例](../contracts/examples/health-advice-notification.json)。
+入口通知下游時，JSON 只包含 health_advice_request_id。完整格式見 [Schema](../../../contracts/schemas/health-advice-notification.schema.json) 與 [範例](../../../contracts/examples/health-advice-notification.json)。
 
 下游收到 ID 後，透過我們的 API 讀取該請求的固定資料包。入口 API 位址由下游設定，不放進每次通知；照片結果與問卷不在通知中重複傳送。通知重試沿用同一 ID 與內容。
 
@@ -267,7 +267,7 @@ Node 對 Python 的這個入口送出通知 JSON；Python 回傳既有收件確�
 
 ## 下游收件確認格式
 
-下游接受通知後回 HTTP 202 Accepted，JSON 只回傳 health_advice_request_id，不帶 received。完整格式見 [Schema](../contracts/schemas/health-advice-notification-ack.schema.json) 與 [範例](../contracts/examples/health-advice-notification-ack.json)。
+下游接受通知後回 HTTP 202 Accepted，JSON 只回傳 health_advice_request_id，不帶 received。完整格式見 [Schema](../../../contracts/schemas/health-advice-notification-ack.schema.json) 與 [範例](../../../contracts/examples/health-advice-notification-ack.json)。
 
 入口須取得 HTTP 202、驗證 JSON 格式，並核對回覆 ID 與本次通知的 ID 一致，才將 request_status 設為 delivered。狀態碼非 202、缺欄位、格式錯誤或 ID 不符，均不能視為已確認收件；這些情況的具體錯誤分類仍待定。收件不代表已讀取資料或健康建議已完成。
 
@@ -291,7 +291,7 @@ GET /api/health-advice-requests/{health_advice_request_id}
 
 Python 將路徑中的參數替換為收到的請求 ID；使用 health_advice_request_id，不使用 session_id。這是已確認路徑，尚未實作。
 
-下游以 health_advice_request_id 讀取時，入口回傳兩個欄位：health_advice_request_id 與 session_package。完整格式見 [Schema](../contracts/schemas/health-advice-request-data.schema.json) 與 [範例](../contracts/examples/health-advice-request-data.json)。session_package 直接引用既有資料包契約，不另造影像或問卷格式。
+下游以 health_advice_request_id 讀取時，入口回傳兩個欄位：health_advice_request_id 與 session_package。完整格式見 [Schema](../../../contracts/schemas/health-advice-request-data.schema.json) 與 [範例](../../../contracts/examples/health-advice-request-data.json)。session_package 直接引用既有資料包契約，不另造影像或問卷格式。
 
 session_package 取自該請求建立時保存的 snapshot_json，不重新彙整目前的 session。之後修改回答或重拍，不影響舊請求的讀取內容。下游須核對回覆的請求 ID 與查詢一致；快照對應與不變性由保存／讀取流程保證，不能只靠 JSON Schema 驗證。
 
@@ -302,7 +302,7 @@ session_package 取自該請求建立時保存的 snapshot_json，不重新彙�
 | 找到該請求且成功讀取快照 | 200 OK | health-advice-request-data 固定資料包回覆 |
 | 找不到該請求 | 404 Not Found | request-error，code 為 health_advice_request_not_found |
 
-404 沿用 [request-error Schema](../contracts/schemas/request-error.schema.json)，code 為 health_advice_request_not_found，message 為「找不到指定的健康建議請求。」；完整內容見 [範例](../contracts/examples/health-advice-request-not-found.json)。error.request_id 用於追查本次 HTTP 查詢，與 health_advice_request_id 不同。
+404 沿用 [request-error Schema](../../../contracts/schemas/request-error.schema.json)，code 為 health_advice_request_not_found，message 為「找不到指定的健康建議請求。」；完整內容見 [範例](../../../contracts/examples/health-advice-request-not-found.json)。error.request_id 用於追查本次 HTTP 查詢，與 health_advice_request_id 不同。
 
 快照保存成功後才通知下游，因此此流程不另設「資料準備中」狀態。儲存讀取失敗等伺服器故障不應冒充查無請求，具體故障規格另待定。
 
@@ -354,7 +354,7 @@ POST /api/health-advice-requests/{health_advice_request_id}/cancel
 
 Node 使用原本的 health_advice_request_id 要求取消對應任務；「重試中斷」也使用同一 ID，不建立新健康建議請求。這個路徑尚未實作；取消要求已確認 body 留空，回覆採下列既定取消結果格式。
 
-已確認取消回覆 JSON 包含 health_advice_request_id 與 status，格式見 [Schema](../contracts/schemas/health-advice-cancellation-response.schema.json)，三種狀態如下：
+已確認取消回覆 JSON 包含 health_advice_request_id 與 status，格式見 [Schema](../../../contracts/schemas/health-advice-cancellation-response.schema.json)，三種狀態如下：
 
 | status | 意義與畫面行為 |
 | --- | --- |
@@ -403,13 +403,13 @@ POST /api/health-advice-requests/{health_advice_request_id}/status
 
 Python 使用原健康建議請求 ID 向此入口回報已取消或已完成；此入口只更新狀態，不建立新健康建議任務。與 Python 的取消入口分屬兩個服務。
 
-已確認通知 JSON 包含 health_advice_request_id 與 status，格式見 [Schema](../contracts/schemas/health-advice-status-notification.schema.json) 與 [已取消](../contracts/examples/health-advice-status-cancelled.json)／[已完成](../contracts/examples/health-advice-status-completed.json) 範例。
+已確認通知 JSON 包含 health_advice_request_id 與 status，格式見 [Schema](../../../contracts/schemas/health-advice-status-notification.schema.json) 與 [已取消](../../../contracts/examples/health-advice-status-cancelled.json)／[已完成](../../../contracts/examples/health-advice-status-completed.json) 範例。
 
-主動通知 status 已確認為 cancelled／completed／failed：cancelled 確認停止並返回資料頁，completed 表示分析完成（結果交付暫緩），failed 表示 Python 分析本身失敗。Node 收到 failed 後結束 loading、顯示失敗提示，保留原照片辨識結果與問卷，見 [失敗範例](../contracts/examples/health-advice-status-failed.json)。
+主動通知 status 已確認為 cancelled／completed／failed：cancelled 確認停止並返回資料頁，completed 表示分析完成（結果交付暫緩），failed 表示 Python 分析本身失敗。Node 收到 failed 後結束 loading、顯示失敗提示，保留原照片辨識結果與問卷，見 [失敗範例](../../../contracts/examples/health-advice-status-failed.json)。
 
 Node 須核對 JSON 與網址的請求 ID 相同。failed 與「通知未確認」是不同情況：後者不能將已完成的分析改為 failed。此通知不含健康建議結果；failed 通知必須帶 error 物件，內含非空 code 與 message；其他狀態不帶 error。已確認範例為 code: analysis_failed、message:「健康建議分析失敗，請稍後再試。」。code 供程式辨識，message 可顯示給使用者，不含 Python 原始錯誤堆疊；完整錯誤代碼表另待確認；分析失敗後的重跑原則見下節。取消 POST 的回覆狀態不因本次新增而改變。
 
-已確認 Node 驗證並保存狀態成功後，回 HTTP 200 OK，JSON 僅包含原 health_advice_request_id，見 [Schema](../contracts/schemas/health-advice-status-ack.schema.json) 與 [範例](../contracts/examples/health-advice-status-ack.json)。Python 須核對 HTTP 200、JSON 格式及 ID 相同，才視為這次狀態通知已交付。未保存成功不能回成功收件。
+已確認 Node 驗證並保存狀態成功後，回 HTTP 200 OK，JSON 僅包含原 health_advice_request_id，見 [Schema](../../../contracts/schemas/health-advice-status-ack.schema.json) 與 [範例](../../../contracts/examples/health-advice-status-ack.json)。Python 須核對 HTTP 200、JSON 格式及 ID 相同，才視為這次狀態通知已交付。未保存成功不能回成功收件。
 
 已確認狀態通知重送規則：Python 每次最多等待 Node 收件確認 10 秒；第一次未取得確認後等 10 秒再送，第二次仍失敗後等 30 秒再送，自動最多三次（含第一次）。等待間隔自前次失敗起算，重送沿用相同 health_advice_request_id 與 status，不重新分析、不產生新請求。
 
@@ -443,12 +443,12 @@ UI 在送出前產生 health_advice_request_id，Node 接受這個 ID，驗證�
 
 ### 建立 JSON 與資料來源
 
-完整格式見 [Schema](../contracts/schemas/health-advice-create-request.schema.json)，外層只含 health_advice_request_id 與 source：
+完整格式見 [Schema](../../../contracts/schemas/health-advice-create-request.schema.json)，外層只含 health_advice_request_id 與 source：
 
 | source.use_previous_snapshot | 必填來源欄位 | Node 取資料方式 |
 | --- | --- | --- |
-| false | session_id、session_version | 核對目前版本，保存一份新固定快照；見 [一般送出](../contracts/examples/health-advice-create-session.json) |
-| true | health_advice_request_id | 取失敗來源請求的固定快照內容；見 [原快照重跑](../contracts/examples/health-advice-create-snapshot.json) |
+| false | session_id、session_version | 核對目前版本，保存一份新固定快照；見 [一般送出](../../../contracts/examples/health-advice-create-session.json) |
+| true | health_advice_request_id | 取失敗來源請求的固定快照內容；見 [原快照重跑](../../../contracts/examples/health-advice-create-snapshot.json) |
 
 true／false 為 JSON boolean，不接受字串或省略。兩種來源欄位不可混用；true 不帶 session_id 或 session_version。外層 ID 是這次新請求，source 內 ID 是舊失敗請求，Node 須驗證新舊不同與來源資格。UI 不上傳整份資料包，Node 讀取已保存內容。
 
@@ -462,7 +462,7 @@ Node 對已成功保存的相同 ID／相同建立內容回原請求，不重建
 
 ### 成功回覆與 HTTP 狀態
 
-Node 保存快照與請求成功後，JSON 只回原 health_advice_request_id，見 [Schema](../contracts/schemas/health-advice-create-response.schema.json) 與 [範例](../contracts/examples/health-advice-create-response.json)。UI 核對回覆 ID 與本次送出的 ID 一致。這個回覆不等待 Python 收件，也不代表分析完成；ID 已由 UI 產生本身更不能代表保存成功。
+Node 保存快照與請求成功後，JSON 只回原 health_advice_request_id，見 [Schema](../../../contracts/schemas/health-advice-create-response.schema.json) 與 [範例](../../../contracts/examples/health-advice-create-response.json)。UI 核對回覆 ID 與本次送出的 ID 一致。這個回覆不等待 Python 收件，也不代表分析完成；ID 已由 UI 產生本身更不能代表保存成功。
 
 | 情況 | HTTP 狀態碼 | 回覆 |
 | --- | --- | --- |
@@ -504,7 +504,7 @@ GET /api/health-advice-requests/{health_advice_request_id}/status
 
 UI 以原請求 ID 讀取 Node 已保存的狀態，供重新整理後恢復原畫面。這個 GET 不建立請求、不觸發健康建議分析，也不要求 Node 定時查詢 Python。Python 主動回報仍使用相同路徑的 POST，兩者方法與呼叫方不同。
 
-已確認成功回覆包含 health_advice_request_id 與 status，格式見 [Schema](../contracts/schemas/health-advice-status-response.schema.json)：
+已確認成功回覆包含 health_advice_request_id 與 status，格式見 [Schema](../../../contracts/schemas/health-advice-status-response.schema.json)：
 
 | status | 意義 |
 | --- | --- |
@@ -518,7 +518,7 @@ UI 以原請求 ID 讀取 Node 已保存的狀態，供重新整理後恢復原�
 
 已確認 GET 回覆 status=failed 時必須帶 error，沿用 Python 主動通知中已保存的 code 與可顯示 message；其他狀態不帶 error。這讓重新整理後仍能顯示原失敗原因。不是每次查詢重新產生錯誤，也不回傳 Python 原始錯誤堆疊。GET 本身查詢失敗的錯誤與任務 failed 仍是不同層次。
 
-已確認狀態查詢找到請求並成功讀取時回 HTTP 200 OK，包含任務 status=failed 的情況：這表示查詢成功，不是分析成功。找不到請求回 HTTP 404 Not Found，沿用既有 request-error 格式，code=health_advice_request_not_found、message=「找不到指定的健康建議請求。」、request_id 追查本次 HTTP 查詢，見 [錯誤範例](../contracts/examples/health-advice-request-not-found.json)。
+已確認狀態查詢找到請求並成功讀取時回 HTTP 200 OK，包含任務 status=failed 的情況：這表示查詢成功，不是分析成功。找不到請求回 HTTP 404 Not Found，沿用既有 request-error 格式，code=health_advice_request_not_found、message=「找不到指定的健康建議請求。」、request_id 追查本次 HTTP 查詢，見 [錯誤範例](../../../contracts/examples/health-advice-request-not-found.json)。
 
 此入口尚未實作。儲存讀取故障等其他錯誤仍待確認；UI 後續更新方向見下節；不能把讀取故障冒充查無請求。
 
@@ -528,7 +528,7 @@ UI 以原請求 ID 讀取 Node 已保存的狀態，供重新整理後恢復原�
 
 重新整理或斷線重連時，UI 再以既定 GET /api/health-advice-requests/{health_advice_request_id}/status 讀取最新已保存狀態，以補回斷線期間漏掉的變化。不因重新連線建立新任務，不把連線中斷當作分析停止或失敗。
 
-必須先保存狀態再通知 UI；資料庫中的狀態仍為恢復依據，不能只靠即時訊息保存任務結果。已確認即時通知的 JSON 內容直接沿用 [health-advice-status-response](../contracts/schemas/health-advice-status-response.schema.json)，不另定另一套狀態格式：health_advice_request_id 加 status，僅 failed 帶已保存的 error。UI 主動查詢與收到通知使用相同內容驗證與畫面處理，並核對請求 ID。
+必須先保存狀態再通知 UI；資料庫中的狀態仍為恢復依據，不能只靠即時訊息保存任務結果。已確認即時通知的 JSON 內容直接沿用 [health-advice-status-response](../../../contracts/schemas/health-advice-status-response.schema.json)，不另定另一套狀態格式：health_advice_request_id 加 status，僅 failed 帶已保存的 error。UI 主動查詢與收到通知使用相同內容驗證與畫面處理，並核對請求 ID。
 
 只共用 JSON 資料內容，SSE 的事件名稱與封裝見下節，其他連線控制另待細定；這亦不改動 Python → Node 主動通知的三態契約。已確認 Node → UI 使用 SSE（Server-Sent Events），讓 UI 建立持續的 HTTP 連線接收狀態更新；送出與中斷操作仍走一般 HTTP API。SSE 只負責 Node 到 UI 的通知，不改變 Python → Node 的 HTTP POST 回報。
 
@@ -552,7 +552,7 @@ UI 以請求 ID 建立 SSE 連線，只訂閱該筆任務狀態變化，不建�
 
 已確認分析尚未終止時 SSE 斷線，UI 保留原「正在分析」或「正在中斷分析」畫面，旁邊顯示「連線中斷，正在重新連線。」。不把斷線當作分析失敗，不建立新請求；重連後依 Node 傳來的目前已保存狀態更新畫面。只有收到有效狀態才更新任務結果，不根據連線錯誤推斷 Python 任務狀態。
 
-已確認初次狀態與後續狀態更新都使用 event: status；data 放符合 health-advice-status-response 的 JSON，每則事件以空白行結束，見 [SSE 範例](../contracts/examples/health-advice-status-event.sse)。UI 依 status 事件接收並解析 JSON，再核對請求 ID 與資料格式。事件名稱不是資料內的任務 status 欄位，JSON 欄位不因此增加。
+已確認初次狀態與後續狀態更新都使用 event: status；data 放符合 health-advice-status-response 的 JSON，每則事件以空白行結束，見 [SSE 範例](../../../contracts/examples/health-advice-status-event.sse)。UI 依 status 事件接收並解析 JSON，再核對請求 ID 與資料格式。事件名稱不是資料內的任務 status 欄位，JSON 欄位不因此增加。
 
 此入口尚未實作。認證與查無請求處理、首次讀取與訂閱的並行一致性仍待確認；須避免先送新狀態後又送舊狀態造成 UI 倒退。
 
@@ -712,4 +712,4 @@ SQLite 三表、版本、原圖驗證保存、讀取續期與清理已實作；�
 
 ## 2026-12-12 第二階段現況
 
-單張保存原圖重試、操作狀態查詢、60 秒模型逾時且不自動重送、照片期間並行填答及重新整理／重啟恢復已實作。新增 UI 專用 photos 投影，固定下游資料包格式不變。實際介面、保存邊界與初次雙眼進度以 [照片辨識與恢復](PHOTO-ANALYSIS.md) 為準；本文件先前關於照片 API 待實作的段落已由此現況取代。健康建議建立、Python 通知／取消／回報及 SSE 仍待第三階段。
+單張保存原圖重試、操作狀態查詢、60 秒模型逾時且不自動重送、照片期間並行填答及重新整理／重啟恢復已實作。新增 UI 專用 photos 投影，固定下游資料包格式不變。實際介面、保存邊界與初次雙眼進度以 [照片辨識與恢復](../../spec/photo-analysis.md) 為準；本文件先前關於照片 API 待實作的段落已由此現況取代。健康建議建立、Python 通知／取消／回報及 SSE 仍待第三階段。

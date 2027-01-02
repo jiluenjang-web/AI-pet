@@ -1,6 +1,6 @@
 # 問卷介面與題庫設計交接
 
-> 整合分支的新版規則見 [驗收與交接](../docs/INTAKE-REVIEW.md) 及 [新版 API](../docs/API.md)。舊版示範與下游只回報狀態的說明仍適用於舊客戶端。
+> 整合分支的新版規則見 [驗收與交接](../records/intake-review-2026-12-25.md) 及 [新版 API](../../spec/api.md)。舊版示範與下游只回報狀態的說明仍適用於舊客戶端。
 
 更新：2026-12-17。問卷 v0.1 已接入；本頁說明目前固定題庫、選題規則及介面邊界。題目是產品初稿，仍需專業審閱，不等同獸醫診斷。
 
@@ -21,20 +21,20 @@ flowchart TD
 
 ## 已可直接重用
 
-[public/questionnaire.js](../public/questionnaire.js) 的 createQuestionForm 接收 question、answer、onSave、onSavingChange、onError，回傳 DOM form。單選、複選、文字、數字、日期五種題型共用同一元件；具備儲存中防重複、不確定／跳過、欄位錯誤、已答修改及未保存草稿標記。元件不自行選題、不連 API、不編寫題目。
+[public/questionnaire.js](../../../public/questionnaire.js) 的 createQuestionForm 接收 question、answer、onSave、onSavingChange、onError，回傳 DOM form。單選、複選、文字、數字、日期五種題型共用同一元件；具備儲存中防重複、不確定／跳過、欄位錯誤、已答修改及未保存草稿標記。元件不自行選題、不連 API、不編寫題目。
 
-[public/app.js](../public/app.js) 負責將 onSave 接到回答 API、刷新 session 及保留尚未保存草稿。general v0.1 與 followup v0.1 共用相同表單與 answers 入口；各題可個別儲存、修改、不確定或跳過，重新載入恢復。
+[public/app.js](../../../public/app.js) 負責將 onSave 接到回答 API、刷新 session 及保留尚未保存草稿。general v0.1 與 followup v0.1 共用相同表單與 answers 入口；各題可個別儲存、修改、不確定或跳過，重新載入恢復。
 
 目前 API 與格式：
 
 | 接點 | 內容／契約 |
 | --- | --- |
-| Node → UI：session.pending | [question-set](../contracts/schemas/question-set.schema.json)，待問題目 |
+| Node → UI：session.pending | [question-set](../../../contracts/schemas/question-set.schema.json)，待問題目 |
 | Node → UI：session.answered | 原題 question 與 answer 配對，供修改 |
-| UI → Node：POST /api/sessions/{id}/answers | [questionnaire-response](../contracts/schemas/questionnaire-response.schema.json)，接受 followup／followup-v0.1 或 general／general-v0.1 |
-| 保存 → 下游 | [session-package](../contracts/schemas/session-package.schema.json) 中 questionnaire_responses；影像與回答各自保存 |
+| UI → Node：POST /api/sessions/{id}/answers | [questionnaire-response](../../../contracts/schemas/questionnaire-response.schema.json)，接受 followup／followup-v0.1 或 general／general-v0.1 |
+| 保存 → 下游 | [session-package](../../../contracts/schemas/session-package.schema.json) 中 questionnaire_responses；影像與回答各自保存 |
 
-完整資料範例：[五題型題目](../contracts/examples/question-set.json)、[回答](../contracts/examples/questionnaire-response.json)。範例版本是格式示意，實際回傳題目的 questionnaire_version 才是填答版本，不能任意混用。
+完整資料範例：[五題型題目](../../../contracts/examples/question-set.json)、[回答](../../../contracts/examples/questionnaire-response.json)。範例版本是格式示意，實際回傳題目的 questionnaire_version 才是填答版本，不能任意混用。
 
 question_id 是題目的穩定代號；question_instance_id 是「這次檢查、這張照片所問的這一次題目」。同一題可能分別問左眼、右眼，因此不能只用 question_id 去重。實例 ID 由程式產生，設計同仁不必手填。unknown 表示已問但不知道、skipped 表示主動跳過；not_asked 由系統記錄，不能讓 UI 偽造回答。它們都不等於否定答案。
 
@@ -50,7 +50,7 @@ question_id 是題目的穩定代號；question_instance_id 是「這次檢查�
 
 可先用表格交付以上欄位；不要求同仁寫 JavaScript 或資料庫。這是交接清單，不代表已定案的新題庫匯入 Schema。
 
-題庫規則目前沒有通用 JSON 匯入／管理後台。現行示範定義位於 [templates.mjs](../src/questionnaire/templates.mjs)，示範選題位於 [selection.mjs](../src/questionnaire/selection.mjs)，回答驗證位於 [answers.mjs](../src/questionnaire/answers.mjs)。同仁交付正式內容後，再依實際需要接入 general 問卷與可配置題庫；不能只替換題目文字就宣稱正式問卷已完成。
+題庫規則目前沒有通用 JSON 匯入／管理後台。現行示範定義位於 [templates.mjs](../../../src/questionnaire/templates.mjs)，示範選題位於 [selection.mjs](../../../src/questionnaire/selection.mjs)，回答驗證位於 [answers.mjs](../../../src/questionnaire/answers.mjs)。同仁交付正式內容後，再依實際需要接入 general 問卷與可配置題庫；不能只替換題目文字就宣稱正式問卷已完成。
 
 ## 分工與驗收
 

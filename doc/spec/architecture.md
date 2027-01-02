@@ -20,7 +20,7 @@ delivery：health-advice-delivery-response"| UI
     Python -->|"health-advice-cancellation-response"| Node
 ```
 
-Node 以既有 server.mjs 暴露 API；SQLite 與服務端處理集中在 health-advice/service.mjs。完整端點、回覆碼與取消語意見 [交接實作](HEALTH-ADVICE.md)。Python 測試工具不產生健康報告，正式下游尚未接入。
+Node 以既有 server.mjs 暴露 API；SQLite 與服務端處理集中在 health-advice/service.mjs。完整端點、回覆碼與取消語意見 [交接實作](health-advice.md)。Python 測試工具不產生健康報告，正式下游尚未接入。
 
 
 更新：2026-12-13。狀態：目前實作與已確認責任邊界。總覽中的虛線保留正式健康推論未接入的邊界；第三階段 HTTP 交接已接入，見上圖。
@@ -63,7 +63,7 @@ SQLite data/ai-pet.sqlite")]
     Aggregate -.->|"未串接：交付契約已定"| Next
 ```
 
-圖上的名稱是交換資料的契約，不是每個模組各自獨立的伺服器。現在只有一個 Node HTTP 服務，模組間主要是 JavaScript 函式呼叫。真正對外的入口見 [API](API.md)，正式資料形狀見 [契約](../contracts/README.md)。
+圖上的名稱是交換資料的契約，不是每個模組各自獨立的伺服器。現在只有一個 Node HTTP 服務，模組間主要是 JavaScript 函式呼叫。真正對外的入口見 [API](api.md)，正式資料形狀見 [契約](contracts.md)。
 
 ## 程式對應
 
@@ -89,16 +89,16 @@ SQLite data/ai-pet.sqlite")]
 
 ## 兩種 JSON 不同
 
-Gemini 原始答案包含每項 detail 與 finding，由 gemini.mjs 的 modelSchema 定義；對外結果由 [image-analysis-result Schema](../contracts/schemas/image-analysis-result.schema.json) 定義。analyze 會把不清楚的項目改為 unknown、整理區域與狀態，兩份格式不能直接互換。
+Gemini 原始答案包含每項 detail 與 finding，由 gemini.mjs 的 modelSchema 定義；對外結果由 [image-analysis-result Schema](../../contracts/schemas/image-analysis-result.schema.json) 定義。analyze 會把不清楚的項目改為 unknown、整理區域與狀態，兩份格式不能直接互換。
 
 ## 範圍與資料來源
 
 視覺模組描述可見外觀及品質；追問補資料；彙整只配對。辨證、風險、就醫分流及照護建議屬下游。新結果不帶 safety。
 
-研究資料不是每次分析時即時查詢的知識服務。開發者／Agent 從 [來源索引](../research/vision/sources/index.md) 提出特徵定義，經使用者確認後落實到特徵規格、提示詞、Schema 與測試。正式採用的特徵見 [FEATURES](FEATURES.md)。
+研究資料不是每次分析時即時查詢的知識服務。開發者／Agent 從 [來源索引](../../research/vision/sources/index.md) 提出特徵定義，經使用者確認後落實到特徵規格、提示詞、Schema 與測試。正式採用的特徵見 [FEATURES](features.md)。
 
 Desktop 的 flow.md 是使用者的 Excalidraw 圖，不放決策筆記，也不改成 Mermaid。本文 Mermaid 是 repository 的版本化架構說明；之後改邊界時須對照兩者，不互相覆蓋。
 
-2026-12-12 第一階段已切換 SQLite，原圖以檔案保存並由 images 表管理；完整資料位置與一致性見 [保存實作](STORAGE.md)。下游健康建議 API 尚未接入。
+2026-12-12 第一階段已切換 SQLite，原圖以檔案保存並由 images 表管理；完整資料位置與一致性見 [保存實作](storage.md)。下游健康建議 API 尚未接入。
 
 Groq 供應商位於 src/vision/groq.mjs；兩家共用 src/vision/model-contract.mjs 的提示詞、輸出規格與整理檢查。UI mode=live 代表 Gemini、groq 代表 Groq；實際切換由使用者決定，沒有自動 fallback。

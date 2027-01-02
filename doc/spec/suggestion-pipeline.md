@@ -1,6 +1,6 @@
 # Python 開發說明
 
-這份給要改 Python 建議流程（`src/petrag/`）的人看。網站怎麼用、每一步在做什麼，請看 [README](../README.md)；逐個模組怎麼測，請看[模組測試教學](module-testing.md)。
+這份給要改 Python 建議流程（`src/petrag/`）的人看。網站怎麼用、每一步在做什麼，請看 [README](../../README.md)；逐個模組怎麼測，請看[模組測試教學](../guide/module-testing.md)。
 
 ## 兩個程式怎麼接
 
@@ -10,7 +10,7 @@ Node 通知請求 ID，`petrag` 向 Node 讀固定快照，轉成 `PetProfile` �
 - 我們的資料庫 `data/petrag.sqlite` 只存請求狀態和報告；問卷和照片結果由 Node 的 `data/ai-pet.sqlite` 保存，不重複存一份。
 - 不要和 `tools/mock-health-advice.py` 同時開，兩者用同一個 port。
 - `.env` 兩邊共用（範例見 `.env.example`）；`config.yaml` 只給 Python 用，沒有這個檔案就用 `config.example.yaml`。
-- 就醫提示的規則和欄位對照見 [intake-mapping.md](intake-mapping.md)，資料契約見 [contracts/](../contracts/README.md)。
+- 就醫提示的規則和欄位對照見 [intake-mapping.md](intake-mapping.md)，資料契約見 [contracts/](contracts.md)。
 
 ## Prompt 組裝
 
@@ -66,7 +66,7 @@ plan = llm.generate_json(p.system, p.messages, schema=p.schema)
 streamlit run viewer/app.py
 ```
 
-沒有 `GEMINI_API_KEY` 時會用離線示範模式，詳見 [viewer/README.md](../viewer/README.md)。
+沒有 `GEMINI_API_KEY` 時會用離線示範模式，詳見 [Demo 頁面說明](../guide/usage.md)。
 
 ## 評估建議品質（`scripts/eval_llm.py`）
 

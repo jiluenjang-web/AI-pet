@@ -8,7 +8,7 @@
 
 > 本作品只供參考，不取代獸醫診斷。知識庫的內容還在等獸醫審核。
 
-<img src="doc/report-example.png" alt="一份報告的範例：健康狀態、飲食建議、推薦商品、注意事項和看診提醒" width="560">
+<img src="doc/images/report-example.png" alt="一份報告的範例：健康狀態、飲食建議、推薦商品、注意事項和看診提醒" width="560">
 
 這份範例的文字由 Gemini 產生，照片用的是固定的示範資料。
 
@@ -100,7 +100,7 @@ Gemini 免費版有每日上限，`gemini-3.6-flash` 是每天 20 次（2026-12-
 
 一次檢查分十步，其中三步（藍框）用生成式 AI，其他都是固定規則的程式。
 
-<img src="doc/check-flow.svg" alt="一次檢查的十步流程：網頁負責問卷、照片和快照，Python 負責就醫檢查、檢索、選商品和寫建議" width="760">
+<img src="doc/images/check-flow.svg" alt="一次檢查的十步流程：網頁負責問卷、照片和快照，Python 負責就醫檢查、檢索、選商品和寫建議" width="760">
 
 ### 1. 填寫問卷
 
@@ -146,7 +146,7 @@ Gemini 免費版有每日上限，`gemini-3.6-flash` 是每天 20 次（2026-12-
 - **為什麼**：讓 AI 根據找到的書面資料回答，而不是憑印象。這種做法叫 RAG（檢索增強生成）。
 - **技術**：有兩種找法，在設定檔切換。
   - **離線比對**（預設）：看問句和段落有多少相同的字詞，不用金鑰。
-  - **向量搜尋**：Embedding 把文字轉成 768 個數字，意思相近的文字，數字也相近，再由 Chroma 向量資料庫找出最接近的段落。要先[建索引](doc/acceptance.md#gemini-版真的看照片真的寫建議)。
+  - **向量搜尋**：Embedding 把文字轉成 768 個數字，意思相近的文字，數字也相近，再由 Chroma 向量資料庫找出最接近的段落。要先[建索引](doc/guide/acceptance.md#gemini-版真的看照片真的寫建議)。
 
 ### 8. 篩選商品
 
@@ -176,7 +176,7 @@ Gemini 免費版有每日上限，`gemini-3.6-flash` 是每天 20 次（2026-12-
 | 照片看錯 | 看不清楚就標「無法判斷」或請飼主重拍，舌頭顏色再問過飼主 | 2 |
 | 飼主把報告當成診斷 | 每份報告都附免責聲明，缺少哪些資料也會寫出來 | 10 |
 
-完整的就醫規則，以及哪些來自獸醫系、哪些是我們自己的判斷，寫在[兩級就醫提示](doc/intake-mapping.md#兩級就醫提示)。
+完整的就醫規則，以及哪些來自獸醫系、哪些是我們自己的判斷，寫在[兩級就醫提示](doc/spec/intake-mapping.md#兩級就醫提示)。
 
 ## 目前限制
 
@@ -215,11 +215,11 @@ python -m pytest
 
 | 想做什麼 | 看哪一份 |
 | --- | --- |
-| 單獨測試某個模組，或找出結果不好的原因 | [模組測試教學](doc/module-testing.md) |
-| 驗收就醫提示 | [就醫提示驗收步驟](doc/acceptance.md) |
-| 改 Python 的建議流程 | [Python 開發說明](doc/development.md) |
-| 看問卷答案怎麼對應，或查就醫規則 | [資料對照](doc/intake-mapping.md) |
+| 單獨測試某個模組，或找出結果不好的原因 | [模組測試教學](doc/guide/module-testing.md) |
+| 驗收就醫提示 | [就醫提示驗收步驟](doc/guide/acceptance.md) |
+| 改 Python 的建議流程 | [Python 開發說明](doc/spec/suggestion-pipeline.md) |
+| 看問卷答案怎麼對應，或查就醫規則 | [資料對照](doc/spec/intake-mapping.md) |
 | 改知識庫 | [知識庫說明](data/kb/README.md) |
-| 改網頁、照片或問卷 | [Node 文件導航](docs/README.md) |
-| 查兩個程式的資料契約 | [契約說明](contracts/README.md) |
+| 改網頁、照片或問卷 | [Node 文件導航](README.md) |
+| 查兩個程式的資料契約 | [契約說明](doc/spec/contracts.md) |
 | 用 AI Agent 開發 | [Agent 工作指引](AGENTS.md) |

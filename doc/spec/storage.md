@@ -40,7 +40,7 @@ GET /api/sessions/{session_id}/images/{image_id} 提供原圖，成功為圖片 
 
 啟動時清理一次、運行中每小時清理。讀取、續期、原圖寫入與清理由同一佇列協調，避免執行中的有效讀取被刪檔。刪除成功後才設 file_path=null，保留其餘紀錄；缺檔視為已無檔可刪，完成清理紀錄。刪檔或更新失敗記錄到服務 logger，保留路徑並於下輪重試，不影響其他照片。清理不修改 session_version、辨識結果、問卷或固定快照。
 
-目前僅支援一個 Node 入口服務管理此資料目錄；Python 不直接讀寫 SQLite。不要同時啟動兩個 Node 入口管理同一原圖目錄。保存原圖重試按鈕、重新開頁預覽與照片狀態查詢已於第二階段接入，詳見 [照片辨識與恢復](PHOTO-ANALYSIS.md)。
+目前僅支援一個 Node 入口服務管理此資料目錄；Python 不直接讀寫 SQLite。不要同時啟動兩個 Node 入口管理同一原圖目錄。保存原圖重試按鈕、重新開頁預覽與照片狀態查詢已於第二階段接入，詳見 [照片辨識與恢復](photo-analysis.md)。
 
 ## 驗證
 
@@ -48,4 +48,4 @@ storage.test、images.test 與 persistence-api.test 涵蓋重啟持久化、版�
 
 ## 第三階段：請求與來源同交易保存
 
-health_advice_requests 的固定快照／請求列與 sessions.data_json.health_advice_requests 的 id/source 紀錄由同步 BEGIN IMMEDIATE 交易一起保存；失敗全部回滾，成功才發 HTTP。來源紀錄支援重啟後同 ID／同內容去重，不屬於版本內容、不進下游 package。保留三張表，新增 report 欄位。Python 透過 Node API 讀固定快照，不直接查 Node SQL；測試 Python 使用自己的 data/mock-health-advice.sqlite。見 [交接實作](HEALTH-ADVICE.md)。
+health_advice_requests 的固定快照／請求列與 sessions.data_json.health_advice_requests 的 id/source 紀錄由同步 BEGIN IMMEDIATE 交易一起保存；失敗全部回滾，成功才發 HTTP。來源紀錄支援重啟後同 ID／同內容去重，不屬於版本內容、不進下游 package。保留三張表，新增 report 欄位。Python 透過 Node API 讀固定快照，不直接查 Node SQL；測試 Python 使用自己的 data/mock-health-advice.sqlite。見 [交接實作](health-advice.md)。

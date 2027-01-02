@@ -12,7 +12,7 @@
 
 ## 研究候選與採用特徵不同
 
-來源 index 保留當時二十項研究候選；使用者後來移除 deep_red_tongue，目前正式輸出是十九項。當前採用清單與操作定義見 [FEATURES](../docs/FEATURES.md)，不要改寫歷史研究來假裝二十項從未存在。
+來源 index 保留當時二十項研究候選；使用者後來移除 deep_red_tongue，目前正式輸出是十九項。當前採用清單與操作定義見 [FEATURES](../doc/spec/features.md)，不要改寫歷史研究來假裝二十項從未存在。
 
 來源中的疾病或證候解讀不等於視覺輸出標籤。把資料整理成規格後才落實到提示詞、契約與測試，不在每次照片分析時重新搜尋文獻。
 
@@ -24,6 +24,6 @@
 
 ## 本機工具
 
-collect-sources.py 與 build-source-entries.py 讀寫 sources；collect-photos.py、collect-extra-photos.py、finalize-photos.py 讀寫 photos。腳本名稱以 [目錄遷移](../docs/history/FOLDER-MIGRATION-2026-12-10.md) 為準。重新執行可能下載或改寫索引，不能為了驗證文件而自動執行。
+collect-sources.py 與 build-source-entries.py 讀寫 sources；collect-photos.py、collect-extra-photos.py、finalize-photos.py 讀寫 photos。腳本名稱以 [目錄遷移](../doc/history/records/folder-migration-2026-12-10.md) 為準。重新執行可能下載或改寫索引，不能為了驗證文件而自動執行。
 
 本機 questionnaire-v0.1.md 是研究草案；正式問卷設計已暫停，不直接載入產品題庫。歷史附件不因文件整理而刪改。

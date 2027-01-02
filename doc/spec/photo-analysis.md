@@ -49,7 +49,7 @@ photo-jobs.test 覆蓋單側重試、並行問卷與另一眼、重複／替換�
 
 ## 2026-12-16：逐張取消辨識
 
-每張正在辨識的結果卡片顯示「取消辨識」；上傳／登記前暫不可按，伺服器確認任務後開放。POST /api/sessions/{session_id}/images/{image_id}/cancel，空 body，回 HTTP 200 與既有 image-analysis-status-response。取消成功 is_analyzing=false、last_error.code=image_analysis_cancelled，見 [範例](../contracts/examples/image-analysis-status-cancelled.json)。這是操作結果，不是照片 processing_failed 或疾病觀察。
+每張正在辨識的結果卡片顯示「取消辨識」；上傳／登記前暫不可按，伺服器確認任務後開放。POST /api/sessions/{session_id}/images/{image_id}/cancel，空 body，回 HTTP 200 與既有 image-analysis-status-response。取消成功 is_analyzing=false、last_error.code=image_analysis_cancelled，見 [範例](../../contracts/examples/image-analysis-status-cancelled.json)。這是操作結果，不是照片 processing_failed 或疾病觀察。
 
 Node 先保存操作失效再中止等待／呼叫的 AbortSignal；原圖與舊辨識結果／問卷保留，不增加 session_version，不改健康建議快照。左／右眼各自取消，另一側繼續。初次取消且尚無結果者保留空結果，可用原圖重試；完整眼睛 package 仍要求兩側有結果才形成。已完成／已取消重複按回當前狀態，不撤銷已保存結果。
 

@@ -96,21 +96,21 @@ npm start
 | 下載內容缺眼睛或舌像 | 允許不完整檢查，只交付已提供的資料 |
 | 沒有新追問 | 可能無示範觸發特徵，或已答／跳過；不代表健康正常 |
 
-測試操作見 [TESTING](TESTING.md)，契約與原型差異見 [API](API.md)。
+測試操作見 [TESTING](testing.md)，契約與原型差異見 [API](../spec/api.md)。
 
 ## SQLite 與原圖保存：第一階段已實作
 
-資料庫使用 Node 內建 node:sqlite，環境已驗證 24.19.0，最低需 22.13；原圖完整解碼依賴 sharp。資料位置、資料表與續期／清理細節見 [保存實作](STORAGE.md)。data/ 均不納入 Git。
+資料庫使用 Node 內建 node:sqlite，環境已驗證 24.19.0，最低需 22.13；原圖完整解碼依賴 sharp。資料位置、資料表與續期／清理細節見 [保存實作](../spec/storage.md)。data/ 均不納入 Git。
 
 啟動時不匯入舊 data/sessions/，只移除其中直屬 UUID session JSON，不備份、不遞迴刪資料夾，不影響 research、原圖或 data/migrations。舊瀏覽器 session ID 查不到時（例如由另一個專案資料夾建立）會清除恢復記錄，並在該筆紀錄旁說明原因、引導開新檢查；寵物紀錄與未同步草稿保留在瀏覽器。
 
 已有服務須先從原啟動 terminal 停止並重新啟動才能載入新程式；本次開發不會自行停止使用者既有服務。第二階段已接入 60 秒模型逾時與手動重試，移除原本自動重送。
 
-第二階段操作狀態、重試方式、錯誤及 UI 恢復見 [照片辨識與恢復](PHOTO-ANALYSIS.md)。直接重試沿用原分析方式；要從 mock 換成 live，可選擇 Gemini 後重新選圖辨識，避免將示範重試默默送到外部模型。
+第二階段操作狀態、重試方式、錯誤及 UI 恢復見 [照片辨識與恢復](../spec/photo-analysis.md)。直接重試沿用原分析方式；要從 mock 換成 live，可選擇 Gemini 後重新選圖辨識，避免將示範重試默默送到外部模型。
 
 ## 第三階段：兩個本機服務
 
-Node 預設連 http://127.0.0.1:8767；port 和 UI 顯示的服務名稱在 config.yaml 的 `handoff.port`、`handoff.label`，Python 服務用同一個 port。Python 不啟動不影響照片與問卷，但送出健康建議後無法取得送達確認。兩個 terminal 的 PowerShell／Git Bash 指令、測試工具及再通知／中斷行為見 [交接實作](HEALTH-ADVICE.md)。照片的 mock 模式不會自動替代健康建議下游。
+Node 預設連 http://127.0.0.1:8767；port 和 UI 顯示的服務名稱在 config.yaml 的 `handoff.port`、`handoff.label`，Python 服務用同一個 port。Python 不啟動不影響照片與問卷，但送出健康建議後無法取得送達確認。兩個 terminal 的 PowerShell／Git Bash 指令、測試工具及再通知／中斷行為見 [交接實作](../spec/health-advice.md)。照片的 mock 模式不會自動替代健康建議下游。
 
 VS Code 內嵌瀏覽器：重啟 Node 不會重新執行已開啟頁面的 JavaScript。更新前端後，按網頁網址列左側 Reload（內嵌瀏覽器亦提供 Ctrl+R／Hard Reload Ctrl+Shift+R），再確認新版選檔區顯示「更換照片／照片已保存」。只有重啟 terminal 的服務仍可能繼續使用舊介面。
 

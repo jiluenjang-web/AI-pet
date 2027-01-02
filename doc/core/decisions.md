@@ -4,7 +4,7 @@
 
 ## 犬貓問卷整合分支交接
 
-見[規劃、來源與驗收案例](../docs/VISION-INTAKE-HANDOFF.md)。已確認沿用共用服務與資料庫，採用 46 題、16 題必須回應及分階段填寫。新介面已接入 general-intake-v1，保留舊客戶端與已建立的 v0.1 檢查。自動儲存、逐題修改時間、離線續填、智慧帶入和歷史快照見[驗收紀錄](../docs/INTAKE-REVIEW.md)。
+見[規劃、來源與驗收案例](../history/design/vision-intake-handoff.md)。已確認沿用共用服務與資料庫，採用 46 題、16 題必須回應及分階段填寫。新介面已接入 general-intake-v1，保留舊客戶端與已建立的 v0.1 檢查。自動儲存、逐題修改時間、離線續填、智慧帶入和歷史快照見[驗收紀錄](../history/records/intake-review-2026-12-25.md)。
 
 ## 2027-01-02：問卷拿掉「緊急狀況」題
 
@@ -29,7 +29,7 @@
 - 文字規則補上常見說法，並排除擔心、詢問、別的動物、已經好了、運動後的喘等情況。分不清楚時照樣提醒。
 - 新增必答的 `emergency_signs`（24 小時內的緊急狀況）和 `food_allergies`（食物過敏），都可選「不確定」。問卷共 53 題、18 題必答。**這和下面 2026-12-27 Alan 決定「不為了篩急症另外開題」不同**：用沒有拿來調整規則的說法測試，文字規則仍漏掉大約一半，所以加這題。使用者 JJL 2027-01-02 決定兩題都保留，選項收在點開才展開的選單裡；`emergency_signs` 之後由 Alan 決定拿掉，見上方。
 - 有慢性病、處方飼料、懷孕或哺乳時照樣列出商品（JJL 先前決定每次都要有商品），但在報告最上面和每個商品提醒先問獸醫；懷孕不推薦體重控制和絕育專用商品。這些情況，以及吃得或體重變少、模型有提醒事項時，不顯示「可以維持原本的飲食」。
-- 新的急症分級是我們的判斷，待獸醫系確認。對照見 [intake-mapping](../doc/intake-mapping.md)。
+- 新的急症分級是我們的判斷，待獸醫系確認。對照見 [intake-mapping](../spec/intake-mapping.md)。
 
 ## 2027-01-02：飼主文字的就醫判讀併進第一次 LLM 呼叫
 
@@ -43,7 +43,7 @@
 
 ## 2027-01-02：追問的發生時間以 14 天區分
 
-使用者 JJL 決定：問「何時發生」的題目，把「最近才出現」拆成 14 天內和超過 14 天，用來初步區分較短期和較長期的狀況。第 14 天算 14 天內。原本的「最近 7 天內／超過 7 天」會和 14 天重疊，一併由這兩項取代，是我們的判斷。14 天只描述時間長短，不是診斷，也不影響就醫提醒的分級。舊答案照原文顯示，不猜是哪一邊。對照見 [intake-mapping](../doc/intake-mapping.md)。
+使用者 JJL 決定：問「何時發生」的題目，把「最近才出現」拆成 14 天內和超過 14 天，用來初步區分較短期和較長期的狀況。第 14 天算 14 天內。原本的「最近 7 天內／超過 7 天」會和 14 天重疊，一併由這兩項取代，是我們的判斷。14 天只描述時間長短，不是診斷，也不影響就醫提醒的分級。舊答案照原文顯示，不猜是哪一邊。對照見 [intake-mapping](../spec/intake-mapping.md)。
 
 ## 2027-01-02：設定集中在 config.yaml，.env 只放金鑰
 
@@ -55,7 +55,7 @@
 
 ## 2027-01-02：疫苗日期與名稱分開填
 
-使用者 JJL 決定：疫苗日期改成可選日期的欄位，放在疫苗名稱上面，名稱欄只填名稱。新增選填的 `vaccine_date`，問卷共 51 題、16 題必答；Schema 與版本名稱不變。舊紀錄見 [intake-mapping](../doc/intake-mapping.md)。
+使用者 JJL 決定：疫苗日期改成可選日期的欄位，放在疫苗名稱上面，名稱欄只填名稱。新增選填的 `vaccine_date`，問卷共 51 題、16 題必答；Schema 與版本名稱不變。舊紀錄見 [intake-mapping](../spec/intake-mapping.md)。
 
 ## 2027-01-02：商品廠牌、每次都有推薦商品、可以維持原本的飲食
 
@@ -70,7 +70,7 @@
 
 使用者 JJL 要求修正三件事：
 
-- 飼主文字的急症規則會排除否定（「沒有抽搐」），並補上血尿、糞便帶血、一直喘等說法，對照見 [intake-mapping](../doc/intake-mapping.md)。「一直喘」算呼吸困難是我們的判斷，待問獸醫系。
+- 飼主文字的急症規則會排除否定（「沒有抽搐」），並補上血尿、糞便帶血、一直喘等說法，對照見 [intake-mapping](../spec/intake-mapping.md)。「一直喘」算呼吸困難是我們的判斷，待問獸醫系。
 - 眼睛照片仍需左右各一張，契約不變；缺一側時，畫面在辨識前就說明還缺哪一側。
 - 不能送出時，在送出鈕上方列出原因和該怎麼做。
 
@@ -102,15 +102,15 @@
 - 舌頭照片偏藍紫或偏淡白時追問 `tongue_color_change`、`tongue_color_signs`，並修正追問規則的特徵名稱。
 - 就醫提示分成「立刻就醫」（只提示就醫）與「近期看診」（照常給建議，報告最後提醒）。
 
-規則與每一項的依據見 [intake-mapping](../doc/intake-mapping.md)。待獸醫系確認：水樣便、碰撞、化學品、眼睛紅腫、眼睛分泌物帶血的分級。
+規則與每一項的依據見 [intake-mapping](../spec/intake-mapping.md)。待獸醫系確認：水樣便、碰撞、化學品、眼睛紅腫、眼睛分泌物帶血的分級。
 
 ## 2026-12-27：嘔吐改填數字，拒食分兩步問
 
-獸醫系看過就醫標準後，使用者 Alan 同意在整合分支修改問卷：`vomiting` 換成 `vomiting_days`（0～7 天，必答），新增 `vomiting_24h`（有嘔吐才問）；`appetite` 加選項 `refuse`（給牠食物也完全不吃），選了才問 `hours_since_meal`。數字題皆預設留空並保留不確定。當時共 48 題，必答 16 題；Schema 與版本名稱不變，舊答案仍可讀。欄位與就醫標準見 [intake-mapping](../doc/intake-mapping.md)。門檻先取獸醫系表格較嚴的一端，由 Alan 同意；拒食從上次有吃東西算起，獸醫系同日確認；時數維持不變，要調整時改 `LIMITS`。
+獸醫系看過就醫標準後，使用者 Alan 同意在整合分支修改問卷：`vomiting` 換成 `vomiting_days`（0～7 天，必答），新增 `vomiting_24h`（有嘔吐才問）；`appetite` 加選項 `refuse`（給牠食物也完全不吃），選了才問 `hours_since_meal`。數字題皆預設留空並保留不確定。當時共 48 題，必答 16 題；Schema 與版本名稱不變，舊答案仍可讀。欄位與就醫標準見 [intake-mapping](../spec/intake-mapping.md)。門檻先取獸醫系表格較嚴的一端，由 Alan 同意；拒食從上次有吃東西算起，獸醫系同日確認；時數維持不變，要調整時改 `LIMITS`。
 
 ## 2026-12-25：Python 端讀取 general-intake-v1 並回傳文字報告
 
-Python 端（`src/petrag/`）已能讀 46 題問卷，並在 completed 附上純文字 `report`，由使用者 Alan 確認。契約沒有更動；欄位對照與待確認事項見 [intake-mapping](../doc/intake-mapping.md)。
+Python 端（`src/petrag/`）已能讀 46 題問卷，並在 completed 附上純文字 `report`，由使用者 Alan 確認。契約沒有更動；欄位對照與待確認事項見 [intake-mapping](../spec/intake-mapping.md)。
 
 ## 2026-12-17：問卷 v0.1 初稿接入
 
@@ -146,11 +146,11 @@ Python 端（`src/petrag/`）已能讀 46 題問卷，並在 completed 附上純
 
 使用者授權補照片取消，正式問卷設計交由另一位同仁；本輪整理共用介面與交接概念。已新增逐張 cancel API／按鈕，先持久保存失效才中止等待，不改舊結果、快照或版本；取消狀態沿用 image-analysis-status-response／last_error.image_analysis_cancelled，詳見照片辨識文件。
 
-共用五題型 UI 抽為 public/questionnaire.js；目前仍只接 followup，general 僅確認物種。正式 general 保存與可配置題庫匯入尚未接入，不以共用表單冒充已完成。給內容同仁的交付清單與接點見 [問卷介面](../docs/QUESTIONNAIRE-INTERFACE.md)。不自行發明正式題目或觸發規則。
+共用五題型 UI 抽為 public/questionnaire.js；目前仍只接 followup，general 僅確認物種。正式 general 保存與可配置題庫匯入尚未接入，不以共用表單冒充已完成。給內容同仁的交付清單與接點見 [問卷介面](../history/design/questionnaire-interface.md)。不自行發明正式題目或觸發規則。
 
 ## 2026-12-13 第三階段現況
 
-Node／UI 已完成固定快照交易、同 ID 去重、HTTP 送達／重送、Python 回報、SSE、取消與重啟恢復。預設 Node 8766、下游 8767，HEALTH_ADVICE_BASE_URL 只允許同機 HTTP origin；Python 框架不綁定。新增 health-advice-delivery-response 僅供 UI 顯示送達、次數與錯誤，status 事件契約不變。完整現況與啟動見 [交接實作](../docs/HEALTH-ADVICE.md)。來源紀錄保存在 sessions.data_json，不增表、不影響版本或快照。
+Node／UI 已完成固定快照交易、同 ID 去重、HTTP 送達／重送、Python 回報、SSE、取消與重啟恢復。預設 Node 8766、下游 8767，HEALTH_ADVICE_BASE_URL 只允許同機 HTTP origin；Python 框架不綁定。新增 health-advice-delivery-response 僅供 UI 顯示送達、次數與錯誤，status 事件契約不變。完整現況與啟動見 [交接實作](../spec/health-advice.md)。來源紀錄保存在 sessions.data_json，不增表、不影響版本或快照。
 
 提供 tools/mock-health-advice.py（獨立 SQLite、取消先到保護、回報重送）供整合測試；不是正式健康分析，completed 暫顯示報告尚未接入。正式題庫與健康報告仍暫緩。下方歷史的未實作／未定案時間註記以本段為準，不能據此移除已完成交接。
 
@@ -161,7 +161,7 @@ Node／UI 已完成固定快照交易、同 ID 去重、HTTP 送達／重送、P
 - 正式問卷內容與完整追問設計暫停；使用者要求先跑通流程。現在只能把固定示範題描述成示範。
 - 眼睛左右各一張，預覽後使用者選寵物本身側別；舌像一張。逐張保留結果，單側失敗不丟另一側。
 - 眼睛八項；舌像十九項，每項 finding＋regions；deep_red_tongue 已移除。不輸出 safety 或跨眼 anisocoria。
-- 資料、狀態、錯誤、題型與回答語意以 [契約](../contracts/README.md) 為主要文件；特徵操作定義在 [FEATURES](../docs/FEATURES.md)。
+- 資料、狀態、錯誤、題型與回答語意以 [契約](../spec/contracts.md) 為主要文件；特徵操作定義在 [FEATURES](../spec/features.md)。
 - 追問採固定題庫與規則。選題模組選題，UI 顯示收答；不臨時讓 AI 編題。不確定、跳過、未問與否定分開，已答可改。
 - 影像與飼主回答各自保留、不互相覆蓋。pet_id/session_id 配對，資料可不齊；彙整不推論。後續接收模組仍在設計。
 
@@ -175,13 +175,13 @@ Node／UI 已完成固定快照交易、同 ID 去重、HTTP 送達／重送、P
 
 - 現行 request 欄位：request_status（pending／delivered／failed）記錄 Node → Python 開始分析 request 的送達狀態；request_attempts 記錄已嘗試發送次數，含第一次。取代舊 notification_status／notification_attempts。任務 status 及其他欄位名稱不變；下方舊名稱只作歷史追溯。 最近發送時間與錯誤現名為 last_request_at、last_request_error，取代 last_notification_at、last_notification_error；下方舊紀錄保留追溯。
 
-- 現行建立契約（取代下方舊紀錄）：UI 先產生 health_advice_request_id，合併原 submission_id 並用於去重；Node 保存後回同 ID，不另產號。source.use_previous_snapshot=false 帶 session_id／session_version，true 帶來源失敗請求 ID；舊 source.type 移除。版本由 Node 維護、UI 自動帶回，初始 1，實際照片結果／問卷內容變更且成功保存才加一，第一階段已實作。詳見 [建立來源](../contracts/schemas/health-advice-create-request.schema.json)。
+- 現行建立契約（取代下方舊紀錄）：UI 先產生 health_advice_request_id，合併原 submission_id 並用於去重；Node 保存後回同 ID，不另產號。source.use_previous_snapshot=false 帶 session_id／session_version，true 帶來源失敗請求 ID；舊 source.type 移除。版本由 Node 維護、UI 自動帶回，初始 1，實際照片結果／問卷內容變更且成功保存才加一，第一階段已實作。詳見 [建立來源](../../contracts/schemas/health-advice-create-request.schema.json)。
 
 - 現行收件契約：Python 回 HTTP 202 Accepted，JSON 僅含 health_advice_request_id；Node 驗證格式並核對 ID 一致才標記 delivered。首次與重複通知相同。下方歷史紀錄中的 received 已由本次修正移除。
 
 - 入口為 Node 服務，下游為獨立 Python 服務；同機透過 127.0.0.1 的 HTTP／JSON 溝通，各自啟動與重啟。已定的交接契約、逾時及重試規則沿用；實際埠號與 Python 框架未定；已定路徑見交接設計。
 
-單機採用 SQLite；UI 先產生請求 ID，完成並送出後 Node 保存固定快照與請求，再通知下游，讓對方透過 API 讀取。新送出用新 ID，通知重試沿用原 ID。通知收件不代表健康建議已完成。資料表、傳輸、讀取入口與遷移尚未定案，詳細區分見 [交接設計](../docs/HEALTH-ADVICE-HANDOFF.md)。第一階段已切換 SQLite，不匯入舊 session JSON；固定快照建立與下游交接 API 已於第三階段接入。
+單機採用 SQLite；UI 先產生請求 ID，完成並送出後 Node 保存固定快照與請求，再通知下游，讓對方透過 API 讀取。新送出用新 ID，通知重試沿用原 ID。通知收件不代表健康建議已完成。資料表、傳輸、讀取入口與遷移尚未定案，詳細區分見 [交接設計](../history/design/health-advice-handoff.md)。第一階段已切換 SQLite，不匯入舊 session JSON；固定快照建立與下游交接 API 已於第三階段接入。
 
 ## 2. 目前可跑的暫行實作
 
@@ -193,19 +193,19 @@ Node／UI 已完成固定快照交易、同 ID 去重、HTTP 送達／重送、P
 
 ## 3. 資料與變更管理
 
-- 原眼睛版本保留於 feature/eye-tcvm-analysis commit 3b02d21；legacy 工作目錄副本已核對後移除。來源與搬移細節見 [歷史紀錄](../docs/history/FOLDER-MIGRATION-2026-12-10.md)。
+- 原眼睛版本保留於 feature/eye-tcvm-analysis commit 3b02d21；legacy 工作目錄副本已核對後移除。來源與搬移細節見 [歷史紀錄](../history/records/folder-migration-2026-12-10.md)。
 - 研究位於 research/vision（原 research/tongue，2026-12-12 改名）。sources/photos 只將 index.md 納入 Git，原圖、原文、manifest、問卷研究草案及 tools 腳本留本機。
 - 原二十項研究候選保留歷史；正式採用十九項，不能把候選全部當現行 schema。
-- 使用者核准目錄與文件規劃；目前文件依 [導航](../docs/README.md) 分題維護。不要再把所有狀態堆進 README。
+- 使用者核准目錄與文件規劃；目前文件依 [導航](../../README.md) 分題維護。不要再把所有狀態堆進 README。
 - 不自行 commit、push 或刪除其他分支。未提交變更不代表只屬於目前分支；切換前須檢查。
 
 ## 4. 尚待決定
 
-正式問卷、完整規則、通用題目 target、物種是否進結果快照、新 schema_version、正式上傳／補件與儲存政策、專業標註與效果評估、下游接收。完整清單見 [ROADMAP](../docs/ROADMAP.md)，不以暫行程式替代產品決策。
+正式問卷、完整規則、通用題目 target、物種是否進結果快照、新 schema_version、正式上傳／補件與儲存政策、專業標註與效果評估、下游接收。完整清單見 [ROADMAP](../review/roadmap.md)，不以暫行程式替代產品決策。
 
 ## 5. 歷史與本輪紀錄
 
-- 2026-12-09～10 的原始決策原文完整保存在 [整理前快照](../docs/history/DECISIONS-BEFORE-DOCUMENTATION-2026-12-10.md)。其中有舊路徑、舊分支名與過期限制，只作追溯。
+- 2026-12-09～10 的原始決策原文完整保存在 [整理前快照](../history/decisions/before-documentation-2026-12-10.md)。其中有舊路徑、舊分支名與過期限制，只作追溯。
 - 2026-12-10：使用者核准文件規劃並要求開始。已建立導航、架構、流程、API、特徵、設定、測試、後續工作及研究管理文件；契約說明集中語意，舊文件保留導航入口。這輪不改功能、Schema、範例或研究附件。
 
 - 2026-12-10：使用者確認單機選 SQLite；健康建議請求與通知後讀取的設計已記錄。此輪只更新設計文件，不改儲存程式。

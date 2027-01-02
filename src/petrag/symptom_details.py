@@ -2,7 +2,7 @@
 
 urgent_causes.py、soon_causes.py 是報告上直接看得到的一兩句話；這裡的內容收在「更多說明與出處」裡，只有 care 直接顯示。
 固定對照表，不經過 LLM。每一條 Detail 都要有自己的出處，查不到出處的就不寫。
-出處的原文摘句在 research/symptom-evidence.json，scripts/symptom_evidence.py 會整理成給獸醫看的 docs/SYMPTOM-EVIDENCE.md。
+出處的原文摘句在 research/symptom-evidence.json，scripts/symptom_evidence.py 會整理成給獸醫看的 doc/review/symptom-evidence.md。
 都是「可能」，不是診斷，獸醫系還沒看過。
 """
 from __future__ import annotations

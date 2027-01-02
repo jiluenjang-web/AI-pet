@@ -7,7 +7,7 @@
 - observed：確實看到；not_observed：相關區域已充分判讀、未見；unknown：資訊不足、遮擋、未入鏡或無法區分。
 - 未拍到不能算未見。照片整體可用也不代表每項可判讀；模糊與色偏須保留未知。
 - 犬貓共用欄位不代表正常值或解讀相同。species 從 general／寵物資料確認後輸入；照片觀察與飼主答案分開。
-- 機器可驗證的結構以 [image-analysis-result](../contracts/schemas/image-analysis-result.schema.json) 為準；本文件定義「觀察什麼」，不複製整份 JSON。
+- 機器可驗證的結構以 [image-analysis-result](../../contracts/schemas/image-analysis-result.schema.json) 為準；本文件定義「觀察什麼」，不複製整份 JSON。
 
 ## 眼睛：八項
 
@@ -24,7 +24,7 @@
 | third_eyelid_protrusion | 第三眼瞼突出 | 內眼角及瞬膜覆蓋外觀可見 |
 | injury_or_bleeding | 外傷或出血 | 眼球及眼周的傷口、血跡或出血樣外觀可見；不推論病因 |
 
-上述從原眼睛原型的 requiredDetail 與現有欄位整理，來源版本見 [遷移紀錄](history/FOLDER-MIGRATION-2026-12-10.md)。沒有另外完成眼睛文獻系統性審查。
+上述從原眼睛原型的 requiredDetail 與現有欄位整理，來源版本見 [遷移紀錄](../history/records/folder-migration-2026-12-10.md)。沒有另外完成眼睛文獻系統性審查。
 
 ## 舌像：十九項
 
@@ -32,9 +32,9 @@
 
 每項為 finding + regions。regions 是「看到該特徵的位置」，可為 tip／body／root，多處可並存；有看到卻不能定位用 [unknown]；not_observed／unknown 的 regions 為 []。不要求舌根入鏡。
 
-image_quality.visible_regions 表示照片入鏡範圍，不是每項充分判讀範圍。[] 不表示整條舌都檢查過。更細的個別特徵可判讀範圍與表面方向仍有設計缺口，見 [ROADMAP](ROADMAP.md)。
+image_quality.visible_regions 表示照片入鏡範圍，不是每項充分判讀範圍。[] 不表示整條舌都檢查過。更細的個別特徵可判讀範圍與表面方向仍有設計缺口，見 [ROADMAP](../review/roadmap.md)。
 
-下表沿用既有 [來源索引](../research/vision/sources/index.md) 的研究操作定義與排除條件，僅篩選目前採用的十九項；未重新查核外部文獻。V／M／T 是來源索引的描述類別，不是效能評分。
+下表沿用既有 [來源索引](../../research/vision/sources/index.md) 的研究操作定義與排除條件，僅篩選目前採用的十九項；未重新查核外部文獻。V／M／T 是來源索引的描述類別，不是效能評分。
 
 | 欄位／中文 | observed 的操作性定義 | 判讀條件與主要排除 | 既有研究依據與限制 |
 | --- | --- | --- | --- |
@@ -62,4 +62,4 @@ image_quality.visible_regions 表示照片入鏡範圍，不是每項充分判�
 
 目前程式已輸出這些欄位並處理 unclear → unknown、區域與狀態。但共用模型提示詞仍較簡短，尚未逐項傳入研究表全部定義或排除條件；不能宣稱「列在本文件」就代表模型已穩定遵守。
 
-下一輪需要專業審閱、正反例圖與標註一致性，再評估模型。參考照片沒有這十九項的專業真值，不能用程式測試或索引數量取代辨識效果評估，見 [TESTING](TESTING.md)。
+下一輪需要專業審閱、正反例圖與標註一致性，再評估模型。參考照片沒有這十九項的專業真值，不能用程式測試或索引數量取代辨識效果評估，見 [TESTING](../guide/testing.md)。

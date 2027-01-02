@@ -2,7 +2,7 @@
 
 2026-12-10
 
-你負責「資料進來」這一半：把知識庫 A、B 整理成可以檢索的段落，並提供 `Retriever.retrieve()` 給乙使用。和乙之間的所有約定都寫在 [shared-contract.md](shared-contract.md)，開工前先讀那份。
+你負責「資料進來」這一半：把知識庫 A、B 整理成可以檢索的段落，並提供 `Retriever.retrieve()` 給乙使用。和乙之間的所有約定都寫在 [shared-contract.md](../../spec/retrieval.md)，開工前先讀那份。
 
 ## 你要交出去的東西
 
