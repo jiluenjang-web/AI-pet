@@ -1,5 +1,7 @@
 # 乙：推理與輸出
 
+> 這是歷史，不是現行規格。現在看 [suggestion-pipeline.md](../../spec/suggestion-pipeline.md)。
+
 2026-12-10
 
 你負責「答案出去」這一半：把飼主的輸入整理成 PetProfile，規劃要查什麼，拿到甲的檢索結果和商品候選後生成建議，驗證後輸出，並做出可以展示的 demo。和甲之間的所有約定都寫在 [shared-contract.md](../../spec/retrieval.md)，開工前先讀那份。

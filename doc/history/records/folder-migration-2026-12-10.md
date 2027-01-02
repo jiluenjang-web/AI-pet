@@ -1,5 +1,7 @@
 # 目錄遷移紀錄
 
+> 這是歷史，不是現行規格。現在看 [architecture.md](../../spec/architecture.md)。
+
 日期：2026-12-10。分支：feat/vision-questionnaire。使用者核准依模組整理與移除 legacy。
 
 ## 程式與契約

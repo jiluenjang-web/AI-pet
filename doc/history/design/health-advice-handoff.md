@@ -1,5 +1,7 @@
 # 健康建議請求與資料存取設計
 
+> 這是歷史，不是現行規格。現在看 [health-advice.md](../../spec/health-advice.md) 和 [storage.md](../../spec/storage.md)。
+
 更新：2026-12-13。前三階段已接入 Node／UI：SQLite、照片重試、固定快照、Python HTTP 交接、取消／回報與 SSE。啟動方式與現況見 [交接實作](../../spec/health-advice.md)。正式 Python 健康建議與報告未接入；下文保留分次設計紀錄，其中「未實作」時間狀態由本段及實作文件取代。
 
 ## 已確認方向

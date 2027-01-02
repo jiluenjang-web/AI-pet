@@ -1,5 +1,7 @@
 # 犬貓影像與問卷整合交接
 
+> 這是歷史，不是現行規格。現在看 [questionnaire.md](../../spec/questionnaire.md)。
+
 工作分支 `integration/vision-questionnaire-intake`。展示流程已接入。[實測與待確認事項](../records/intake-review-2026-12-25.md)
 
 | 來源 | 保留內容 |
