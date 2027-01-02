@@ -49,7 +49,7 @@ def test_details_depend_on_species_and_age():
 
 def test_document_is_up_to_date():
     made = runpy.run_path(str(ROOT / "scripts/symptom_evidence.py"))["document"]()
-    assert (ROOT / "docs/SYMPTOM-EVIDENCE.md").read_text(encoding="utf-8") == made
+    assert (ROOT / "doc/review/symptom-evidence.md").read_text(encoding="utf-8") == made
 
 
 def test_finding_has_no_half_bracket():

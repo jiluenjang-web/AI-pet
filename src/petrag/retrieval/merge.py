@@ -5,7 +5,7 @@ from collections.abc import Iterable
 
 from petrag.contracts import Chunk, RetrievalQuery, RetrievedChunk
 
-MIN_PER_KB = 2   # 同時查 A、B 時，兩邊各至少保留幾段（role-a-retrieval 第 6 步）
+MIN_PER_KB = 2   # 同時查 A、B 時，兩邊各至少保留幾段
 
 
 def merge_results(queries: list[RetrievalQuery],

@@ -7,7 +7,7 @@
 資料包只帶代碼、不帶題目文字，所以我們要放一份中文對照。
 tests/test_session_package.py 會直接讀夥伴的檔案比對，對方改題目時測試會失敗。
 
-原則（和 contracts/README.md 一致）：未問、跳過、不確定都不等於「沒有」，
+原則（和 doc/spec/contracts.md 一致）：未問、跳過、不確定都不等於「沒有」，
 一律當作沒有這項資料，不補猜測。
 """
 from __future__ import annotations

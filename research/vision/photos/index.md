@@ -1,6 +1,6 @@
 # 犬貓眼睛與舌頭參考照片索引
 
-> [研究管理入口](../../README.md)；照片用途與效能限制另見 [TESTING](../../../docs/TESTING.md)。
+> [研究管理入口](../../README.md)；照片用途與效能限制另見 [TESTING](../../../doc/guide/testing.md)。
 
 更新／取得日期：2026-12-10（Asia/Taipei）。貓、狗各四類，每類 5 張，共 40 張。
 

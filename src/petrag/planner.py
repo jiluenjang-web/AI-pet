@@ -18,7 +18,7 @@ from petrag.text_signs import SIGNS, has_urgent
 
 log = logging.getLogger(__name__)
 
-MAX_QUERIES = 6          # shared-contract 3.2：一次最多 6 句
+MAX_QUERIES = 6          # doc/spec/retrieval.md〈RetrievalQuery〉：一次最多 6 句
 MAX_PER_KB = 3           # A、B 各至多 3 句
 MAX_Q_CHARS = 50         # 每句 50 字以內
 MAX_PATTERNS = 3

@@ -1,4 +1,4 @@
-"""把就醫理由的說明、出處和原文摘句整理成 docs/SYMPTOM-EVIDENCE.md，給獸醫審閱。
+"""把就醫理由的說明、出處和原文摘句整理成 doc/review/symptom-evidence.md，給獸醫審閱。
 
 用法：PYTHONPATH=src python scripts/symptom_evidence.py
 改了 urgent_causes.py、soon_causes.py、symptom_details.py 或 research/symptom-evidence.json 後重跑。
@@ -78,4 +78,4 @@ def document() -> str:
 
 
 if __name__ == "__main__":
-    (ROOT / "docs/SYMPTOM-EVIDENCE.md").write_text(document(), encoding="utf-8")
+    (ROOT / "doc/review/symptom-evidence.md").write_text(document(), encoding="utf-8")

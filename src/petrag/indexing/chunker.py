@@ -26,7 +26,7 @@ SPECIES = ["dog", "cat"]
 LANGS = ["zh-TW", "en"]
 
 SOFT_LIMIT = {"zh-TW": 500, "en": 350}   # 超過只警告
-HARD_LIMIT = {"zh-TW": 800, "en": 550}   # 超過就報錯（shared-contract 3.1）
+HARD_LIMIT = {"zh-TW": 800, "en": 550}   # 超過就報錯（doc/spec/retrieval.md〈Chunk〉）
 
 HEADING = re.compile(r"^##\s+(.+?)\s*$", re.M)
 META = re.compile(r"\A\s*<!--(.*?)-->\s*", re.S)

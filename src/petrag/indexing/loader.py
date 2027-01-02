@@ -1,6 +1,6 @@
 """Loader：讀知識庫原始檔（甲）。
 
-我們的知識庫是自行改寫的繁中摘要（shared-contract 第 7 節的決定），放在
+我們的知識庫是自行改寫的繁中摘要（doc/core/principles.md），放在
 data/kb/{A,B}/*.md。每個檔案開頭是 YAML front matter，記錄出處與預設 metadata：
 
     ---
