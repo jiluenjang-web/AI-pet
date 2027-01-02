@@ -37,6 +37,12 @@ function format(q, a) {
   );
 }
 export const shortLabel = (q) => q.text.replace(/（必答.*?）/, '');
+// Also catches answers and drafts saved before the question had this limit.
+export const outOfRange = (q, a) =>
+  q?.answer_type === 'number' &&
+  a?.answer_state === 'answered' &&
+  typeof a.value === 'number' &&
+  (a.value < q.constraints?.minimum || a.value > q.constraints?.maximum);
 // What is wrong with a draft that cannot be sent yet, in words that say how to fix it.
 export function invalidReason(q, a) {
   if (q.question_id === 'age') {
@@ -50,6 +56,11 @@ export function invalidReason(q, a) {
   }
   if (q.answer_type === 'date') return '請填完整的年、月、日，範圍是 1990 年到今天。';
   const c = q.constraints;
+  if (q.question_id === 'weight_kg' && a.value > c.maximum)
+    return (
+      '體重 ' + a.value + ' 公斤超過上限，這裡最多可填 ' + c.maximum +
+      ' 公斤。請確認單位是公斤，例如 4500 公克要填 4.5。'
+    );
   return c?.type === 'integer'
     ? '請填 ' + c.minimum + ' 至 ' + c.maximum + ' 的整數。'
     : '請填大於 0 的數字。';
@@ -80,14 +91,21 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     versionKey = '',
     blocked = false;
   const unsaved = new Map();
+  const opened = new Set(); // menus left open, so that a redrawn card does not fold them
   const root = $('#general-demo-questions');
   const key = (kind) => prefix + kind + '.' + id;
-  const pending = () =>
-    [...new Map([...keys('edit.' + id + '.').map((k) => [k, read(k)]), ...unsaved]).values()].filter(Boolean);
+  const checked = (q, a) => (outOfRange(q, a) ? { ...a, invalid: true } : a);
+  const pending = () => {
+    const s = get();
+    const catalog = s?.layout ? questions(s) : [];
+    return [...new Map([...keys('edit.' + id + '.').map((k) => [k, read(k)]), ...unsaved]).values()]
+      .filter(Boolean)
+      .map((a) => checked(catalog.find((q) => q.question_instance_id === a.question_instance_id), a));
+  };
   const invalids = () => {
     const s = get();
     if (!s?.layout) return [];
-    const drafts = pending().filter((a) => a.invalid);
+    const drafts = [...answers(s).values()].filter((a) => a.invalid);
     return questions(s).flatMap((q) => {
       const a = drafts.find((x) => x.question_instance_id === q.question_instance_id);
       if (!a) return [];
@@ -121,6 +139,10 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     const map = new Map(
       s.package.questionnaire_responses.flatMap((r) => r.answers).map((a) => [a.question_instance_id, a]),
     );
+    for (const q of questions(s)) {
+      const a = map.get(q.question_instance_id);
+      if (a) map.set(q.question_instance_id, checked(q, a));
+    }
     for (const a of pending()) map.set(a.question_instance_id, a);
     return map;
   }
@@ -139,7 +161,7 @@ export function intakeUI({ get, api, apply, notice, photos }) {
               ? '已儲存'
               : '離線 · 已保留資料');
     $('#save-state').classList.toggle('problem', !problem && !inFlight && invalid.length > 0);
-    $('#retry-save').hidden = count === invalid.length;
+    $('#retry-save').hidden = !pending().some((a) => !a.invalid);
   }
   function enqueue(q, answer_state, value, invalid = false) {
     const k = editKey(q);
@@ -325,7 +347,7 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     box.face = face(q, f, a);
     box.append(el('legend', shortLabel(q) + (f.required ? ' · 必回應' : ' · 選填')));
     const old = prior[f.id];
-    if (f.prefill === 'confirm' && old && !a && old.answer_state === 'answered') {
+    if (f.prefill === 'confirm' && old && !a && old.answer_state === 'answered' && !outOfRange(q, old)) {
       const hint = el('div', undefined, 'previous');
       hint.append(
         el('span', '上次（' + prior.date + '） ' + format(q, old)),
@@ -339,9 +361,18 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     }
     if (f.hint) box.append(el('small', f.hint));
     const controls = el('div', undefined, 'controls');
-    const summary = el('small', format(q, a), 'recorded');
+    const summary = el('small', f.menu ? '' : format(q, a), 'recorded');
     let value = a?.value;
     const error = el('p', undefined, 'field-error');
+    const chosen = el('span');
+    const showChosen = (v, state) => {
+      const labels = [v ?? []].flat().map((x) => q.options.find((o) => o.value === x)?.label ?? x);
+      chosen.textContent = labels.length
+        ? '已選：' + labels.join('；')
+        : state === 'unknown'
+          ? '已選：不確定'
+          : '請點開選擇（可複選）';
+    };
     const flag = (invalid) => {
       error.textContent = invalid ? invalidReason(q, { value }) : '';
       error.hidden = !invalid;
@@ -354,7 +385,8 @@ export function intakeUI({ get, api, apply, notice, photos }) {
       enqueue(q, answer.answer_state, answer.value, invalid);
       box.face = face(q, f, answer);
       box.querySelector('.previous')?.remove();
-      summary.textContent = invalid ? '' : empty ? '尚未填寫' : '已填寫';
+      if (f.menu) showChosen(answer.value, answer.answer_state);
+      summary.textContent = invalid || f.menu ? '' : empty ? '尚未填寫' : '已填寫';
       flag(invalid);
       for (const child of get().layout.filter((x) => x.parent === f.id)) {
         const field = get().general_questions.questions.find((x) => x.question_id === child.id);
@@ -431,7 +463,14 @@ export function intakeUI({ get, api, apply, notice, photos }) {
           max: q.constraints.maximum,
           step: 1,
         });
-      else if (numeric) Object.assign(n, { type: 'number', min: 0.001, step: 'any', placeholder: '公斤' });
+      else if (numeric)
+        Object.assign(n, {
+          type: 'number',
+          min: q.constraints.minimum,
+          max: q.constraints.maximum,
+          step: 'any',
+          placeholder: '公斤',
+        });
       else if (date) {
         const now = new Date();
         const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
@@ -463,7 +502,16 @@ export function intakeUI({ get, api, apply, notice, photos }) {
       } else controls.append(n);
     }
     flag(Boolean(a?.invalid));
-    box.append(controls, error);
+    if (f.menu) {
+      const menu = el('details', undefined, 'menu'),
+        head = el('summary');
+      head.append(chosen);
+      menu.open = opened.has(box.id);
+      menu.ontoggle = () => menu.isConnected && opened[menu.open ? 'add' : 'delete'](box.id);
+      showChosen(value, a?.answer_state);
+      menu.append(head, controls);
+      box.append(menu, error);
+    } else box.append(controls, error);
     const actions = el('div', undefined, 'intake-actions');
     const choose = (state) => {
       enqueue(q, state, null);
@@ -494,7 +542,7 @@ export function intakeUI({ get, api, apply, notice, photos }) {
       stale = true;
       return old;
     }
-    if (!a?.invalid) old.querySelector('.recorded').textContent = format(q, a);
+    if (!a?.invalid && !f.menu) old.querySelector('.recorded').textContent = format(q, a);
     return old;
   }
   function draw() {
@@ -535,6 +583,8 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     draw();
     visibility();
     const focus = target ? document.getElementById('field-' + target) : $('#general-demo');
+    const menu = target && focus.querySelector('details.menu');
+    if (menu) menu.open = true;
     focus.scrollIntoView({ block: 'start' });
     if (target) focus.focus({ preventScroll: true });
     flush();
@@ -588,6 +638,7 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     if (!s.layout) return;
     if (s.session_id !== id) {
       id = s.session_id;
+      opened.clear();
       page = read(key('page')) || 0;
       prior = read(key('prior')) || {};
       drawn = '';
@@ -673,6 +724,15 @@ export function intakeUI({ get, api, apply, notice, photos }) {
       localStorage.removeItem(k);
     location.reload();
   };
+  function reportLink(request) {
+    const a = el('a', '查看這一版的體質調養報告');
+    Object.assign(a, {
+      href: '/report.html?id=' + encodeURIComponent(request),
+      target: '_blank',
+      rel: 'noopener',
+    });
+    return a;
+  }
   async function history(s) {
     const rows = await api('/api/sessions/' + s.session_id + '/history');
     const target = $('#versions');
@@ -698,6 +758,7 @@ export function intakeUI({ get, api, apply, notice, photos }) {
             ' · ' +
             status[row.status],
         ),
+        ...(row.status === 'completed' ? [reportLink(row.health_advice_request_id)] : []),
         el(
           'p',
           row.report || (row.status === 'completed' ? '下游只回報完成，未附文字報告。' : '此版本尚無報告。'),
@@ -752,8 +813,8 @@ export function intakeUI({ get, api, apply, notice, photos }) {
       return false;
     }
     await flush();
-    if (blocked || pending().length) {
-      const invalid = invalids();
+    const invalid = invalids();
+    if (blocked || pending().length || invalid.length) {
       if (invalid.length) go(invalid[0].page, invalid[0].target);
       notice(
         problem || (invalid.length ? invalidText(invalid) + '。' : '尚有待同步的答案，請稍後重試。'),

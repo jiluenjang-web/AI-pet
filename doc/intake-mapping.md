@@ -1,11 +1,11 @@
 # 夥伴資料 → PetProfile 對照
 
-2026-12-27，對照本分支的 `general-intake-v1`（51 題）和 `followup-v0.1`（照片追問）。
+2026-12-27，對照本分支的 `general-intake-v1`（53 題）和 `followup-v0.1`（照片追問）。
 程式在 `src/petrag/sources/session_package.py` 與 `intake_v1.py`。
 問卷原本是夥伴 `integration/vision-questionnaire-intake`（0dddcd8）的 46 題，我們在 2026-12-27 改了嘔吐和食慾的問法、加上皮膚、耳朵口鼻兩題和舌頭追問，見「嘔吐與拒食」「皮膚、耳朵口鼻與行為」「舌頭追問」。
 舊版 11 題（`general-v0.1`）仍然讀得懂，已建立的舊紀錄可以照樣送。
 
-## 51 題放到哪裡
+## 53 題放到哪裡
 
 | PetProfile 欄位 | 夥伴的題目 | 說明 |
 | --- | --- | --- |
@@ -16,14 +16,25 @@
 | `owner_report.water_intake` | `water_intake`、`water_source`、`water_notes` | |
 | `owner_report.activity` | `activity`、`activity_baseline`、`energy` | |
 | `owner_report.current_food` | `diet`、`ration`、`extras`、`feeding` | |
-| `owner_report.allergies` | `reactions`、`reaction_notes` | ⚠️ 見下方「過敏原」 |
+| `owner_report.allergies` | `food_allergies`、`reactions`、`reaction_notes`，以及所有自由填寫的題目 | ⚠️ 見下方「過敏原」 |
 | `owner_report.history`（新增） | 病史、用藥、不良反應、疫苗 | 過去的事；就醫紅旗的關鍵字不看這一欄 |
 | `owner_report.notes` | 其餘題目和照片追問 | 一題一行 |
-| `intake`（就醫提示） | `energy`、`stool`、`urination`、`vomiting_days`、`vomiting_24h`、`appetite`、`hours_since_meal`、`skin_coat`、`ear_airway`、`behavior` | 原始答案，直接判斷；舊紀錄的 `vomiting` 也讀。照片追問的 `eye_discharge_type`、`tongue_color_change`、`tongue_color_signs` 也放這裡 |
+| `intake`（就醫提示） | `emergency_signs`、`energy`、`stool`、`urination`、`vomiting_days`、`vomiting_24h`、`appetite`、`hours_since_meal`、`skin_coat`、`ear_airway`、`behavior` | 原始答案，直接判斷；舊紀錄的 `vomiting` 也讀。照片追問的 `eye_discharge_type`、`tongue_color_change`、`tongue_color_signs` 也放這裡 |
 | `photo_signs`（就醫提示） | 眼睛的瞇眼、混濁、外傷出血、分泌物、發紅、眼皮腫脹；舌頭的偏藍紫、偏淡白 | 特徵代碼 |
-| `unsure` | `appetite` 選了不確定 | 報告最上面提醒再確認 |
+| `unsure` | `appetite`、`emergency_signs` 選了不確定 | 報告最上面提醒再確認 |
 | `observations.tongue`、`observations.eyes` | 舌頭 19 項、眼睛 8 項特徵 | 代碼轉成中文 |
 | 不使用 | `pet_name` | 和建議無關，也不送給 LLM |
+
+## 緊急狀況、食物過敏與慢性病（2027-01-02）
+
+| `question_id` | 題目 | 說明 |
+| --- | --- | --- |
+| `emergency_signs`（可複選，必答） | 現在或最近 24 小時內，牠有沒有以下緊急狀況？ | 任何一項就只提示就醫，理由見 `red_flags.py` 的 `EMERGENCY_CODES`；選「以上都沒有」時仍然看文字；選不確定時在報告最上面提醒 |
+| `food_allergies`（可複選，必答） | 牠對哪些食物過敏，或吃了會不舒服？ | 對應 `ALLERGEN_GROUPS`；選「其他食物」時看飼主寫了什麼，沒寫就在報告註明沒有篩選 |
+
+- 過敏也從任何一欄的文字找（`allergy_text.py`）：同一句裡要有「過敏、不能吃、吃了會癢」和食材才算，「沒有過敏」「對花粉過敏」不算。
+- 慢性病、處方飼料、懷孕或哺乳從所有文字找（`conditions.py`），包括病史。只加提醒，不擋商品。`history` 選「有」但看不出是什麼病時也會提醒；只寫絕育手術不算。
+- 不知道年齡時，不推薦幼年、離乳或標示歲數的商品，除非沒有別的可選。
 
 ## 疫苗日期與名稱（2027-01-02）
 
@@ -148,7 +159,7 @@
 
 ## 過敏原
 
-問卷沒有專門的過敏題，只有「是否曾對藥物、食物或疫苗出現疑似不良反應」加一欄說明，所以：
+2027-01-02 起先看 `food_allergies` 和所有文字，見「緊急狀況、食物過敏與慢性病」。下面是「是否曾對藥物、食物或疫苗出現疑似不良反應」那一題的判斷，舊紀錄只有這題：
 
 - 回答「沒有」：當作沒有過敏。
 - 回答「有」，說明裡提到食材（例如「吃雞肉會抓癢」）：排除含該類成分的商品，並在報告寫出是哪幾類。用關鍵字找，寧可多排除。

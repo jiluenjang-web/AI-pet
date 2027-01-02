@@ -1,4 +1,4 @@
-"""夥伴 51 題問卷（general-intake-v1）→ PetProfile 的中文對照。
+"""夥伴 53 題問卷（general-intake-v1）→ PetProfile 的中文對照。
 
 題目與選項代碼對應 integration/intake/questions.mjs。
 tests/test_session_package.py 會直接讀那個檔案比對，對方改題目時測試會失敗。
@@ -99,7 +99,11 @@ FIELDS: dict[str, tuple[str, str, dict[str, str] | None]] = {
 # 直接放進 pet 的題目
 PET = {"species", "age", "weight_kg", "breed", "neutered"}
 # 不帶進推理：名字和建議無關
-IGNORED = {"pet_name"}
+IGNORED = {"pet_name", "emergency_signs", "food_allergies"}   # 後兩題不寫進描述，由 red_flags 和過敏原篩選直接讀代碼
+
+# food_allergies 的選項 → 過敏原分類（ALLERGEN_GROUPS）；other 要看飼主寫了什麼，none 是沒有
+FOOD_ALLERGIES = {"poultry": "家禽", "beef": "牛", "pork": "豬", "lamb": "羊", "fish": "魚", "shellfish": "甲殼類", "egg": "蛋",
+                  "dairy": "乳製品", "wheat": "小麥", "corn": "玉米", "rice": "米", "soy": "大豆", "other": None, "none": None}
 
 _AGE = re.compile(r"(\d{1,2})y(\d{1,2})m:(exact|estimated)")
 

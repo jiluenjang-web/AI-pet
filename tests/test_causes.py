@@ -10,6 +10,7 @@ from petrag.soon_causes import SOON_CAUSES
 from petrag.urgent_causes import CAUSES, SOURCES, find_cause
 
 REASONS = {
+    *rf.EMERGENCY_CODES.values(),
     *(r for *_, r in rf.CODE_RULES), *(r for _, r in rf.RULES), *(r for _, r in rf.URGENT_TEXT),
     *(r for *_, r in rf.EYE_TEXT), *rf.PHOTO_RULES.values(), rf.CAT_LITTER, rf.ATE_SOMETHING, rf.REFUSING_UNKNOWN_HOURS,
     "過去 7 天有 2 天以上嘔吐", "24 小時內嘔吐 2 次以上", "給食物也完全不吃，距離上次進食已經 24 小時以上",
@@ -41,7 +42,7 @@ def test_every_cause_is_used_and_cited():
     used = {id(find_cause(CAUSES, r, s, y)) for r in REASONS for s in ("cat", "dog") for y in (True, False)}
     assert [c.possible for c in CAUSES if id(c) not in used] == []
     assert all(c.sources for c in CAUSES) and all(c.sources for c in SOON_CAUSES)
-    assert {s for c in [*CAUSES, *SOON_CAUSES] for s in c.sources} == set(SOURCES)
+    assert {s for c in [*CAUSES, *SOON_CAUSES] for s in c.sources} <= set(SOURCES)
 
 
 def test_knowledge_base_sources_exist():

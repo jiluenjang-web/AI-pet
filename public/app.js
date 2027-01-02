@@ -20,6 +20,8 @@ async function api(path, options) {
   return data;
 }
 function asJson(x) { return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x) }; }
+// 照片區在手機上離頁面最上方很遠，錯誤要寫在辨識按鈕旁邊才看得到。
+function photoProblem(body, text = '') { const box = $(`#${body}-error`); box.textContent = text; box.hidden = !text; }
 async function action(fn) { try { await fn(); } catch (e) { notice(e.message, true); } finally { updatePhotoControls(); } }
 function currentPhotos() {
   if (!session) return [];
@@ -53,7 +55,7 @@ function updatePhotoControls() {
   updateEyeHint();
   for (const slot of slots) {
     const running = photos.some(p => p.is_analyzing && p.body_part === slot.body && (p.image_id === slot.id || slot.body === 'tongue' || p.view === slot.view?.value));
-    slot.input.disabled = running; slot.choose.disabled = running; slot.scenario.disabled = running;
+    slot.input.disabled = running; slot.choose.disabled = running; slot.keep.disabled = running; slot.scenario.disabled = running;
     if (slot.view) slot.view.disabled = running;
   }
   for (const body of ['eye', 'tongue']) $('#analyze-' + body).disabled = photos.some(p => p.is_analyzing && p.body_part === body);
@@ -119,7 +121,7 @@ async function pollPhotos() {
   try { if (refresh) { await refreshSession(sessionId); refreshed = true; } }
   catch { notice('連線中斷，尚未確認辨識結果；正在重新確認。', true); }
   if (refreshed && outcomes.every(x => x.status === 'fulfilled') && !currentPhotos().some(p => p.is_analyzing)) notice(operationErrors[0]?.message || '照片辨識結果已保存，可查看結果或繼續填答。', operationErrors.length > 0);
-  if (unregistered) { renderResults(); notice('未確認照片上傳成功，請重新送出照片；原有資料已保留。', true); }
+  if (unregistered) { renderResults(); for (const body of new Set(waiting.filter(p => !registeredIds.has(p.image_id)).map(p => p.body_part))) photoProblem(body, '未確認照片上傳成功，請重新送出照片；原有資料已保留。'); notice('未確認照片上傳成功，請重新送出照片；原有資料已保留。', true); }
   photoPolling = false; updatePhotoControls(); schedulePhotoPoll();
 }
 async function photoWork(photos, request) {
@@ -129,7 +131,7 @@ async function photoWork(photos, request) {
   }
   const submitted = new Map(photos.map(photo => [photo.image_id, { ...photo, session_id: sessionId, awaitingHttp: true }]));
   for (const [id, job] of submitted) localPhotoJobs.set(id, job);
-  renderResults(); updatePhotoControls(); schedulePhotoPoll();
+  photoProblem(photos[0].body_part); renderResults(); updatePhotoControls(); schedulePhotoPoll();
   notice('正在辨識照片，最多等待 60 秒；期間仍可填答問卷。');
   let failed = null, uncertain = false;
   try { await request(); }
@@ -145,7 +147,11 @@ async function photoWork(photos, request) {
   }
   if (session?.session_id !== sessionId) return;
   if (uncertain) notice('連線中斷，尚未確認辨識結果；正在重新確認。', true);
-  else if (failed) notice(failed.message, failed.code !== 'image_analysis_cancelled');
+  else if (failed) {
+    const cancelled = failed.code === 'image_analysis_cancelled';
+    notice(failed.message, !cancelled);
+    if (!cancelled) photoProblem(photos[0].body_part, failed.message);
+  }
   else notice(session.photos?.some(p => photos.some(x => x.image_id === p.image_id) && p.last_error?.code === 'image_analysis_cancelled') ? '照片辨識已取消，原圖與既有結果已保留。' : '照片辨識結果已保存，可查看結果或繼續填答。');
   return !failed && !uncertain;
 }
@@ -248,34 +254,52 @@ function makeSlot(parent, body, i) {
   const choose = node('button', '選擇照片', 'secondary'); choose.type = 'button'; choose.setAttribute('aria-label', `選擇${inputLabel}`);
   choose.addEventListener('click', () => input.click());
   const selectionStatus = node('p', '尚未選擇照片', 'muted'); selectionStatus.setAttribute('role', 'status');
-  root.append(input, choose, selectionStatus);
+  const problemText = node('p', undefined, 'photo-error'); problemText.setAttribute('role', 'alert'); problemText.hidden = true;
+  const keep = node('button', '沿用原本的照片', 'secondary keep-photo'); keep.type = 'button'; keep.hidden = true; keep.setAttribute('aria-label', `${inputLabel}沿用原本的照片`);
+  root.append(input, choose, selectionStatus, problemText, keep);
   let view;
   if (body === 'eye') { const label = node('label', '這張是寵物的'); view = node('select'); view.setAttribute('aria-label', `照片 ${i + 1} 的左右眼`); for (const [value, text] of [['', '請選左眼或右眼'], ['left', '左眼'], ['right', '右眼']]) { const o = node('option', text); o.value = value; view.append(o); } label.append(view); root.append(label); }
   const demoLabel = node('label', '示範情境', 'demo-control'); const scenario = node('select'); scenario.setAttribute('aria-label', `${body === 'eye' ? `眼睛照片 ${i + 1}` : '舌像'}示範情境`);
   for (const [value, text] of [['success', '示範：可用觀察'], ['retake', '示範：需要重拍'], ['unknown', '示範：全部無法判讀'], ['failure', '示範：分析逾時']]) { const o = node('option', text); o.value = value; scenario.append(o); } demoLabel.append(scenario); root.append(demoLabel);
-  const slot = { body, input, choose, selectionStatus, view, scenario, demoLabel, preview, file: null, id: null, url: null, ready: false }; slots.push(slot);
-  preview.addEventListener('click', () => { const title = body === 'eye' ? (slot.view.value === 'left' ? '寵物左眼照片' : slot.view.value === 'right' ? '寵物右眼照片' : '眼睛照片') : '舌像照片'; if (slot.ready && slot.file) openPhoto({ title, file: slot.file }); else if (slot.savedImageId) openPhoto({ title, url: originalPhotoUrl(session.session_id, slot.savedImageId) }); });
+  const slot = { body, input, choose, keep, selectionStatus, view, scenario, demoLabel, preview, file: null, id: null, url: null, ready: false, problem: '' }; slots.push(slot);
+  preview.addEventListener('click', () => { const title = body === 'eye' ? (slot.view.value === 'left' ? '寵物左眼照片' : slot.view.value === 'right' ? '寵物右眼照片' : '眼睛照片') : '舌像照片'; if (slot.ready && slot.file) openPhoto({ title, file: slot.file }); else if (slot.savedImageId && !slot.problem) openPhoto({ title, url: originalPhotoUrl(session.session_id, slot.savedImageId) }); });
+  const clearProblem = () => { slot.problem = ''; problemText.hidden = true; problemText.textContent = ''; keep.hidden = true; };
+  // 選檔失敗後先擋住辨識，直到選到可用的照片，或飼主明確說要沿用舊的。
+  const fail = reason => {
+    input.value = '';
+    const saved = Boolean(savedPhotoFor(slot));
+    slot.problem = `「${inputLabel}」沒有換成功，所以沒有辨識。請重新選一張${saved ? '，或按「沿用原本的照片」' : ''}。`;
+    selectionStatus.textContent = '這張照片沒有選用。';
+    problemText.textContent = reason; problemText.hidden = false; keep.hidden = !saved;
+  };
+  const useSaved = () => { clearProblem(); photoProblem(body); slot.savedImageId = null; restoreSavedPreviews(); updateEyeHint(); };
+  keep.addEventListener('click', () => { useSaved(); choose.focus(); });
   input.addEventListener('change', async () => {
-    if (slot.url) URL.revokeObjectURL(slot.url); slot.file = null; slot.id = null; slot.ready = false; selectionStatus.textContent = '尚未選擇照片'; preview.replaceChildren(node('span', '尚未選擇照片'));
+    clearProblem(); photoProblem(body);
+    if (slot.url) URL.revokeObjectURL(slot.url); slot.url = null; slot.file = null; slot.id = null; slot.ready = false; selectionStatus.textContent = '尚未選擇照片'; preview.replaceChildren(node('span', '尚未選擇照片'));
     updateEyeHint();
-    const f = input.files[0]; if (!f) { slot.savedImageId = null; restoreSavedPreviews(); return; }
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type) || f.size > 10 * 1024 * 1024) { input.value = ''; notice('請選擇 10 MB 內的 JPG、PNG 或 WebP。', true); return; }
+    const f = input.files[0]; if (!f) { useSaved(); return; }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) { fail(`「${f.name}」的格式不能用，請選 JPG、PNG 或 WebP 照片。`); return; }
+    if (f.size > 10 * 1024 * 1024) { fail(`「${f.name}」超過 10 MB，請選小一點的照片。`); return; }
+    slot.problem = `「${inputLabel}」還在讀取，請稍候再按一次。`;
     const url = URL.createObjectURL(f); slot.url = url; const img = node('img'); img.alt = '待送出的照片預覽'; img.src = url;
-    try { await img.decode(); if (slot.url !== url) return; slot.file = f; slot.id = crypto.randomUUID(); slot.ready = true; choose.textContent = '更換照片'; selectionStatus.textContent = `已選擇：${f.name}（尚未儲存至伺服器）`; preview.replaceChildren(img); preview.title = '點擊放大檢視'; notice('照片已預覽。眼睛照片請選擇寵物自己的左右眼。'); updateEyeHint(); } catch { if (slot.url === url) { notice('照片無法開啟，請換一張。', true); input.value = ''; } }
+    try { await img.decode(); if (slot.url !== url) return; clearProblem(); slot.file = f; slot.id = crypto.randomUUID(); slot.ready = true; choose.textContent = '更換照片'; selectionStatus.textContent = `已選擇：${f.name}（尚未儲存至伺服器）`; preview.replaceChildren(img); preview.title = '點擊放大檢視'; notice('照片已預覽。眼睛照片請選擇寵物自己的左右眼。'); updateEyeHint(); } catch { if (slot.url === url) { URL.revokeObjectURL(url); slot.url = null; fail(`「${f.name}」無法開啟，檔案可能壞了，請換一張。`); } }
   });
   if (view) view.addEventListener('change', updatePhotoControls);
   parent.append(root);
 }
 makeSlot($('#eye-slots'), 'eye', 0); makeSlot($('#eye-slots'), 'eye', 1); makeSlot($('#tongue-slot'), 'tongue', 0);
+function savedPhotoFor(slot) {
+  const view = slot.body === 'eye' ? (slot.view.value || (slots.filter(x => x.body === 'eye').indexOf(slot) === 0 ? 'left' : 'right')) : null;
+  return (session?.photos ?? []).find(x => x.body_part === slot.body && (slot.body === 'tongue' || x.view === view));
+}
 function restoreSavedPreviews() {
   const photos = session?.photos ?? [];
-  const eyeSlots = slots.filter(x => x.body === 'eye');
   for (const slot of slots) {
     const completed = photos.find(p => p.image_id === slot.id && !p.is_analyzing && p.result);
     if (slot.file && completed) { if (slot.url) URL.revokeObjectURL(slot.url); slot.url = null; slot.file = null; slot.ready = false; slot.input.value = ''; slot.savedImageId = null; }
-    if (slot.file) continue;
-    const expectedView = slot.body === 'eye' ? (slot.view.value || (eyeSlots.indexOf(slot) === 0 ? 'left' : 'right')) : null;
-    const photo = photos.find(x => x.body_part === slot.body && (slot.body === 'tongue' || x.view === expectedView));
+    if (slot.file || slot.problem) continue;
+    const photo = savedPhotoFor(slot);
     if (!photo) continue;
     slot.choose.textContent = '更換照片';
     slot.selectionStatus.textContent = photo.is_analyzing ? '照片已上傳，正在辨識。' : '照片已保存，可點擊預覽；要更換請選擇新照片。';
@@ -295,8 +319,10 @@ function modeHint() {
 }
 $('#mode').addEventListener('change', () => { modeSelectedByUser = true; modeHint(); if (session) renderResults(); updatePhotoControls(); });
 
-async function upload(body, one = null) {
-  const selected = one ? [one] : slots.filter(s => s.body === body && s.file && s.ready);
+async function upload(body) {
+  const blocked = slots.find(s => s.body === body && s.problem);
+  if (blocked) throw new Error(blocked.problem);
+  const selected = slots.filter(s => s.body === body && s.file && s.ready);
   if (!selected.length) {
     const saved = (session.photos ?? []).filter(p => p.body_part === body);
     if (!saved.length) throw new Error('請先選擇並預覽要辨識的照片。');
@@ -330,7 +356,11 @@ async function upload(body, one = null) {
     restoreSavedPreviews(); updatePhotoControls();
   }
 }
-$('#analyze-eye').addEventListener('click', () => action(() => upload('eye'))); $('#analyze-tongue').addEventListener('click', () => action(() => upload('tongue')));
+for (const body of ['eye', 'tongue']) $('#analyze-' + body).addEventListener('click', () => action(async () => {
+  photoProblem(body);
+  // 缺左右眼的說明已經在按鈕上方，不再重複一次。
+  try { await upload(body); } catch (error) { if (error.message !== eyeHint()) { photoProblem(body, error.message); $(`#${body}-error`).scrollIntoView({ block: 'nearest' }); } throw error; }
+}));
 let resultsDrawn = '';
 function renderResults() {
   const photos = currentPhotos();
