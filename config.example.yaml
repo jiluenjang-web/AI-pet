@@ -6,13 +6,15 @@
 #
 #   免費金鑰可用
 #   模型名稱                 調養  照片  說明
-#   gemini-3.8-flash         ?     ?     最新的 Flash；當天額度已用完，還沒測
-#   gemini-3.6-flash         可    ?     調養分析的預設；照片當天額度已用完，還沒測
+#   gemini-3.8-flash         ?     ?     最新的 Flash；Google 忙碌（503/504），試了 2 次都沒測成
+#   gemini-3.6-flash         可    ?     調養分析的預設；照片試 2 次都遇到忙碌（503），沒測成
 #   gemini-3.5-flash-lite    可    可    照片分析的預設；回應快，就醫判讀較容易誤攔
 #   gemini-3.1-flash-lite    可    可    回應快；Google 預告最早 2027-05-07 停用
 #   gemini-helium            可    可    第 4 代；測試時約 10 秒
 #   gemini-4-hydrogen        可    不可  第 4 代；照片測 2 次都超過 60 秒逾時
 #   gemini-3-flash-preview   不可  可    預覽版
+#
+#   「?」不是不能用，是沒測成；遇到忙碌時先換 gemini-helium 或 gemini-3.5-flash-lite
 #
 #   要付費金鑰（免費金鑰會回 429）
 #   gemini-4-carbon、gemini-4-neon、gemini-3.1-pro-preview
