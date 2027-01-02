@@ -79,9 +79,11 @@ function arrange(parent, nodes) {
     if (parent.children[i] !== n) parent.insertBefore(n, parent.children[i] ?? null);
   });
 }
-export function intakeUI({ get, api, apply, notice, photos }) {
+export function intakeUI({ get, api, apply, notice, photos, advising }) {
   let id,
-    page = 0,
+    step = 1, // 1 basics, 2 photos, 3 questionnaire, 4 extra answers, 5 summary
+    page = 0, // last questionnaire page opened; kept while looking at the photos
+    wasAdvising = false,
     timer,
     inFlight,
     problem = '',
@@ -91,8 +93,12 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     versionKey = '',
     blocked = false;
   const unsaved = new Map();
+  const late = new Set(); // photo questions listed on step 4 during this visit
   const opened = new Set(); // menus left open, so that a redrawn card does not fold them
   const root = $('#general-demo-questions');
+  const lastPage = 5;
+  const shownPage = () => (step === 1 ? 0 : Math.max(1, page));
+  const unanswered = (a) => !a || a.answer_state === 'cleared';
   const key = (kind) => prefix + kind + '.' + id;
   const checked = (q, a) => (outOfRange(q, a) ? { ...a, invalid: true } : a);
   const pending = () => {
@@ -295,14 +301,14 @@ export function intakeUI({ get, api, apply, notice, photos }) {
       (f) => !f.a || f.a.invalid || !['answered', 'unknown'].includes(f.a.answer_state),
     );
     $('#general-demo-progress').textContent =
-      '第 ' +
-      (page + 1) +
-      ' / 6 頁 · 已回應 ' +
+      (step === 1 ? '' : '第 ' + shownPage() + ' / ' + lastPage + ' 頁 · ') +
+      '已回應 ' +
       (required.length - missing.length) +
       ' / ' +
       required.length +
       ' 題必答';
-    $('#intake-progress').value = page + 1;
+    $('#intake-progress').hidden = step === 1;
+    $('#intake-progress').value = shownPage();
     const list = $('#missing-fields');
     list.replaceChildren();
     const invalid = invalids();
@@ -550,10 +556,12 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     const s = get();
     if (!s?.layout) return;
     stale = false;
-    const fields = view(s).filter((f) => f.page === page);
+    // The free notes belong to step 4, not to the medical history page.
+    const all = view(s);
+    const fields = all.filter((f) => f.page === shownPage() && f.id !== 'notes');
     $('#general-demo-title').textContent = fields[0].title;
-    $('#intake-back').hidden = page === 0;
-    $('#general-continue').textContent = page === 0 ? '前往拍照' : page === 5 ? '查看資料彙整' : '下一頁';
+    $('#intake-back').hidden = step === 1;
+    $('#general-continue').textContent = '下一頁';
     arrange(
       root,
       fields.map(({ q, a, ...f }) =>
@@ -563,12 +571,19 @@ export function intakeUI({ get, api, apply, notice, photos }) {
       ),
     );
     const map = answers(s);
-    const follow = $('#followup');
     $('#answer-history').hidden = true;
-    arrange(
-      follow,
-      followups(s).map((q) => place(q, { id: q.question_instance_id }, map.get(q.question_instance_id))),
-    );
+    const asked = followups(s).map((q) => ({ id: q.question_instance_id, q }));
+    // Answering one on step 4 must not make it vanish, so the list only grows.
+    if (step === 4) for (const { id } of asked) if (unanswered(map.get(id))) late.add(id);
+    const cards = asked.map(({ id, q }) => ({ id, node: place(q, { id }, map.get(id)) }));
+    const notes = all.find((f) => f.id === 'notes');
+    const extra = cards.filter((x) => step === 4 && late.has(x.id)).map((x) => x.node);
+    if (notes) {
+      const { q, a, ...f } = notes;
+      extra.push(place(q, f, a));
+    }
+    arrange($('#extra'), extra);
+    arrange($('#followup'), cards.filter((x) => !extra.includes(x.node)).map((x) => x.node));
     drawn = JSON.stringify([s.session_version, s.edits]);
     updateSummary();
     status();
@@ -608,7 +623,7 @@ export function intakeUI({ get, api, apply, notice, photos }) {
       if (waiting) continue;
       shown++;
       const a = map.get(q.question_instance_id);
-      if (!a || a.answer_state === 'cleared') left++;
+      if (unanswered(a)) left++;
     }
     const absent = ['eye', 'tongue'].filter((body) => !all.some((p) => p.body_part === body));
     const names = (bodies) => bodies.map((body) => (body === 'eye' ? '眼睛' : '舌頭')).join('和');
@@ -616,50 +631,98 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     const hint = working.length
       ? names(working) + '照片辨識中，完成後這裡會列出相關題目。'
       : !shown && !results.some((b) => b.images.some((x) => x.status === 'ok'))
-        ? '照片還沒有可用的結果，請依照片下方的說明重拍或重試。'
+        ? '照片還沒有可用的結果，請依下方的辨識結果重拍或重試。'
         : absent.length && all.length
           ? (shown ? '' : '目前的照片沒有需要補充的題目。') + names(absent) + '照片辨識後，相關題目也會出現在這裡。'
           : shown
             ? left
               ? ''
-              : '照片的補充資料都填好了，可以繼續填寫一般問卷。'
-            : '這次的照片沒有需要補充的題目，可以繼續填寫一般問卷。';
+              : '照片的補充資料都填好了，可以到下一頁。'
+            : '這次的照片沒有需要補充的題目，可以到下一頁。';
     const note = $('#follow-hint');
     note.hidden = !hint;
     if (note.textContent !== hint) note.textContent = hint;
     $('#follow-panel').hidden = !all.length && !shown;
     $('#followup').hidden = !shown;
     const link = $('#follow-link');
-    link.hidden = !left || page === 0;
+    link.hidden = !left || ![3, 5].includes(step);
     link.textContent = '照片補充還有 ' + left + ' 題';
+    const later = !all.length
+      ? '還沒有照片。可以回到「照片觀察」上傳，相關題目才會出現。'
+      : working.length
+        ? names(working) + '照片辨識中，完成後這裡會列出相關題目。'
+        : late.size
+          ? ''
+          : shown
+            ? '照片的題目都回答了。'
+            : '這次的照片沒有需要補充的題目。';
+    const extraNote = $('#extra-hint');
+    extraNote.hidden = !later;
+    if (extraNote.textContent !== later) extraNote.textContent = later;
   }
-  function go(n, target) {
+  const panels = { 1: '#pet-panel', 2: '#photo-panel', 3: '#general-demo', 4: '#extra-panel', 5: '#submit-panel' };
+  const toTop = () => scrollTo(0, Math.min(scrollY, $('header').offsetHeight));
+  function show(next, n = page) {
+    if (next !== step) late.clear();
+    step = next;
     page = n;
+    write(key('step'), step);
     write(key('page'), page);
     draw();
     visibility();
-    const focus = target ? document.getElementById('field-' + target) : $('#general-demo');
-    const menu = target && focus.querySelector('details.menu');
+    flush();
+  }
+  function turn(next, n) {
+    show(next, n);
+    // Good news from the page just left would only be confusing here.
+    if (!$('#notice').classList.contains('error')) $('#notice').textContent = '';
+    // Land just below the site header, with the step bar at the top.
+    scrollTo(0, $('header').offsetHeight);
+    const panel = $(panels[next]);
+    panel.tabIndex = -1;
+    panel.focus({ preventScroll: true });
+  }
+  // Open the page holding a question and put the cursor on it.
+  function go(n, target) {
+    show(n === 0 ? 1 : 3, n || page);
+    const focus = document.getElementById('field-' + target);
+    const menu = focus.querySelector('details.menu');
     if (menu) menu.open = true;
     focus.scrollIntoView({ block: 'start' });
-    if (target) focus.focus({ preventScroll: true });
-    flush();
+    focus.focus({ preventScroll: true });
+  }
+  // Checks from before the paged questionnaire still show everything on one page.
+  function openStep(next, selector) {
+    if (get()?.layout) turn(next);
+    else $(selector).scrollIntoView();
   }
   function visibility() {
     const s = get();
     if (!s?.layout) return;
     $('#new-session').disabled ||= blocked;
     const busy = photos().some((p) => p.is_analyzing);
-    const showPhotos = page > 0 || read(key('photos'));
-    $('#start-general').textContent = page === 0 ? '繼續填寫一般問卷' : '回到目前填寫的分類';
-    const photo = $('#photo-panel'),
-      form = $('#general-demo');
-    photo.hidden = !showPhotos;
-    if (page === 0 && form.parentNode !== $('#workflow')) $('#workflow').prepend(form);
-    if (page > 0 && photo.nextElementSibling !== form) photo.after(form);
-    if (page === 0 && form.nextElementSibling !== photo) photo.before(form);
+    const away = advising();
+    $('.save-row').hidden = away;
+    $('#report-slot').hidden = away || ![1, 5].includes(step);
+    $('#pet-panel').hidden = away || step !== 1;
+    $('#general-demo').hidden = away || ![1, 3].includes(step);
+    // Earlier versions and reports are wanted both at the start and at the end.
+    const summary = $('#session-summary');
+    if (step === 5 && summary.parentNode !== $('#submit-panel')) $('#submit-panel .pager').before(summary);
+    if (step !== 5 && summary.parentNode !== $('#pet-panel')) $('#pet-panel').append(summary);
+    $('#photo-panel').hidden = step !== 2;
+    $('#extra-panel').hidden = step !== 4;
+    $('#submit-panel').hidden = step !== 5;
+    $('#start-general').textContent = page > 1 ? '回到問卷第 ' + page + ' 頁' : '下一頁';
+    const current = away ? 5 : step;
+    [...$('.steps ol').children].forEach((li, i) => {
+      li.classList.toggle('done', i + 1 < current);
+      if (i + 1 === current) li.setAttribute('aria-current', 'step');
+      else li.removeAttribute('aria-current');
+    });
+    if (away !== wasAdvising) toTop();
+    wasAdvising = away;
     updateFollowups();
-    $('#submit-panel').hidden = page !== 5;
     $('#analysis-state').textContent = busy
       ? '辨識中，可繼續填寫'
       : photos().some((p) => p.result?.status === 'retake_required')
@@ -668,33 +731,36 @@ export function intakeUI({ get, api, apply, notice, photos }) {
           ? '已記錄 ' + photos().length + ' 張照片'
           : '';
   }
-  $('#intake-back').onclick = () => go(page - 1);
+  $('#intake-back').onclick = () => (shownPage() > 1 ? turn(3, shownPage() - 1) : turn(2));
   $('#general-continue').onclick = () => {
     if (!get()?.layout) return;
-    if (page === 0) {
-      write(key('photos'), true);
-      visibility();
-      flush();
-      $('#photo-panel').scrollIntoView();
-    } else if (page < 5) go(page + 1);
-    else {
-      flush();
-      $('#submit-panel').scrollIntoView();
-    }
+    if (step === 1) turn(2);
+    else if (shownPage() < lastPage) turn(3, shownPage() + 1);
+    else turn(4);
   };
-  $('#start-general').onclick = () => go(Math.max(1, page));
-  $('#follow-link').onclick = () => $('#follow-panel').scrollIntoView();
+  $('#photo-back').onclick = () => turn(1);
+  $('#start-general').onclick = () => turn(3, Math.max(1, page));
+  $('#extra-back').onclick = () => turn(3, lastPage);
+  $('#extra-next').onclick = () => turn(5);
+  $('#summary-back').onclick = () => turn(4);
+  $('#follow-link').onclick = () => {
+    turn(2);
+    $('#follow-panel').scrollIntoView();
+  };
   $('#retry-save').onclick = flush;
   // Catch up on what place() put off. The delay lets a click on a button in the
   // card land first.
-  for (const list of [root, $('#followup')])
+  for (const list of [root, $('#followup'), $('#extra')])
     list.addEventListener('focusout', () => setTimeout(() => stale && get() && sessionView(get()), 300));
   function sessionView(s) {
     if (!s.layout) return;
     if (s.session_id !== id) {
       id = s.session_id;
       opened.clear();
+      late.clear();
       page = read(key('page')) || 0;
+      // Checks left open before the pages were split only remember the questionnaire page.
+      step = read(key('step')) || (page ? 3 : 1);
       prior = read(key('prior')) || {};
       drawn = '';
       problem = '';
@@ -911,5 +977,5 @@ export function intakeUI({ get, api, apply, notice, photos }) {
         .catch(() => {});
   });
   picker();
-  return { sessionView, visibility, ready, prepare, flush, history, picker };
+  return { sessionView, visibility, openStep, ready, prepare, flush, history, picker };
 }

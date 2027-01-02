@@ -2,7 +2,7 @@
    標題字型：LXGW WenKai TC（SIL OFL 1.1，見 fonts/OFL.txt），只收錄 index.html、health-advice.js 與問卷分類用到的字。
    新增標題用字時要重做子集，否則缺字會改用一般字型顯示。 */
 @font-face{font-family:"Intake Kai";src:url(/fonts/intake-kai.woff2) format("woff2");font-weight:700;font-display:swap}
-:root{--ink:#26332d;--green:#1f5645;--deep:#183f33;--paper:#f4f0df;--card:#fffdf6;--line:#d9cfb4;--rule:#b9ad8b;--field:#857b5e;--tint:#e8e6cf;--muted:#5d5a48;--red:#a5342a;--gold:#d6ab45;--sans:"Noto Sans TC",system-ui,sans-serif;--kai:"Intake Kai","Noto Sans TC",system-ui,sans-serif}
+:root{--steps:64px;--ink:#26332d;--green:#1f5645;--deep:#183f33;--paper:#f4f0df;--card:#fffdf6;--line:#d9cfb4;--rule:#b9ad8b;--field:#857b5e;--tint:#e8e6cf;--muted:#5d5a48;--red:#a5342a;--gold:#d6ab45;--sans:"Noto Sans TC",system-ui,sans-serif;--kai:"Intake Kai","Noto Sans TC",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.7 var(--sans);overflow-wrap:anywhere;text-wrap:pretty}
@@ -16,12 +16,20 @@ p{margin:0 0 14px}
 /* 頁首 */
 header{background:var(--deep);color:#f7f1de;padding:18px 0 34px}
 .topline{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;font-size:14px;color:#d8dfcb;margin-bottom:22px}
+.topline button{min-height:36px;margin:-6px 0;padding:4px 14px;border-color:#8fa897;background:none;font-size:14px}
+.topline span:nth-child(2){margin-right:auto}
 .hero{display:flex;flex-wrap:wrap;align-items:center;gap:20px 28px}
 .who{flex:1 1 280px}
 h1{font:700 44px/1.25 var(--kai);word-break:keep-all}
 .lead{margin:10px 0 0;color:#e4e8d6}
-nav{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:22px;font-size:15px;color:#f7f1de}
-nav b{font:700 20px/1 var(--kai);color:var(--gold);margin-right:8px}
+/* 步驟列：捲動時留在最上方，亮起的是目前這一步 */
+.steps{--on:#f7f1de;position:sticky;top:0;z-index:3;background:var(--deep);border-top:1px solid #3d6355}
+.steps ol{display:flex;gap:8px;height:var(--steps);padding:0;list-style:none;margin-block:0}
+.steps li{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;border-bottom:4px solid transparent;color:#b9c7b4;font-size:16px;white-space:nowrap}
+.steps b{display:grid;place-items:center;flex:none;width:32px;height:32px;border:1px solid currentColor;border-radius:50%;font:700 18px/1 var(--kai)}
+.steps .done{color:#e4e8d6}
+.steps [aria-current]{border-color:var(--gold);color:#fff;font-weight:700}
+.steps [aria-current] b{background:var(--gold);border-color:var(--gold);color:var(--deep)}
 .cabinet{flex:0 1 340px;height:auto;border-radius:4px}
 
 /* 區塊與標題印章 */
@@ -35,6 +43,7 @@ h3{font-size:18px;line-height:1.5}
 .sheet{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:22px 24px}
 .sheet>:last-child{margin-bottom:0}
 .compact{border-top:1px solid var(--rule);padding-top:16px;margin-bottom:16px}
+#notice:empty{display:none}
 .notice{padding:12px 18px;margin-bottom:36px;background:var(--tint);border-radius:6px;font-size:15px}
 .notice.error{background:#a3271f;color:#fff}
 .callout{padding:10px 16px;border-radius:6px;background:var(--tint);font-size:15px}
@@ -77,8 +86,8 @@ button:disabled{opacity:.5;cursor:wait}
 .preview img{width:100%;height:100%;object-fit:contain}
 .eye-grid .muted,#tongue-slot .muted{margin:8px 0 12px;font-size:14px}
 .demo-control{font-size:14px;font-weight:400;color:var(--muted)}
-#results{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:28px}
-#results>h3,#results>p,.result-card:last-child:nth-child(even){grid-column:1/-1}
+#results{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
+#results>p,.result-card:last-child:nth-child(even){grid-column:1/-1}
 .result-card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px}
 .result-card>:last-child{margin-bottom:0}
 .result-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
@@ -97,24 +106,27 @@ th{color:var(--muted);font-size:14px}
 .finding-unknown{color:var(--muted)}
 .module .photo-error{margin-block:10px;font-size:15px;font-weight:600;overflow-wrap:anywhere}
 .keep-photo{margin-bottom:14px}
-.module .photo-error{scroll-margin:16px}
+.module .photo-error{scroll-margin:calc(var(--steps) + 70px) 16px 16px}
 #report-ready{margin:16px 0;padding:16px 18px;border:1px solid var(--line);border-radius:6px;background:var(--tint)}
 #report-ready p{margin:0}
 #report-ready .button{margin-top:12px}
 .photo-error,.question-error,#photo-viewer-status.photo-error{color:#a3271f}
 
 /* 問診：問卷 */
-#general-demo{scroll-margin-top:12px}
+#general-demo,#photo-panel,#submit-panel,#missing-fields{scroll-margin-top:calc(var(--steps) + 70px)}
+.panel:focus{outline:0}
 .save-row,.pager{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
-.save-row{position:sticky;top:0;z-index:2;padding:10px 0;background:var(--paper);color:var(--green);font-size:15px;font-weight:600}
+.save-row{position:sticky;top:var(--steps);z-index:2;margin-top:-16px;padding:10px 0;background:var(--paper);color:var(--green);font-size:15px;font-weight:600}
 #intake-progress{display:block;appearance:none;width:100%;height:8px;margin-bottom:8px;border:0;border-radius:99px;overflow:hidden;background:#ddd4b8}
 #intake-progress::-webkit-progress-bar{background:#ddd4b8}
 #intake-progress::-webkit-progress-value{background:var(--green)}
 #intake-progress::-moz-progress-bar{background:var(--green)}
-#follow-panel{margin:20px 0;scroll-margin-top:12px}
+#follow-panel{margin:20px 0;scroll-margin-top:calc(var(--steps) + 70px)}
+#results-box summary{font-size:17px}
 #follow-panel h3{font-size:20px}
 #followup{margin-top:18px}
 .pager{margin-top:20px}
+#submit-panel #session-summary{margin-top:20px}
 #save-state.problem,.field-error{color:#a3271f}
 .field-error{margin:10px 0 0;font-size:15px;font-weight:600}
 .intake-card.invalid .controls input{border-color:#a3271f}
@@ -123,8 +135,8 @@ th{color:var(--muted);font-size:14px}
 #invalid-fields button{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:2px 12px;width:100%;margin-top:8px;text-align:left}
 #invalid-fields button span{color:var(--ink);font-size:15px;font-weight:400}
 .pager>:last-child{margin-left:auto}
-.intake-card{border:0;border-top:1px solid var(--line);margin:0;padding:20px 0;scroll-margin-top:70px}
-#followup>.intake-card:first-child{border-top:0;padding-top:0}
+.intake-card{border:0;border-top:1px solid var(--line);margin:0;padding:20px 0;scroll-margin-top:calc(var(--steps) + 70px)}
+#followup>.intake-card:first-child,#extra>.intake-card:first-child{border-top:0;padding-top:0}
 .sheet>.intake-card:last-child{padding-bottom:0}
 .intake-card legend{float:left;width:100%;padding:0;margin-bottom:10px;font-size:17px;font-weight:700;line-height:1.5}
 .intake-card legend~*{clear:both}
@@ -216,7 +228,10 @@ body.viewing-photo{overflow:hidden}
   .wrap{width:calc(100% - 32px)}
   h1{font-size:36px}
   .row{grid-template-columns:minmax(0,1fr);gap:0}
-  nav{display:grid;grid-template-columns:auto auto;justify-content:start}
+  :root{--steps:72px}
+  .steps ol{width:100%;gap:0;padding:0 4px}
+  .steps li{flex-direction:column;gap:4px;font-size:13px}
+  .steps b{width:28px;height:28px;font-size:16px}
   .eye-grid{gap:12px}
   .controls label:has([type=number]){gap:6px;margin-right:0}
   .controls label input[type=number]{width:72px}

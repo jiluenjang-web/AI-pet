@@ -5,7 +5,7 @@ export function photoReason(session) {
   const names=results.map(x=>(x.view==='left'?'左眼':x.view==='right'?'右眼':'舌頭')+(x.status==='retake_required'?'需要重拍':x.status==='processing_failed'?'辨識失敗':x.status==='unable_to_assess'?'無法判讀':'已辨識'));
   return `至少要有一張可以判讀的照片，目前：${names.join('、')}。請到照片區更換照片或重試。`;
 }
-export function createHealthAdviceUI({ beforeSubmit=async()=>true, api, notice, getSession, getPhotoBusy, refreshSession, onChange, getLabel }) {
+export function createHealthAdviceUI({ beforeSubmit=async()=>true, api, notice, getSession, getPhotoBusy, refreshSession, showPhotos, showUnanswered, onChange, getLabel }) {
   const $ = selector => document.querySelector(selector);
   const view = $('#health-advice-view');
   let report=null;
@@ -137,7 +137,7 @@ export function createHealthAdviceUI({ beforeSubmit=async()=>true, api, notice, 
     const generalAnswers=s.package.questionnaire_responses.find(x=>x.questionnaire_id==='general')?.answers??[];
     const generalMissing=(s.general_questions?.questions??[]).filter(q=>!generalAnswers.some(a=>a.question_instance_id===q.question_instance_id)).length;
     if(!s.layout&&generalMissing)items.push(`一般問卷 Demo 還有 ${generalMissing} 題未保存回答；可確認後使用部分資料送出。`);
-    if (s.pending.questions.length) items.push(`照片下方的補充資料還有 ${s.pending.questions.length} 題沒有回答。`);
+    if (s.pending.questions.length) items.push(`照片的補充資料還有 ${s.pending.questions.length} 題沒有回答。`);
     if (document.querySelector('form[data-question-instance][data-dirty="true"]')) items.push('有尚未儲存的回答變更；本次只會送出已保存的內容。');
     return items;
   }
@@ -184,15 +184,15 @@ export function createHealthAdviceUI({ beforeSubmit=async()=>true, api, notice, 
     }
   }
   $('#health-submit').addEventListener('click',()=>submit().catch(error=>notice(error.message,true)));
-  $('#health-submit-photos').addEventListener('click',()=>$('#photo-panel').scrollIntoView());
+  $('#health-submit-photos').addEventListener('click',()=>showPhotos());
   $('#health-missing-confirm').addEventListener('click',()=>submit(true).catch(error=>notice(error.message,true)));
-  $('#health-missing-back').addEventListener('click',()=>{$('#health-missing').close();if(getSession().pending.questions.length)$('#follow-panel').scrollIntoView();});
+  $('#health-missing-back').addEventListener('click',()=>{$('#health-missing').close();if(getSession().pending.questions.length)showUnanswered();});
   $('#health-cancel').addEventListener('click',()=>sendCancel());
   $('#health-cancel-retry').addEventListener('click',()=>sendCancel());
   $('#health-retry-create').addEventListener('click',()=>createRequest());
   $('#health-retry-analysis').addEventListener('click',()=>begin({ use_previous_snapshot:true, health_advice_request_id:requestId }));
   $('#health-dispatch').addEventListener('click',async()=>{ const button=$('#health-dispatch');button.disabled=true;try{await api(endpoint('/dispatch'),{method:'POST'});}catch(error){$('#health-connection').textContent=error.message;}finally{button.disabled=false;} });
-  $('#health-back').addEventListener('click',()=>{hide();if(!$('#report-ready').hidden)$('#session-summary').scrollIntoView({block:'center'});refreshSession(getSession().session_id).catch(e=>notice(e.message,true));});
+  $('#health-back').addEventListener('click',()=>{hide();if(!$('#report-ready').hidden)$('#report-ready').scrollIntoView({block:'center'});refreshSession(getSession().session_id).catch(e=>notice(e.message,true));});
   return {
     active, visible:()=>Boolean(requestId), restore,
     reset:hide,
