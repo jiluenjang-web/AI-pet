@@ -1,4 +1,4 @@
-"""夥伴 53 題問卷（general-intake-v1）→ PetProfile 的中文對照。
+"""夥伴 52 題問卷（general-intake-v1）→ PetProfile 的中文對照。
 
 題目與選項代碼對應 integration/intake/questions.mjs。
 tests/test_session_package.py 會直接讀那個檔案比對，對方改題目時測試會失敗。
@@ -16,8 +16,8 @@ NUMBER = None    # 填數字的題目，單位在 UNITS
 
 # 填數字的題目 → 單位
 UNITS = {"vomiting_days": "天", "vomiting_24h": "次", "hours_since_meal": "小時前"}
-# 夥伴已經拿掉、但舊紀錄裡還有的題目 → 取代它的題目。兩個都有答案時只看新的
-RETIRED = {"vomiting": "vomiting_days"}
+# 夥伴已經拿掉、但舊紀錄裡還有的題目 → 取代它的題目（沒有就是 None）。兩個都有答案時只看新的
+RETIRED: dict[str, str | None] = {"vomiting": "vomiting_days", "emergency_signs": None}
 
 # question_id → (owner_report 的欄位, 標題, {選項代碼: 中文}、TEXT 或 NUMBER)
 # 同一欄位的題目依這裡的順序排列；標題是空字串的是該欄位的主要答案。
@@ -99,7 +99,7 @@ FIELDS: dict[str, tuple[str, str, dict[str, str] | None]] = {
 # 直接放進 pet 的題目
 PET = {"species", "age", "weight_kg", "breed", "neutered"}
 # 不帶進推理：名字和建議無關
-IGNORED = {"pet_name", "emergency_signs", "food_allergies"}   # 後兩題不寫進描述，由 red_flags 和過敏原篩選直接讀代碼
+IGNORED = {"pet_name", "emergency_signs", "food_allergies"}   # 後兩題不寫進描述，由 red_flags（只有舊紀錄有）和過敏原篩選直接讀代碼
 
 # food_allergies 的選項 → 過敏原分類（ALLERGEN_GROUPS）；other 要看飼主寫了什麼，none 是沒有
 FOOD_ALLERGIES = {"poultry": "家禽", "beef": "牛", "pork": "豬", "lamb": "羊", "fish": "魚", "shellfish": "甲殼類", "egg": "蛋",

@@ -172,7 +172,7 @@ def test_data_notes_tell_what_is_missing():
     assert "年齡" not in notes and "體重" not in notes
 
 
-# ---------- 53 題問卷 ----------
+# ---------- 52 題問卷 ----------
 
 def test_intake_answers_map_to_profile(caplog):
     p = from_session_package(intake(
@@ -417,12 +417,12 @@ def test_codes_match_partner_source():
             assert set(codes) == set(sp.AGE_GROUPS)
     assert set(sp.CHOICES) <= seen, "我們有、但夥伴已經拿掉的題目"
 
-    # 53 題問卷
+    # 52 題問卷
     assert intake_v1.VERSION == theirs["intakeVersion"]
     questions = {q["question_id"]: q for q in theirs["intake"]}
     retired = {q["question_id"]: q for q in theirs["retired"]}
     assert set(retired) == set(intake_v1.RETIRED) and not set(retired) & set(questions)
-    assert set(questions) == set(intake_v1.FIELDS) - set(retired) | intake_v1.PET | intake_v1.IGNORED
+    assert set(questions) == (set(intake_v1.FIELDS) | intake_v1.PET | intake_v1.IGNORED) - set(retired)
     questions |= retired
     assert intake_v1.UNITS == {qid: q["unit"] for qid, q in questions.items()
                                if q.get("answer_type") == "number" and qid != "weight_kg"}
