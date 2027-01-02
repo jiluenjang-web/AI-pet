@@ -137,7 +137,7 @@ export function createHealthAdviceUI({ beforeSubmit=async()=>true, api, notice, 
     const generalAnswers=s.package.questionnaire_responses.find(x=>x.questionnaire_id==='general')?.answers??[];
     const generalMissing=(s.general_questions?.questions??[]).filter(q=>!generalAnswers.some(a=>a.question_instance_id===q.question_instance_id)).length;
     if(!s.layout&&generalMissing)items.push(`一般問卷 Demo 還有 ${generalMissing} 題未保存回答；可確認後使用部分資料送出。`);
-    if (s.pending.questions.length) items.push(`還有 ${s.pending.questions.length} 題補充問題未保存回答。`);
+    if (s.pending.questions.length) items.push(`照片下方的補充資料還有 ${s.pending.questions.length} 題沒有回答。`);
     if (document.querySelector('form[data-question-instance][data-dirty="true"]')) items.push('有尚未儲存的回答變更；本次只會送出已保存的內容。');
     return items;
   }
@@ -186,7 +186,7 @@ export function createHealthAdviceUI({ beforeSubmit=async()=>true, api, notice, 
   $('#health-submit').addEventListener('click',()=>submit().catch(error=>notice(error.message,true)));
   $('#health-submit-photos').addEventListener('click',()=>$('#photo-panel').scrollIntoView());
   $('#health-missing-confirm').addEventListener('click',()=>submit(true).catch(error=>notice(error.message,true)));
-  $('#health-missing-back').addEventListener('click',()=>$('#health-missing').close());
+  $('#health-missing-back').addEventListener('click',()=>{$('#health-missing').close();if(getSession().pending.questions.length)$('#follow-panel').scrollIntoView();});
   $('#health-cancel').addEventListener('click',()=>sendCancel());
   $('#health-cancel-retry').addEventListener('click',()=>sendCancel());
   $('#health-retry-create').addEventListener('click',()=>createRequest());

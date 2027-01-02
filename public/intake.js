@@ -329,6 +329,7 @@ export function intakeUI({ get, api, apply, notice, photos }) {
       ' 題／跳過 ' +
       count('skipped') +
       ' 題';
+    updateFollowups();
     for (const f of fields.filter((f) => f.parent)) {
       const value = fields.find((x) => x.id === f.parent).a?.value;
       const box = document.getElementById('field-' + f.id);
@@ -552,7 +553,7 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     const fields = view(s).filter((f) => f.page === page);
     $('#general-demo-title').textContent = fields[0].title;
     $('#intake-back').hidden = page === 0;
-    $('#general-continue').textContent = page === 0 ? '前往拍照' : page === 5 ? '查看補充問卷' : '下一頁';
+    $('#general-continue').textContent = page === 0 ? '前往拍照' : page === 5 ? '查看資料彙整' : '下一頁';
     arrange(
       root,
       fields.map(({ q, a, ...f }) =>
@@ -564,18 +565,73 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     const map = answers(s);
     const follow = $('#followup');
     $('#answer-history').hidden = true;
-    const followups = [...s.answered.map((a) => a.question), ...s.pending.questions]
-      .filter(Boolean)
-      .sort((a, b) => a.question_instance_id.localeCompare(b.question_instance_id));
     arrange(
       follow,
-      followups.length
-        ? followups.map((q) => place(q, { id: q.question_instance_id }, map.get(q.question_instance_id)))
-        : [el('p', '目前沒有補充題目，影像結果更新後會自動調整。')],
+      followups(s).map((q) => place(q, { id: q.question_instance_id }, map.get(q.question_instance_id))),
     );
     drawn = JSON.stringify([s.session_version, s.edits]);
     updateSummary();
     status();
+  }
+  // Follow-ups in photo order: left eye, right eye, tongue.
+  function followups(s) {
+    const images = s.package.image_results.flatMap((block) =>
+      block.images.map((image) => ({ id: image.image_id, body: block.body_part, view: image.view })),
+    );
+    const rank = (q) => {
+      const image = images.find((x) => x.id === q.related_image_ids[0]);
+      return image?.body === 'tongue' ? 2 : image?.view === 'right' ? 1 : 0;
+    };
+    return [...s.answered.map((a) => a.question), ...s.pending.questions]
+      .filter(Boolean)
+      .sort((a, b) => rank(a) - rank(b) || a.question_id.localeCompare(b.question_id));
+  }
+  // The photo questions sit right under the photos. A photo being analysed again
+  // hides its own questions, because the new result may replace them.
+  function updateFollowups() {
+    const s = get();
+    if (!s?.layout) return;
+    const all = photos();
+    const busy = all.filter((p) => p.is_analyzing);
+    const results = s.package.image_results;
+    const map = answers(s);
+    let shown = 0,
+      left = 0;
+    for (const q of followups(s)) {
+      const block = results.find((b) => b.images.some((x) => x.image_id === q.related_image_ids[0]));
+      const image = block?.images.find((x) => x.image_id === q.related_image_ids[0]);
+      const waiting = busy.some(
+        (p) => p.body_part === block?.body_part && (p.body_part === 'tongue' || p.view === image.view),
+      );
+      const box = document.getElementById('field-' + q.question_instance_id);
+      if (box) box.hidden = waiting;
+      if (waiting) continue;
+      shown++;
+      const a = map.get(q.question_instance_id);
+      if (!a || a.answer_state === 'cleared') left++;
+    }
+    const absent = ['eye', 'tongue'].filter((body) => !all.some((p) => p.body_part === body));
+    const names = (bodies) => bodies.map((body) => (body === 'eye' ? '眼睛' : '舌頭')).join('和');
+    const working = [...new Set(busy.map((p) => p.body_part))];
+    const hint = working.length
+      ? names(working) + '照片辨識中，完成後這裡會列出相關題目。'
+      : !shown && !results.some((b) => b.images.some((x) => x.status === 'ok'))
+        ? '照片還沒有可用的結果，請依照片下方的說明重拍或重試。'
+        : absent.length && all.length
+          ? (shown ? '' : '目前的照片沒有需要補充的題目。') + names(absent) + '照片辨識後，相關題目也會出現在這裡。'
+          : shown
+            ? left
+              ? ''
+              : '照片的補充資料都填好了，可以繼續填寫一般問卷。'
+            : '這次的照片沒有需要補充的題目，可以繼續填寫一般問卷。';
+    const note = $('#follow-hint');
+    note.hidden = !hint;
+    if (note.textContent !== hint) note.textContent = hint;
+    $('#follow-panel').hidden = !all.length && !shown;
+    $('#followup').hidden = !shown;
+    const link = $('#follow-link');
+    link.hidden = !left || page === 0;
+    link.textContent = '照片補充還有 ' + left + ' 題';
   }
   function go(n, target) {
     page = n;
@@ -602,7 +658,7 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     if (page === 0 && form.parentNode !== $('#workflow')) $('#workflow').prepend(form);
     if (page > 0 && photo.nextElementSibling !== form) photo.after(form);
     if (page === 0 && form.nextElementSibling !== photo) photo.before(form);
-    $('#follow-panel').hidden = page !== 5 || busy;
+    updateFollowups();
     $('#submit-panel').hidden = page !== 5;
     $('#analysis-state').textContent = busy
       ? '辨識中，可繼續填寫'
@@ -623,12 +679,11 @@ export function intakeUI({ get, api, apply, notice, photos }) {
     } else if (page < 5) go(page + 1);
     else {
       flush();
-      $('#submit-panel').previousElementSibling.hidden
-        ? $('#submit-panel').scrollIntoView()
-        : $('#follow-panel').scrollIntoView();
+      $('#submit-panel').scrollIntoView();
     }
   };
   $('#start-general').onclick = () => go(Math.max(1, page));
+  $('#follow-link').onclick = () => $('#follow-panel').scrollIntoView();
   $('#retry-save').onclick = flush;
   // Catch up on what place() put off. The delay lets a click on a button in the
   // card land first.

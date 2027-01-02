@@ -111,6 +111,9 @@ th{color:var(--muted);font-size:14px}
 #intake-progress::-webkit-progress-bar{background:#ddd4b8}
 #intake-progress::-webkit-progress-value{background:var(--green)}
 #intake-progress::-moz-progress-bar{background:var(--green)}
+#follow-panel{margin:20px 0;scroll-margin-top:12px}
+#follow-panel h3{font-size:20px}
+#followup{margin-top:18px}
 .pager{margin-top:20px}
 #save-state.problem,.field-error{color:#a3271f}
 .field-error{margin:10px 0 0;font-size:15px;font-weight:600}

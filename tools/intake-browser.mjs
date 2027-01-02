@@ -118,7 +118,7 @@ try {
   await click('#start-general');
   for (const group of [
     ['purpose', 'temperature_preference'],
-    ['diet', 'appetite', 'water_intake'],
+    ['diet', 'food_allergies', 'appetite', 'water_intake'],
     ['stool', 'urine_volume', 'vomiting_days'],
     ['energy', 'sleep'],
     ['history', 'medications'],
