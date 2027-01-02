@@ -27,6 +27,11 @@ page.on('response', async (r) => {
 });
 const click = (sel) => page.locator(sel).first().click(),
   wait = (sel) => page.locator(sel).first().waitFor();
+// Exactly one screen is open, and the bar above lights up its step.
+const step = async (name) => {
+  assert.match(await page.textContent('.steps [aria-current]'), new RegExp(name));
+  assert.equal(await page.locator('main > .panel:visible:not(.compact), #workflow > .panel:visible').count(), name === '確認資料' ? 2 : 1);
+};
 const saved = () =>
   page.waitForFunction(() => document.getElementById('save-state').textContent === '已儲存');
 try {
@@ -88,6 +93,7 @@ try {
   await wait('#field-age');
   assert.equal(await page.inputValue('#field-weight_kg input'), '5');
   await click('#general-continue');
+  await step('照片觀察');
   const buffer = png(420, 300);
   const file = { name: 'test.png', mimeType: 'image/png', buffer };
   for (let i = 0; i < 2; i++) {
@@ -101,7 +107,9 @@ try {
   await click('#analyze-eye');
   await wait('#results .saved-photo');
   await page.waitForFunction(() => document.querySelector('#analysis-state').textContent.includes('重拍'));
+  await click('#photo-back');
   assert.equal(await page.inputValue('#field-weight_kg input'), '5');
+  await click('#general-continue');
   await page.locator('#eye-slots input[type=file]').first().setInputFiles(file);
   await page.locator('#eye-slots .demo-control select').first().selectOption('success');
   await page.waitForTimeout(200);
@@ -116,9 +124,10 @@ try {
   await page.waitForTimeout(200);
   await click('#analyze-tongue');
   await click('#start-general');
+  await step('病史與照護');
   for (const group of [
     ['purpose', 'temperature_preference'],
-    ['diet', 'appetite', 'water_intake'],
+    ['diet', 'food_allergies', 'appetite', 'water_intake'],
     ['stool', 'urine_volume', 'vomiting_days'],
     ['energy', 'sleep'],
     ['history', 'medications'],
@@ -152,13 +161,16 @@ try {
       await page.fill('#field-vomiting_days input', '0');
       assert.equal(await page.isVisible('#field-vomiting_24h'), false);
     }
-    if (group[0] !== 'history') await click('#general-continue');
+    await click('#general-continue');
   }
   await saved();
-  console.log('summary', await page.textContent('#totals'), await page.textContent('#package-status'));
-  await wait('#followup fieldset');
-  await click('#followup input');
+  await step('補充回答');
+  await wait('#extra #field-' + (await page.evaluate(() => document.querySelector('#extra .intake-card').id.slice(6))));
+  await click('#extra input');
   await saved();
+  await click('#extra-next');
+  await step('資料彙整');
+  console.log('summary', await page.textContent('#totals'), await page.textContent('#package-status'));
   await click('#health-submit');
   await wait('#health-missing-confirm');
   if (await page.isVisible('#health-missing-confirm')) await click('#health-missing-confirm');
@@ -168,12 +180,17 @@ try {
   await click('#versions-toggle summary');
   await wait('#versions summary');
   await click('#versions-toggle summary');
+  await click('#summary-back');
+  await click('#extra-back');
   for (let n = 0; n < 5; n++) await click('#intake-back');
+  await click('#photo-back');
+  await step('確認資料');
   await page.fill('#field-weight_kg input', '7');
   await saved();
   await click('#general-continue');
   await click('#start-general');
-  for (let n = 0; n < 4; n++) await click('#general-continue');
+  for (let n = 0; n < 5; n++) await click('#general-continue');
+  await click('#extra-next');
   await click('#health-submit');
   await wait('#health-missing-confirm');
   await click('#health-missing-confirm');

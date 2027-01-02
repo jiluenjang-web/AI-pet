@@ -62,7 +62,7 @@ function updatePhotoControls() {
   $('#new-session').disabled = photos.some(p => p.is_analyzing) || adviceUI.active();
   adviceUI.sync();
   if(session?.layout)intake.visibility();
-  $('#general-demo').hidden = !session || adviceUI.visible();
+  else $('#general-demo').hidden = !session || adviceUI.visible();
   if (config) { $('#mode option[value=live]').disabled = !config.live_available; $('#mode option[value=groq]').disabled = !config.groq_available; }
   document.querySelectorAll('[data-retry-image]').forEach(button => { button.disabled = photos.some(p => p.image_id === button.dataset.retryImage && p.is_analyzing); });
 }
@@ -361,7 +361,7 @@ for (const body of ['eye', 'tongue']) $('#analyze-' + body).addEventListener('cl
   // 缺左右眼的說明已經在按鈕上方，不再重複一次。
   try { await upload(body); } catch (error) { if (error.message !== eyeHint()) { photoProblem(body, error.message); $(`#${body}-error`).scrollIntoView({ block: 'nearest' }); } throw error; }
 }));
-let resultsDrawn = '';
+let resultsDrawn = '', resultsNeedCare = null;
 function renderResults() {
   const photos = currentPhotos();
   // Saving an answer also lands here. Rebuilding unchanged results reloads the
@@ -369,8 +369,11 @@ function renderResults() {
   const shown = JSON.stringify([session.session_id, photos, session.photos, session.package.image_results, [...cancellingPhotos], modeSelectedByUser, $('#mode').value, slots.map(s => [s.id, s.url])]);
   if (shown === resultsDrawn) return;
   resultsDrawn = shown;
-  const target = $('#results'); target.replaceChildren(); if (!photos.length) { target.append(node('p', '尚未分析照片。', 'muted')); return; }
-  target.append(node('h3', '目前已保存的分析結果'));
+  const target = $('#results'), box = $('#results-box'); target.replaceChildren();
+  // Folded once every photo is readable. Progress, retakes and failures open it.
+  const needCare = photos.some(p => p.is_analyzing || p.last_error || p.result?.status !== 'ok');
+  box.hidden = !photos.length; if (needCare !== resultsNeedCare) box.open = resultsNeedCare = needCare;
+  if (!photos.length) { target.append(node('p', '尚未分析照片。', 'muted')); return; }
   for (const photo of photos) {
     const block = { body_part: photo.body_part };
     const previous = session.package.image_results.find(x => x.body_part === photo.body_part)?.images.find(x => photo.body_part === 'tongue' || x.view === photo.view);
@@ -429,7 +432,7 @@ function renderQuestion(q, existing = null, questionnaireId = 'followup') {
 }
 function render(discardDraftFor = null) {
   const drafts = new Map([...document.querySelectorAll('form[data-question-instance]')].filter(form => form.dataset.questionInstance !== discardDraftFor).map(form => [form.dataset.questionInstance, { dirty:form.dataset.dirty==='true', fields:[...form.elements].filter(x => x.name).map(x => ({ name: x.name, type: x.type, value: x.value, checked: x.checked })) }]));
-  $('#general').hidden = true; $('#session-summary').hidden = false; $('#workflow').hidden = adviceUI.visible();
+  $('#general').hidden = true; $('#session-summary').hidden = false; $('#new-session').hidden = false; $('#workflow').hidden = adviceUI.visible();
   $('#session-label').textContent = `已確認：${session.species === 'dog' ? '狗' : '貓'}。本次資料會配對到同一個檢查 ID。`;
   $('#session-ids').textContent = `pet_id: ${session.pet_id}\nsession_id: ${session.session_id}`;
   localStorage.setItem('ai-pet-session', session.session_id); renderResults();
@@ -444,7 +447,7 @@ function render(discardDraftFor = null) {
     intake.sessionView(session);
   }
   else {
-  for(const selector of ['#intake-back','#intake-progress','.save-row','#start-general'])$(selector).hidden=true;
+  for(const selector of ['#intake-back','#intake-progress','#photo-back','#start-general','#summary-back'])$(selector).hidden=true;
   const general = $('#general-demo-questions'); general.replaceChildren();
   const generalAnswers = session.package.questionnaire_responses.find(x=>x.questionnaire_id==='general')?.answers ?? [];
   const generalQuestions = session.general_questions?.questions ?? [];
@@ -467,8 +470,8 @@ function render(discardDraftFor = null) {
   for (const form of document.querySelectorAll('form[data-question-instance]')) { const draft = drafts.get(form.dataset.questionInstance); if (!draft) continue; if (draft.dirty) form.dataset.dirty='true'; for (const input of [...form.elements].filter(x => x.name)) { const previous = draft.fields.find(x => x.name === input.name && x.type === input.type && (!['radio','checkbox'].includes(input.type) || x.value === input.value)); if (previous) { if (['radio','checkbox'].includes(input.type)) input.checked = previous.checked; else input.value = previous.value; } } }
   restoreSavedPreviews(); updatePhotoControls(); schedulePhotoPoll();
 }
-const adviceUI = createHealthAdviceUI({ beforeSubmit:()=>intake.ready(), api, notice, getSession:()=>session, getPhotoBusy:()=>currentPhotos().some(p=>p.is_analyzing), refreshSession, onChange:updatePhotoControls, getLabel:()=>config?.health_advice_label || '健康建議服務' });
-const intake=intakeUI({get:()=>session,api,apply:applySession,notice,photos:currentPhotos});
+const adviceUI = createHealthAdviceUI({ beforeSubmit:()=>intake.ready(), api, notice, getSession:()=>session, getPhotoBusy:()=>currentPhotos().some(p=>p.is_analyzing), refreshSession, showPhotos:()=>intake.openStep(2,'#photo-panel'), showUnanswered:()=>intake.openStep(4,'#follow-panel'), onChange:updatePhotoControls, getLabel:()=>config?.health_advice_label || '健康建議服務' });
+const intake=intakeUI({get:()=>session,api,apply:applySession,notice,photos:currentPhotos,advising:()=>adviceUI.visible()});
 const testEditor = createTestResultEditor({
   getLabels: body => config.labels[body],
   onSave: (photo,payload) => saveTestResult(photo,payload,false),
