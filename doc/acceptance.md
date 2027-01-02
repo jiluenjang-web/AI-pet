@@ -47,7 +47,7 @@ npm start
    cp config.example.yaml config.yaml
    ```
 
-2. 用記事本打開 `.env`，只要填 `GEMINI_API_KEY=`，其他維持原樣。金鑰在 [Google AI Studio](https://aistudio.google.com/apikey) 建立，不要放進 Git 或傳給別人。
+2. 用記事本打開 `.env`，只要填 `GEMINI_API_KEY=`，模型等其他設定都在 `config.yaml`，可以先不改。金鑰在 [Google AI Studio](https://aistudio.google.com/apikey) 建立，不要放進 Git 或傳給別人。
 3. 先停掉離線版，再開兩個 terminal。這次不加 `--offline`：
 
    ```bash

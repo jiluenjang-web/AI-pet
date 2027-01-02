@@ -1,8 +1,40 @@
-llm:
-  provider: gemini          # gemini | openai
-  model: gemini-3.6-flash   # 乙決定；3.8-flash 在 2026-12-23、24 一直回忙碌（503/504），先用 3.6
+# 所有設定都在這裡，Node（問卷、照片）和 Python（調養分析）讀同一份；金鑰放 .env。
+# 第一次使用：複製成 config.yaml 再改。改完要重新啟動兩個服務才會生效。
+#
+# 可以填的 Gemini 模型（2027-01-02 查 Google 官方清單與價格頁，並用專案的免費金鑰實測）
+# 「調養」填在 llm.model，「照片」填在 vision.gemini_model
+#
+#   免費金鑰可用
+#   模型名稱                 調養  照片  說明
+#   gemini-3.8-flash         ?     ?     最新的 Flash；當天額度已用完，還沒測
+#   gemini-3.6-flash         可    ?     調養分析的預設；照片當天額度已用完，還沒測
+#   gemini-3.5-flash-lite    可    可    照片分析的預設；回應快，就醫判讀較容易誤攔
+#   gemini-3.1-flash-lite    可    可    回應快；Google 預告最早 2027-05-07 停用
+#   gemini-helium            可    可    第 4 代；測試時約 10 秒
+#   gemini-4-hydrogen        可    不可  第 4 代；照片測 2 次都超過 60 秒逾時
+#   gemini-3-flash-preview   不可  可    預覽版
+#
+#   要付費金鑰（免費金鑰會回 429）
+#   gemini-4-carbon、gemini-4-neon、gemini-3.1-pro-preview
+#
+#   不要用
+#   gemini-3.7-flash、gemini-3.5-flash   已淘汰，會轉到 3.8-flash、3.6-flash，額度也算在一起
+#   gemini-2.5 系列                      不開放新用戶，會回 404
+#
+# 免費額度每個模型分開算：3.8-flash 和 3.6-flash 實測是一天 20 次，台灣時間下午 4 點重置。
+# 最新清單：https://ai.google.dev/gemini-api/docs/models
+
+llm:                        # 調養分析（Python）
+  provider: gemini          # 目前只有 gemini
+  model: gemini-3.6-flash   # 從上面「調養」可用的挑
   timeout: 120              # 單次呼叫逾時（秒）；60 秒時寫報告常被中止重來
   api_attempts: 3           # 429、5xx（例如模型忙碌）最多試幾次
+vision:                     # 照片分析（Node）
+  gemini_model: gemini-3.5-flash-lite   # 從上面「照片」可用的挑
+  groq_model: qwen/qwen3.8-27b          # 備援，在網頁上手動選；要支援圖片與嚴格 JSON Schema
+web:                        # 問卷與照片網頁（Node）
+  host: 127.0.0.1
+  port: 8766
 embedding:
   provider: gemini
   model: gemini-embedding-001   # 甲選定；換模型要重建索引
@@ -21,7 +53,7 @@ source:                     # 寵物資料從哪裡來（乙）
   url: http://127.0.0.1:8000  # impl: http 時，組員的本地 server
   path: /pets/{pet_id}      # 等 server 的路徑定了再改
   timeout: 5
-handoff:                    # 接收夥伴 Node 服務的分析請求（scripts/run_handoff.py）
-  port: 8767                # 要和 .env 的 HEALTH_ADVICE_BASE_URL 一致
-  node_url: http://127.0.0.1:8766
+handoff:                    # 健康建議服務（scripts/run_handoff.py），Node 也用這個 port 找它
+  port: 8767
+  label: 健康建議服務         # 網頁上顯示的服務名稱
   database: data/petrag.sqlite   # 只存請求狀態與報告，不存問卷

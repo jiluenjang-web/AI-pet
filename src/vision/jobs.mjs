@@ -33,7 +33,7 @@ export function createPhotoJobs({ store, originals, analyze, apiKey, model, groq
     assert(['mock', 'live', 'groq'].includes(mode), '分析模式不合法。');
     if (mode === 'mock') return;
     const selected = settings(mode);
-    assert(selected.apiKey && selected.model, mode === 'groq' ? '請先設定 GROQ_API_KEY 與 GROQ_VISION_MODEL。' : '請先設定 GEMINI_API_KEY 與 GEMINI_VISION_MODEL，或使用示範模式。', 'vision_not_configured', 503);
+    assert(selected.apiKey && selected.model, mode === 'groq' ? '請先設定 .env 的 GROQ_API_KEY 與 config.yaml 的 vision.groq_model。' : '請先設定 .env 的 GEMINI_API_KEY 與 config.yaml 的 vision.gemini_model，或使用示範模式。', 'vision_not_configured', 503);
   }
   function owns(s, job) {
     return s.image_analysis_operations?.some(x => x.image_id === job.image_id && x.token === job.token && x.is_analyzing) && photoInputs(s).some(x => x.image_id === job.image_id && sameSlot(x, job));

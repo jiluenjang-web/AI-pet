@@ -155,4 +155,12 @@ def test_example_config_parses():
     from pathlib import Path
     root = Path(__file__).resolve().parents[1]
     cfg = load_config(root / "config.example.yaml", env=root / "no.env")
-    assert {"llm", "embedding", "chroma", "retrieval", "source"} <= cfg.keys()
+    assert {"llm", "vision", "web", "embedding", "chroma", "retrieval", "source", "handoff"} <= cfg.keys()
+
+
+def test_node_url_follows_web_port():
+    from petrag.config import node_url
+    old = {"handoff": {"node_url": "http://127.0.0.1:9000"}}
+    assert node_url({}) == "http://127.0.0.1:8766"
+    assert node_url(old) == "http://127.0.0.1:9000"                          # 舊的 config.yaml
+    assert node_url({**old, "web": {"port": 9001}}) == "http://127.0.0.1:9001"

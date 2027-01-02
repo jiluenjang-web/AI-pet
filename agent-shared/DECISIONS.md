@@ -28,6 +28,10 @@
 
 使用者 JJL 決定：問「何時發生」的題目，把「最近才出現」拆成 14 天內和超過 14 天，用來初步區分較短期和較長期的狀況。第 14 天算 14 天內。原本的「最近 7 天內／超過 7 天」會和 14 天重疊，一併由這兩項取代，是我們的判斷。14 天只描述時間長短，不是診斷，也不影響就醫提醒的分級。舊答案照原文顯示，不猜是哪一邊。對照見 [intake-mapping](../doc/intake-mapping.md)。
 
+## 2027-01-02：設定集中在 config.yaml，.env 只放金鑰
+
+使用者 Alan 決定：模型、port 等設定整合在同一份 `config.yaml`，Node 和 Python 都讀它，`.env` 只放金鑰。這取代先前用 GEMINI_VISION_MODEL、GROQ_VISION_MODEL、HEALTH_ADVICE_BASE_URL、HEALTH_ADVICE_LABEL、HOST、PORT 設定的做法；`.env` 還留著這些時不採用，只在啟動時提醒。Node 因此多用 `yaml` 套件。
+
 ## 2027-01-02：立刻就醫要說明可能的問題與依據
 
 使用者 JJL 要求：顯示「請盡快帶牠就醫」時，要告訴飼主可能是什麼問題、依據是什麼。做法：用有出處的固定對照表（`src/petrag/urgent_causes.py`），寫成「可能」而不是診斷，不讓 LLM 自行推測急症。JJL 隨後要求「建議近期安排看診」也比照辦理（`src/petrag/soon_causes.py`）。哪些狀況要就醫的規則沒有改。對照表尚待獸醫審閱。

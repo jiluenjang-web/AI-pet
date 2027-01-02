@@ -31,7 +31,7 @@ streamlit run viewer/app.py     # 看報告，localhost:8501
 - 就醫提示的驗收步驟見 [doc/acceptance.md](doc/acceptance.md)。
 - 不要和 `tools/mock-health-advice.py` 同時開，兩者用同一個 port。
 
-`.env` 兩邊共用（範例見 `.env.example`）；`config.yaml` 只給 Python 用。
+設定只有兩個檔案，兩邊共用：`.env` 只放金鑰（範例見 `.env.example`）；模型、port 等其他設定都在 `config.yaml`（範例和可用的 Gemini 模型見 `config.example.yaml`）。改完要重新啟動。
 
 ## 視覺辨識與問卷（Node，`src/server.mjs`）
 
@@ -57,7 +57,7 @@ npm install
 npm run demo
 ```
 
-開啟 [本機 App](http://127.0.0.1:8766/)。預設示範模式不需金鑰，產生固定測試觀察，**不判讀照片真實內容**。Gemini／Groq 真實分析需先設定各自金鑰與模型名稱，見 [開發與設定](docs/DEVELOPMENT.md)。
+開啟 [本機 App](http://127.0.0.1:8766/)。預設示範模式不需金鑰，產生固定測試觀察，**不判讀照片真實內容**。Gemini／Groq 真實分析需先在 `.env` 設定各自金鑰，見 [開發與設定](docs/DEVELOPMENT.md)。
 
 ### 最小操作
 
@@ -83,7 +83,7 @@ npm run demo
 
 第二階段已完成單張照片重試、狀態恢復、並行填答及 60 秒逾時；詳見 [照片辨識與恢復](docs/PHOTO-ANALYSIS.md)。第三階段已完成固定快照、Python HTTP 交接、送達重試、SSE 與中斷／恢復 UI；啟動兩個服務及契約見 [健康建議交接實作](docs/HEALTH-ADVICE.md)。附 Python 流程測試工具，不產生真正健康建議。
 
-視覺辨識支援手動選擇 Gemini 或 Groq。Groq 設定為 GROQ_API_KEY 與 GROQ_VISION_MODEL，未設定時選項停用；失敗照片可切換供應商後用保存原圖重試。詳見 [設定](docs/DEVELOPMENT.md)。
+視覺辨識支援手動選擇 Gemini 或 Groq。Groq 要在 `.env` 設定 GROQ_API_KEY，未設定時選項停用，模型在 `config.yaml` 的 `vision.groq_model`；失敗照片可切換供應商後用保存原圖重試。詳見 [設定](docs/DEVELOPMENT.md)。
 
 新版操作見 [問卷整合交接](docs/VISION-INTAKE-HANDOFF.md)。
 
