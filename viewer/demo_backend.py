@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from petrag import retrieval
+from petrag.config import node_url
 from petrag.handoff import JobStore, NodeClient
 from petrag.pipeline import Pipeline
 from petrag.product_filter import load_products
@@ -152,8 +153,7 @@ def recent_jobs(cfg: dict[str, Any]) -> list[dict[str, Any]]:
 
 def submitted_profile(cfg: dict[str, Any], job_id: str) -> PetProfile:
     """我們不存問卷，要顯示時向夥伴的服務讀當次的固定快照。讀不到時 raise SourceError。"""
-    node_url = cfg.get("handoff", {}).get("node_url", "http://127.0.0.1:8766")
-    return from_session_package(NodeClient(node_url, timeout=2).session_package(job_id))
+    return from_session_package(NodeClient(node_url(cfg), timeout=2).session_package(job_id))
 
 
 def make_llm(cfg: dict[str, Any], offline: bool):

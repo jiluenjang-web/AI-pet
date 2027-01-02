@@ -6,15 +6,13 @@
 
 ## 如何跑通兩個服務
 
-需要 Node.js 22.13 以上；測試下游使用 Python 3（僅標準函式庫）。在 repository 根目錄開兩個 terminal。已有 Node 須先在原 terminal 停止，再啟動新版；同一份資料只由一個 Node 管理。
+需要 Node.js 22.13 以上；測試下游使用 Python 3（僅標準函式庫）。在 repository 根目錄開兩個 terminal。用測試工具時，先把 config.yaml 的 `handoff.label` 改成「交接測試服務（不產生健康建議）」，測完改回來。已有 Node 須先在原 terminal 停止，再啟動新版；同一份資料只由一個 Node 管理。
 
 ### PowerShell
 
 Terminal 1：
 
 ```powershell
-$env:HEALTH_ADVICE_BASE_URL = 'http://127.0.0.1:8767'
-$env:HEALTH_ADVICE_LABEL = '交接測試服務（不產生健康建議）'
 npm start
 ```
 
@@ -29,8 +27,6 @@ python tools/mock-health-advice.py --node-url http://127.0.0.1:8766 --port 8767
 Terminal 1：
 
 ```bash
-export HEALTH_ADVICE_BASE_URL='http://127.0.0.1:8767'
-export HEALTH_ADVICE_LABEL='交接測試服務（不產生健康建議）'
 npm start
 ```
 
@@ -85,7 +81,7 @@ SQLite 仍為三張表。請求列、固定 snapshot_json 與 sessions.data_json
 
 ## 接正式 Python 時
 
-設定 HEALTH_ADVICE_BASE_URL 指向同機 HTTP origin；預設 http://127.0.0.1:8767，只允許 loopback，不帶額外路徑、帳密或 query。HEALTH_ADVICE_LABEL 只控制 UI 名稱，不會驗證服務是否可用。Node 預設入口是 127.0.0.1:8766，Python 依 Node 的實際網址讀快照、回報狀態。
+Node 連同機的 http://127.0.0.1:8767，port 在 config.yaml 的 `handoff.port`，Python 服務用同一個。`handoff.label` 只控制 UI 名稱，不會驗證服務是否可用。Node 預設入口是 127.0.0.1:8766，Python 依 Node 的實際網址讀快照、回報狀態。
 
 正式下游須實作上表 Python 入口、去重、先取消後開始、持久終態及回報確認。Node 接收狀態回報限本機連線，沿用既有 Origin 檢查；這不是完整服務認證，不適合直接公開到網際網路。
 

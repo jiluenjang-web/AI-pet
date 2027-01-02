@@ -209,6 +209,8 @@ retrieval:
   top_n: 8
 ```
 
+上面是最早的約定。目前的完整內容以 repo 裡的 `config.example.yaml` 為準：Node 和 Python 共用，另外有 `vision`、`web`、`source`、`handoff` 區塊，`.env` 只放金鑰。
+
 每個人複製一份成 `config.yaml` 自己改。**key 的名稱是共用約定**，值可以各自調。
 
 ### 5.4 索引

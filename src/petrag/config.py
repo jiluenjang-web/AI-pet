@@ -1,4 +1,4 @@
-"""讀 config.yaml 與 .env（共用）。"""
+"""讀 config.yaml（Node 和 Python 共用的設定）與 .env（只放金鑰）。"""
 from __future__ import annotations
 
 import os
@@ -31,3 +31,11 @@ def load_config(path: str | Path = "config.yaml", env: str | Path = ".env") -> d
     if not isinstance(data, dict):
         raise ValueError(f"{p} 的最外層必須是 mapping")
     return data
+
+
+def node_url(cfg: dict[str, Any]) -> str:
+    """Node 服務的網址，跟著 web.port 走。舊的 config.yaml 沒有 web 區塊時，沿用 handoff.node_url。"""
+    port = (cfg.get("web") or {}).get("port")
+    if port:
+        return f"http://127.0.0.1:{port}"
+    return (cfg.get("handoff") or {}).get("node_url") or "http://127.0.0.1:8766"

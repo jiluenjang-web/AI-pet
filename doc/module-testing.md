@@ -30,10 +30,11 @@ pip install -r requirements.txt
 
 檢索是另外選的：「關鍵字」比對字面，不用金鑰；「向量」比對意思，要金鑰，也要先建索引（見 P5）。
 
-第一次用 Gemini 前，複製設定檔，再用記事本打開 `.env` 填金鑰。已經有 `.env` 就跳過，免得蓋掉。金鑰不要放進 Git，也不要貼到聊天室。
+第一次用 Gemini 前，複製設定檔，再用記事本打開 `.env` 填金鑰。已經有 `.env` 或 `config.yaml` 就跳過那一個，免得蓋掉。模型在 `config.yaml` 改。金鑰不要放進 Git，也不要貼到聊天室。
 
 ```powershell
 Copy-Item .env.example .env
+Copy-Item config.example.yaml config.yaml
 notepad .env
 ```
 
@@ -199,8 +200,9 @@ failure processing_failed
 
 ```js
 process.loadEnvFile('.env')
+var { app } = await (await import('./src/config.mjs')).loadSettings()
 var mine = new File([fs.readFileSync('C:/photos/tongue.jpg')], 'tongue.jpg', { type: 'image/jpeg' })
-await analyzeImage(mine, { ...opt, mode: 'live', apiKey: process.env.GEMINI_API_KEY, model: process.env.GEMINI_VISION_MODEL })
+await analyzeImage(mine, { ...opt, mode: 'live', apiKey: process.env.GEMINI_API_KEY, model: app.model })
 ```
 
 我們用一張全黑的測試圖實測，2.4 秒回覆，它有正確要求重拍：
@@ -806,5 +808,6 @@ print(*[(pid, pipe.product_filter.by_id[pid]["name"], why_out(pipe.product_filte
 | `ProfileError: 缺少物種` | 資料包是舊版問卷，例如 `contracts/examples/session-package.json` | 用 `data/test-package.json` |
 | `RetrievalError: 找不到索引` | 還沒建向量索引，或換過 embedding 模型 | 照 P5 建索引 |
 | `LLMError: 找不到 GEMINI_API_KEY` | `.env` 沒有填金鑰 | 填好後重開 Python |
+| 改了 `.env` 的模型卻沒有變 | 模型改在 `config.yaml` 設定，`.env` 只放金鑰 | 調養分析改 `llm.model`，照片改 `vision.gemini_model`，再重新啟動 |
 | 429 | 免費版次數用完，或一分鐘內送太多 | 每日額度等下午 4 點；建索引會自己等 |
 | 503、504 | Gemini 忙碌 | 程式會自己重試，還是失敗就晚點再試 |

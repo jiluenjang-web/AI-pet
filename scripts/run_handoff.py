@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "viewer")]
 
 import demo_backend as backend  # noqa: E402
+from petrag.config import node_url  # noqa: E402
 from petrag.handoff import AdviceService, JobStore, NodeClient  # noqa: E402
 from petrag.handoff.server import make_server  # noqa: E402
 
@@ -30,7 +31,7 @@ def main() -> None:
     h = cfg.get("handoff", {})
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--port", type=int, default=h.get("port", 8767))
-    parser.add_argument("--node-url", default=h.get("node_url", "http://127.0.0.1:8766"))
+    parser.add_argument("--node-url", default=node_url(cfg))
     parser.add_argument("--database", default=str(backend.report_database(cfg)))
     parser.add_argument("--offline", action="store_true")
     args = parser.parse_args()

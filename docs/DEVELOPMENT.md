@@ -20,9 +20,13 @@ npm install
 npm start
 ```
 
-預設 [本機 App](http://127.0.0.1:8766/)。HOST 預設 127.0.0.1，PORT 預設 8766。保持本機監聽；正式部署尚未設計。
+預設 [本機 App](http://127.0.0.1:8766/)。要改 host 或 port，改 config.yaml 的 `web`。保持本機監聽；正式部署尚未設計。
 
-## Gemini 設定：選一種方式
+## 設定檔
+
+.env 只放金鑰；模型、port、服務名稱都在 config.yaml，Node 和 Python 讀同一份。可用的 Gemini 模型列在 config.example.yaml 最上面。沒有 config.yaml 或少了某一欄時，Node 使用 config.example.yaml 的值。.env 裡舊的 GEMINI_VISION_MODEL、GROQ_VISION_MODEL、HOST、PORT、HEALTH_ADVICE_BASE_URL、HEALTH_ADVICE_LABEL 不再使用，啟動時會提醒改到哪裡。
+
+## Gemini 金鑰：選一種方式
 
 ### 方法一：本機 .env
 
@@ -32,15 +36,17 @@ npm start
 
 ```powershell
 if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
+if (-not (Test-Path -LiteralPath config.yaml)) { Copy-Item -LiteralPath config.example.yaml -Destination config.yaml }
 ```
 
 #### Git Bash
 
 ```bash
 [ -f .env ] || cp .env.example .env
+[ -f config.yaml ] || cp config.example.yaml config.yaml
 ```
 
-編輯 .env 的 GEMINI_API_KEY 與 GEMINI_VISION_MODEL，模型名稱使用帳號實際可用的值；不在文件硬寫某個模型一定可用。金鑰不貼聊天、不寫進文件或 Git。設定後重啟服務並重新整理網頁。
+編輯 .env 的 GEMINI_API_KEY。要換照片分析的模型，改 config.yaml 的 `vision.gemini_model`；調養分析是 `llm.model`。金鑰不貼聊天、不寫進文件或 Git。設定後重啟服務並重新整理網頁。
 
 ### 方法二：同一個 terminal 設環境變數
 
@@ -50,7 +56,6 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -D
 
 ```powershell
 $env:GEMINI_API_KEY = 'YOUR_API_KEY'
-$env:GEMINI_VISION_MODEL = 'YOUR_AVAILABLE_MODEL'
 npm start
 ```
 
@@ -58,7 +63,6 @@ npm start
 
 ```bash
 export GEMINI_API_KEY='YOUR_API_KEY'
-export GEMINI_VISION_MODEL='YOUR_AVAILABLE_MODEL'
 npm start
 ```
 
@@ -66,7 +70,7 @@ npm start
 
 ## 模式
 
-示範模式用固定資料，不呼叫模型；成功、需重拍、全部未知及失敗只是測試情境。真實模式需要兩項設定都有值，照片才會在按分析後送到 Google。每張模型呼叫最多 60 秒，不自動重送；回應錯誤不會偷偷換成示範成功。
+示範模式用固定資料，不呼叫模型；成功、需重拍、全部未知及失敗只是測試情境。真實模式需要金鑰和模型名稱都有值，照片才會在按分析後送到 Google。每張模型呼叫最多 60 秒，不自動重送；回應錯誤不會偷偷換成示範成功。
 
 ## 本機資料
 
@@ -106,19 +110,18 @@ npm start
 
 ## 第三階段：兩個本機服務
 
-Node 預設連 http://127.0.0.1:8767；HEALTH_ADVICE_BASE_URL 可改同機 origin，HEALTH_ADVICE_LABEL 控制 UI 服務名稱。Python 不啟動不影響照片與問卷，但送出健康建議後無法取得送達確認。兩個 terminal 的 PowerShell／Git Bash 指令、測試工具及再通知／中斷行為見 [交接實作](HEALTH-ADVICE.md)。照片的 mock 模式不會自動替代健康建議下游。
+Node 預設連 http://127.0.0.1:8767；port 和 UI 顯示的服務名稱在 config.yaml 的 `handoff.port`、`handoff.label`，Python 服務用同一個 port。Python 不啟動不影響照片與問卷，但送出健康建議後無法取得送達確認。兩個 terminal 的 PowerShell／Git Bash 指令、測試工具及再通知／中斷行為見 [交接實作](HEALTH-ADVICE.md)。照片的 mock 模式不會自動替代健康建議下游。
 
 VS Code 內嵌瀏覽器：重啟 Node 不會重新執行已開啟頁面的 JavaScript。更新前端後，按網頁網址列左側 Reload（內嵌瀏覽器亦提供 Ctrl+R／Hard Reload Ctrl+Shift+R），再確認新版選檔區顯示「更換照片／照片已保存」。只有重啟 terminal 的服務仍可能繼續使用舊介面。
 
 ## Groq 視覺備援（2026-12-17）
 
-在本機 .env 新增 GROQ_API_KEY 與 GROQ_VISION_MODEL；金鑰由伺服器讀取，不放進前端或 Git。預設模型為 qwen/qwen3.8-27b，可改為帳號實際可用、支援圖片與嚴格 JSON Schema 的模型。選項是否可選只代表設定存在，未驗證實際權限、額度或模型準確度。
+在本機 .env 新增 GROQ_API_KEY；金鑰由伺服器讀取，不放進前端或 Git。模型在 config.yaml 的 `vision.groq_model`，預設 qwen/qwen3.8-27b，可改為帳號實際可用、支援圖片與嚴格 JSON Schema 的模型。選項是否可選只代表設定存在，未驗證實際權限、額度或模型準確度。
 
 .env 範例（佔位值請自行在本機替換）：
 
 ```dotenv
 GROQ_API_KEY=YOUR_GROQ_API_KEY
-GROQ_VISION_MODEL=qwen/qwen3.8-27b
 ```
 
 也可從同一個 terminal 設定：
@@ -127,7 +130,6 @@ GROQ_VISION_MODEL=qwen/qwen3.8-27b
 
 ```powershell
 $env:GROQ_API_KEY = 'YOUR_GROQ_API_KEY'
-$env:GROQ_VISION_MODEL = 'qwen/qwen3.8-27b'
 npm start
 ```
 
@@ -135,7 +137,6 @@ npm start
 
 ```bash
 export GROQ_API_KEY='YOUR_GROQ_API_KEY'
-export GROQ_VISION_MODEL='qwen/qwen3.8-27b'
 npm start
 ```
 
