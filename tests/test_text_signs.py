@@ -54,7 +54,8 @@ def test_every_sign_has_a_level_a_cause_and_details(code):
             assert find_cause(SOON_CAUSES, sign.reason, species, False) and find_notes(SOON_NOTES, sign.reason, species, False)
         else:
             assert sign.level == HELPER and red_flags(p) == []
-            assert visit_soon(p) == ([rf.WATERY_STOOL] if code == "watery_stool" else [])
+            alone = {"watery_stool": rf.WATERY_STOOL, "retching": rf.RETCHING, "swollen_belly": rf.BELLY}
+            assert visit_soon(p) == ([alone[code]] if code in alone else [])
 
 
 def test_every_keyword_reason_is_covered_by_a_sign():
@@ -72,6 +73,40 @@ def test_watery_stool_level_combines_text_and_answers(signs, answers, urgent):
     p = with_signs(profile("拉肚子", **answers), signs)
     assert bool(red_flags(p)) == urgent
     assert urgent or bool(visit_soon(p)) == ("watery_stool" in signs or "stool" in answers)
+
+
+BOTH = ["retching", "swollen_belly"]
+
+
+@pytest.mark.parametrize("species,pet,signs,urgent", [
+    ("dog", {"weight_kg": 30}, BOTH, True),                                         # 大型犬
+    ("dog", {"weight_kg": 25}, BOTH, False),                                        # 中型、成年、沒填品種
+    ("dog", {"weight_kg": 25, "breed": "巴吉度"}, BOTH, True),                      # 好發犬種
+    ("dog", {"weight_kg": 25, "breed": "貴賓"}, BOTH, False), ("dog", {"weight_kg": 25, "breed": "標準貴賓"}, BOTH, True),
+    ("dog", {"weight_kg": 12, "age": "7y0m:exact"}, BOTH, True),                    # 老年
+    ("dog", {"weight_kg": None}, BOTH, True),                                       # 沒填體重，排除不了大型犬
+    ("dog", {"weight_kg": 50, "breed": "大丹犬", "age": "9y0m:exact"}, ["retching"], False),      # 風險再高，也要兩項都有
+    ("dog", {"weight_kg": 50, "breed": "大丹犬", "age": "9y0m:exact"}, ["swollen_belly"], False),
+    ("cat", {"weight_kg": 9, "age": "12y0m:exact"}, BOTH, False),                   # 貓不列入
+])
+@pytest.mark.parametrize("by_llm", [True, False])
+def test_gdv_needs_both_symptoms_and_a_risk(species, pet, signs, urgent, by_llm):
+    words = {"retching": "一直乾嘔", "swollen_belly": "肚子突然鼓起來"}
+    out, _, _ = run(profile("，".join(words[c] for c in signs), species, **pet), smart_llm(signs=signs if by_llm else None))
+    assert out["status"] == ("referral" if urgent else "ok")
+    if urgent:
+        assert [d["possible"] for d in out["urgent"]] == ["胃扭轉（胃脹大後扭轉）"]
+    else:
+        assert out["vet_visit"] == [{"retching": rf.RETCHING, "swollen_belly": rf.BELLY}[c] for c in signs]
+        assert "胃扭轉" not in str(out["visit_details"])
+        assert all("請立刻就醫" in d["why"] for d in out["visit_details"])
+
+
+@pytest.mark.parametrize("breed,risky", [
+    ("秋田", True), ("German Shepherd", True), ("德國牧羊犬混米克斯", True), ("黃金獵犬", False), ("米克斯", False), ("", False),
+    ("玩具貴賓", False), ("紅貴賓", False)])
+def test_gdv_breeds(breed, risky):
+    assert rf.gdv_risk({"species": "dog", "age_years": 3, "weight_kg": 20, "breed": breed}) == risky
 
 
 # ---------- 走完整條流程 ----------
