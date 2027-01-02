@@ -3,7 +3,7 @@ import { assert } from '../validation.mjs';
 
 export const intakeVersion = 'general-intake-v1';
 export const required =
-  'species age sex neutered emergency_signs purpose temperature_preference diet food_allergies appetite water_intake stool urine_volume vomiting_days energy sleep history medications'.split(
+  'species age sex neutered purpose temperature_preference diet food_allergies appetite water_intake stool urine_volume vomiting_days energy sleep history medications'.split(
     ' ',
   );
 // Typing mistakes only, not a health judgement: just above the heaviest dog

@@ -31,17 +31,17 @@ async function fixture(t) {
   return { db, view, session, edit, save };
 }
 const answer = (s, id) => s.general_response.answers.find((a) => a.question_id === id);
-test('53 fields, six pages, prefill rules, distinct drafts and required responses', async (t) => {
+test('52 fields, six pages, prefill rules, distinct drafts and required responses', async (t) => {
   const { view, edit, save, session } = await fixture(t);
-  assert.equal(view.layout.length, 53);
-  assert.equal(new Set(view.layout.map((f) => f.id)).size, 53);
+  assert.equal(view.layout.length, 52);
+  assert.equal(new Set(view.layout.map((f) => f.id)).size, 52);
   assert.deepEqual(
     ['auto', 'confirm', 'none'].map((k) => view.layout.filter((f) => f.prefill === k).length),
-    [4, 22, 27],
+    [4, 22, 26],
   );
   assert.equal(new Set(view.layout.map((f) => f.page)).size, 6);
-  assert.equal(required.length, 18);
-  assert.deepEqual(view.layout.filter((f) => f.menu).map((f) => f.id), ['emergency_signs', 'food_allergies']);
+  assert.equal(required.length, 17);
+  assert.deepEqual(view.layout.filter((f) => f.menu).map((f) => f.id), ['food_allergies']);
   assert.throws(() => requireComplete(session), { code: 'intake_incomplete' });
   await assert.rejects(save(edit('age', null, 123, 'skipped')));
   await assert.rejects(save(edit('species', 'cat')));
@@ -155,6 +155,24 @@ test('a draft holding the old vomiting range stays readable and is asked the new
   const view = publicSession(s);
   assert.equal(view.missing.includes('過去 7 天內，有幾天出現嘔吐？'), true);
   assert.equal(view.retired_questions[0].options.find((o) => o.value === 'few').label, '2～3 天');
+});
+test('the removed emergency question is not asked, but a saved answer is kept and labelled', async (t) => {
+  const { db, session, edit, save } = await fixture(t);
+  await db.run(session.session_id, (s) => {
+    s.general_response.answers.push({
+      question_id: 'emergency_signs',
+      question_instance_id: 'general-' + s.session_id + '-emergency_signs',
+      answer_state: 'answered',
+      value: ['seizure'],
+    });
+  });
+  const s = await save(edit('breed', '米克斯'));
+  const view = publicSession(s);
+  assert.equal(view.general_questions.questions.some((q) => q.question_id === 'emergency_signs'), false);
+  assert.equal(view.missing.some((label) => label.includes('緊急狀況')), false);
+  assert.deepEqual(answer(s, 'emergency_signs').value, ['seizure']);
+  const q = view.retired_questions.find((q) => q.question_id === 'emergency_signs');
+  assert.equal(q.options.find((o) => o.value === 'seizure').label, '抽搐、抽筋或口吐白沫');
 });
 test('unclear blurred eyes require retake without a second provider call', async () => {
   let calls = 0;

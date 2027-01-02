@@ -21,8 +21,6 @@ export const groups = [
     single("weight_trend","過去一個月的體重趨勢",{stable:"大致穩定",up:"增加",down:"減少",variable:"有增有減",unmeasured:"沒有量過"})
   ]],
   ["本次紀錄與生活環境", [
-    // Any answer here except "none" makes the report a see-a-vet-now notice. Codes: EMERGENCY_CODES in red_flags.py.
-    menu("emergency_signs","現在或最近 24 小時內，牠有沒有以下緊急狀況？",{seizure:"抽搐、抽筋或口吐白沫",unresponsive:"突然昏倒、叫不醒或沒反應",breathing:"呼吸困難、張口喘或休息時也很喘",stand:"站不起來或後腳拖地",gums:"牙齦或舌頭發白、發紫",no_urine:"一直想尿卻尿不出來",bleeding:"吐血、咳血或流血停不下來",bloat:"肚子突然鼓脹，或一直乾嘔吐不出來",ate:"吃到有毒的東西、藥物或異物",injury:"被撞、摔下、被咬、觸電或燒燙傷",swelling:"臉突然腫起來或全身起疹子",eye:"眼球突出或突然看不見",none:"以上都沒有"},"有任何一項，請先聯絡獸醫，不用等填完問卷。"),
     single("purpose","這次拍照的主要原因",{routine:"日常紀錄",change:"注意到變化",review:"持續追蹤",other:"其他"}),
     note("concern","這次最想記錄什麼？可用自己的話描述"),
     single("observer","過去 7 天你有幾天親自照顧牠？",{all:"每天",some:"4～6 天",few:"1～3 天",none:"沒有，依他人轉述"}),
@@ -78,7 +76,11 @@ export const groups = [
     note("notes","其他希望補充的日常觀察或照護紀錄")
   ]]
 ];
-// Replaced by vomiting_days on 2026-12-27. No longer asked, kept so that old answers stay readable.
+// No longer asked, kept so that old answers stay readable.
 export const retired = [
-  single("vomiting","過去 7 天有幾天看到嘔吐？",{zero:"沒有",one:"1 天",few:"2～3 天",many:"4～7 天"})
+  // Replaced by vomiting_days on 2026-12-27.
+  single("vomiting","過去 7 天有幾天看到嘔吐？",{zero:"沒有",one:"1 天",few:"2～3 天",many:"4～7 天"}),
+  // Removed on 2027-01-02: we do not ask questions only to screen for emergencies. A saved answer still
+  // makes the report a see-a-vet-now notice. Codes: EMERGENCY_CODES in red_flags.py.
+  multi("emergency_signs","現在或最近 24 小時內，牠有沒有以下緊急狀況？",{seizure:"抽搐、抽筋或口吐白沫",unresponsive:"突然昏倒、叫不醒或沒反應",breathing:"呼吸困難、張口喘或休息時也很喘",stand:"站不起來或後腳拖地",gums:"牙齦或舌頭發白、發紫",no_urine:"一直想尿卻尿不出來",bleeding:"吐血、咳血或流血停不下來",bloat:"肚子突然鼓脹，或一直乾嘔吐不出來",ate:"吃到有毒的東西、藥物或異物",injury:"被撞、摔下、被咬、觸電或燒燙傷",swelling:"臉突然腫起來或全身起疹子",eye:"眼球突出或突然看不見",none:"以上都沒有"})
 ];

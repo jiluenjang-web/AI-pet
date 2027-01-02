@@ -1,7 +1,7 @@
 // 報告頁用的唯讀資料。只讀既有的快照和 Python 已存好的報告，不寫入任何東西，也不改變交接流程。
 import { readFile } from 'node:fs/promises';
 import { assert, InputError } from '../validation.mjs';
-import { intakeQuestions } from '../questionnaire/intake.mjs';
+import { intakeQuestions, retiredQuestions } from '../questionnaire/intake.mjs';
 import { questionsForFinding, withRetiredOptions } from '../questionnaire/templates.mjs';
 import { fields } from '../vision/features.mjs';
 import { patternNotes, reviewed } from './pattern-notes.mjs';
@@ -36,7 +36,7 @@ function show(question, answer) {
 }
 function owner(session, species) {
   const [general, followup] = ['general', 'followup'].map(id => session.questionnaire_responses.find(r => r.questionnaire_id === id)?.answers ?? []);
-  const questions = new Map(intakeQuestions(session).map(q => [q.question_id, q]));
+  const questions = new Map([...intakeQuestions(session), ...retiredQuestions].map(q => [q.question_id, q]));
   const said = id => {
     const answer = general.find(a => a.question_id === id && a.answer_state === 'answered');
     if (answer && questions.has(id)) return show(questions.get(id), answer);
