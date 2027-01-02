@@ -51,7 +51,7 @@
   - **A. Gemini 看圖**：呼叫 `llm.generate(system, messages, images=[...])`，demo 效果好。
   - **B. 飼主勾選**：舌色、舌苔、眼睛分泌物等用選項勾選，結果較穩定。
   - 建議兩種都做：預設用 A，並把結果顯示給飼主確認或修改。
-- **就醫紅旗**：在呼叫 LLM 之前先用規則檢查（例如血便、拒食超過 24 小時、呼吸困難）。符合就直接提示就醫，不做推薦。
+- **就醫紅旗**：問卷選項、數字和照片在呼叫 LLM 之前先用規則檢查，符合就直接提示就醫，不做推薦。飼主自己寫的文字由規劃那次呼叫順便讀（2027-01-02 改，原本是呼叫前用關鍵字檢查），急症在檢索前停下。LLM 沒讀到時才用關鍵字。
 
 ### 2. LLM 抽象層
 
@@ -64,7 +64,7 @@
 
 模板放在 `prompts/templates/plan.md` 和 `generate.md`，同一套模板 Gemini 和 GPT 共用。
 
-- **plan 模板**：放入 PetProfile 和 `vocab/patterns.txt` 證型清單。要求 LLM 只能從清單選證型，並產生 4–6 句 queries（A、B 都要有）。
+- **plan 模板**：放入 PetProfile 和 `vocab/patterns.txt` 證型清單。要求 LLM 只能從清單選證型，並產生 4–6 句 queries（A、B 都要有）。另外從狀況代碼清單挑出飼主文字提到的狀況（`signs`），不多呼叫一次 LLM；要不要就醫由 `text_signs.py` 的對照表決定。
 - **generate 模板**：放入 PetProfile、檢索到的段落（每段附 `chunk_id`、`source`）、候選商品（只放名稱、needs、needs_minor、主要成分、熱量、summary）。system prompt 要寫明以下規則：
   - 只能根據提供的段落回答，每個結論都要引用 `chunk_id`
   - 只能從候選商品裡挑 1–3 個
@@ -96,8 +96,9 @@
 
 ```python
 def run(profile) -> Result:
-    if red_flags(profile): return referral_result(red_flags(profile), profile)
-    plan = planner.plan(profile)                 # ① + ②
+    if 選項、數字、照片有急症: return referral_result(...)
+    plan = planner.plan(profile)                 # ① + ②，順便讀飼主的文字 → plan["signs"]
+    if plan["signs"] 有急症: return referral_result(...)
     chunks = retriever.retrieve(plan["queries"]) # ③ 甲的模組
     products = product_filter.filter(profile, plan["needs"])  # ④
     result = generator.generate(profile, chunks, products)    # ⑤ + ⑥

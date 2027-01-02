@@ -50,4 +50,6 @@ class PetProfile(TypedDict):
     observations: Observations
     intake: NotRequired[IntakeCodes]
     photo_signs: NotRequired[list[str]]   # 和就醫提示有關的眼睛、舌頭照片特徵代碼，見 red_flags
+    owner_texts: NotRequired[list[str]]   # 飼主自己打的字，一題一行，不含過去病史；給 LLM 讀有沒有就醫警示
+    text_read: NotRequired[dict[str, list[str]]]   # LLM 讀完文字的結果，只在 pipeline 裡用，見 text_signs.with_signs
     unsure: NotRequired[list[str]]        # 飼主明確選「不確定」、要在報告提醒的題目，見 red_flags.UNSURE_NOTES

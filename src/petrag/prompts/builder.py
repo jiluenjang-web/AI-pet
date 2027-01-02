@@ -26,6 +26,7 @@ from typing import Any, Iterable
 
 from petrag import vocab
 from petrag.schemas import QUERY_PLAN_SCHEMA, RESULT_SCHEMA
+from petrag.text_signs import owner_text, sign_list
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 
@@ -73,7 +74,8 @@ def _to_json(value: Any) -> str:
 
 
 def format_profile(profile: dict) -> str:
-    return _to_json(profile)
+    # owner_texts 在 owner_report 已經有了；plan 模板另外放一段讓 LLM 專心讀
+    return _to_json({k: v for k, v in profile.items() if k != "owner_texts"})
 
 
 def format_list(items: Iterable[str]) -> str:
@@ -147,6 +149,8 @@ class PromptBuilder:
                 raise PromptError("需求標籤清單是空的：請放 src/petrag/vocab/needs.txt 或傳入 needs")
             return {
                 "profile": format_profile(need("profile")),
+                "owner_text": owner_text(need("profile")) or "（沒有寫）",
+                "signs": format_list(sign_list()),
                 "patterns": format_list(patterns),
                 "needs": format_list(needs),
             }
