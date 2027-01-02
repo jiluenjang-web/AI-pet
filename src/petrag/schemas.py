@@ -5,7 +5,7 @@
 不依賴 schema 的 maxItems。
 """
 
-from petrag.text_signs import SIGNS
+from petrag.text_signs import SIGNS, UNCLEAR
 
 QUERY_PLAN_SCHEMA: dict = {
     "type": "object",
@@ -24,8 +24,9 @@ QUERY_PLAN_SCHEMA: dict = {
         },
         "needs": {"type": "array", "items": {"type": "string"}},
         "signs": {"type": "array", "items": {"type": "string", "enum": [*SIGNS]}},
+        "unclear_signs": {"type": "array", "items": {"type": "string", "enum": [*UNCLEAR]}},
     },
-    "required": ["candidate_patterns", "queries", "needs", "signs"],
+    "required": ["candidate_patterns", "queries", "needs", "signs", "unclear_signs"],
 }
 
 _SOURCES = {"type": "array", "items": {"type": "string"}}

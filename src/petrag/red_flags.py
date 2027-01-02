@@ -191,6 +191,9 @@ _DAY_OR_MORE = (r"(?:(?<!第)[一兩二三四五六七八九十幾\d]+\s*天|整
 _GAP = r"[^，。；、！？,.;!?\n]{0,8}?"
 FASTING_TEXT = re.compile(f"拒食超過|{_DAY_OR_MORE}{_GAP}{_NOT_EATING}|{_NOT_EATING}{_GAP}{_DAY_OR_MORE}")
 FASTING = "可能已經一天左右或更久沒有進食"
+# 只寫拒食、沒寫多久。「不吃飼料但吃罐頭」是挑食，不算；食慾題填了時數時照時數判斷（answered_hours）。
+REFUSING_TEXT = re.compile(r"拒食(?!超過|過(?!度)|飼料|乾糧|罐頭|零食|點心|藥|保健)"
+                           r"|(?:什麼|甚麼|東西)都不(?:肯|想|願意)?吃|完全不(?:肯|想|願意)?吃(?:東西|了|(?=[，。；！,.;!\s]|$))")
 
 
 def _near(n: int) -> str:
@@ -450,6 +453,12 @@ def _code_flags(species: str, intake: dict[str, Any]) -> list[str]:
                if code in chosen[question] and only in (None, species)])
 
 
+def answered_hours(profile: PetProfile) -> bool:
+    """食慾題選了完全不吃，也填了幾小時：由 LIMITS 依年齡判斷，文字裡的「拒食」不再另外從嚴。"""
+    intake = profile.get("intake", {})
+    return intake.get(REFUSING[0]) == REFUSING[1] and intake.get("hours_since_meal") is not None
+
+
 def _age_group(pet: PetInfo) -> str:
     """年齡層的分法和商品篩選相同；不知道年齡時用成年的標準。"""
     stage = (life_stage(pet["species"], pet.get("age_years"), pet.get("weight_kg"))
@@ -599,6 +608,8 @@ def red_flags(profile: PetProfile) -> list[str]:
         return list(dict.fromkeys(reasons))
     reasons += [reason for pattern, reason in RULES if _mentions(pattern, text, _NOT_URGENT)]
     reasons += [reason for pattern, reason in URGENT_TEXT if _mentions(pattern, text, _NOT_URGENT)]
+    if FASTING not in reasons and not answered_hours(profile) and _mentions(REFUSING_TEXT, text, _NOT_URGENT):
+        reasons.append(REFUSING_UNKNOWN_HOURS)
     if HEATSTROKE in reasons and BREATHING in reasons:       # 熱天一直喘：講的是同一件事
         reasons.remove(BREATHING)
     if HEATSTROKE in reasons and UNSTEADY in reasons:
