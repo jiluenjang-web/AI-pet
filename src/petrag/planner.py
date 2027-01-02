@@ -14,6 +14,7 @@ from petrag.contracts import RetrievalQuery
 from petrag.llm.base import LLMClient
 from petrag.profile import PetProfile
 from petrag.prompts import PromptBuilder
+from petrag.text_signs import SIGNS, has_urgent
 
 log = logging.getLogger(__name__)
 
@@ -28,6 +29,7 @@ class QueryPlan(TypedDict):
     candidate_patterns: list[str]
     queries: list[RetrievalQuery]   # 只有這欄是共用約定
     needs: list[str]
+    signs: NotRequired[list[str]]   # 飼主文字提到的狀況，見 text_signs；模型沒給時沒有這一欄
     case_id: NotRequired[str]
     case: NotRequired[str]
 
@@ -102,6 +104,17 @@ def sanitize_plan(plan: dict[str, Any], patterns: list[str], needs: list[str]) -
     return {"candidate_patterns": pats, "queries": queries, "needs": ns}
 
 
+def read_signs(plan: Any) -> list[str] | None:
+    """模型挑的狀況代碼。沒有給，或給的全都不認得時回 None，由關鍵字規則接手。"""
+    codes = plan.get("signs") if isinstance(plan, dict) else None
+    if not isinstance(codes, list):
+        return None
+    known = [c for c in codes if isinstance(c, str) and c in SIGNS]
+    if len(known) < len(codes):
+        log.warning("signs 有不認得的代碼：%s", codes)
+    return known if known or not codes else None
+
+
 class Planner:
     def __init__(self, llm: LLMClient, builder: PromptBuilder | None = None,
                  max_retries: int = 1):
@@ -114,23 +127,28 @@ class Planner:
         prompt = self.builder.build("plan", profile=profile)
         raw = self.llm.generate_json(prompt.system, prompt.messages, schema=prompt.schema)
         errors = validate_plan(raw, patterns, needs)
+        signs = read_signs(raw)
 
         for _ in range(self.max_retries):
-            if not errors:
+            if not errors or has_urgent(signs or []):       # 急症不會用到查詢計畫，不必為了它重試
                 break
             log.info("QueryPlan 不合規，帶錯誤重試：%s", errors)
             prompt = self.builder.build("plan", profile=profile,
                                         errors=errors, previous_output=raw)
             raw = self.llm.generate_json(prompt.system, prompt.messages, schema=prompt.schema)
             errors = validate_plan(raw, patterns, needs)
+            again = read_signs(raw)
+            if again is not None:               # 兩次挑的都算，不因為重試漏掉
+                signs = list(dict.fromkeys([*(signs or []), *again]))
 
+        found: dict[str, Any] = {} if signs is None else {"signs": signs}
         if not errors:
             return {"candidate_patterns": list(raw["candidate_patterns"]),
                     "queries": [{"kb": q["kb"], "q": q["q"].strip()} for q in raw["queries"]],
-                    "needs": list(raw["needs"])}
+                    "needs": list(raw["needs"]), **found}
 
         log.warning("重試後 QueryPlan 仍不合規，改用清理後的結果：%s", errors)
         plan = sanitize_plan(raw if isinstance(raw, dict) else {}, patterns, needs)
-        if not plan["queries"]:
+        if not plan["queries"] and not has_urgent(signs or []):
             raise PlanError(f"產生不出可用的 queries：{errors}")
-        return plan
+        return {**plan, **found}

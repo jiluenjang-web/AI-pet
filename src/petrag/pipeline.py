@@ -1,6 +1,6 @@
 """Pipeline：整條線上查詢流程，唯一知道呼叫順序的地方。
 
-紅旗檢查 → ①② Planner → ③ Retriever（甲）→ ④ ProductFilter
+紅旗檢查（選項、數字、照片）→ ①② Planner（順便讀飼主的文字，有急症就停）→ ③ Retriever（甲）→ ④ ProductFilter
 → 遮住段落裡的過敏食材 → ⑤⑥ Generator → ⑦ OutputGuard（不通過帶錯誤重試 1 次，仍失敗就清理）
 → 有候選卻沒選商品時，由程式補上一般選擇
 
@@ -24,7 +24,9 @@ from petrag.planner import Planner, PlanError
 from petrag.product_filter import Product, ProductFilter, general_picks
 from petrag.profile import PetProfile
 from petrag.prompts import PromptBuilder
-from petrag.red_flags import red_flags, referral_result, reminders, soon_details, visit_soon
+from petrag.red_flags import (NOT_READ, keyword_reminder, red_flags, referral_result, reminders, soon_details,
+                              visit_soon)
+from petrag.text_signs import owner_text, with_signs
 from petrag.retrieval.merge import merge_results
 
 log = logging.getLogger(__name__)
@@ -69,11 +71,33 @@ class Pipeline:
         return errors
 
     def run(self, profile: PetProfile) -> dict[str, Any]:
-        reasons = red_flags(profile)
-        if reasons:
-            return referral_result(reasons, profile)
+        # 就醫判斷分兩段：選項、數字、照片先看；飼主寫的文字由 ② 順便讀。judged 只給就醫判斷用，不進 prompt
+        judged = with_signs(profile, [])
+        if reasons := red_flags(judged):
+            return referral_result(reasons, judged)
         try:
             plan = self.planner.plan(profile)                                      # ① ②
+        except (LLMError, PlanError) as e:
+            log.exception("查詢規劃失敗，文字改用關鍵字檢查")
+            if reasons := red_flags(profile):
+                return referral_result(reasons, profile)
+            return error_result(f"AI 分析暫時失敗，請稍後再試。（{e}）")
+
+        wrote, by_keyword = bool(owner_text(profile)), red_flags(profile)
+        text_notes: list[str] = []
+        if not wrote:
+            by_keyword = []
+        elif "signs" in plan:
+            judged = with_signs(profile, plan["signs"])
+        else:
+            judged, text_notes = profile, [NOT_READ]
+        if reasons := red_flags(judged):
+            log.info("飼主的文字提到急症，不再檢索：%s", reasons)
+            return referral_result(reasons, judged)
+        if by_keyword:
+            text_notes.append(keyword_reminder(by_keyword))
+
+        try:
             chunks = self._retrieve(profile, plan["queries"])                      # ③
             eligible = self.product_filter.filter(profile, plan["needs"], limit=None)  # ④
             products = eligible[:self.product_limit]
@@ -107,7 +131,7 @@ class Pipeline:
         except RetrievalError as e:
             log.exception("檢索失敗")
             return error_result(f"知識庫查詢暫時失敗，請稍後再試。（{e}）")
-        except (LLMError, PlanError) as e:
+        except LLMError as e:
             log.exception("LLM 失敗")
             return error_result(f"AI 分析暫時失敗，請稍後再試。（{e}）")
 
@@ -115,7 +139,7 @@ class Pipeline:
         if filled:
             log.info("模型沒有選商品，由程式補上一般選擇")
             result = {**result, "products": general_picks(eligible, profile, plan["needs"])}
-        vet_visit = visit_soon(profile)
+        vet_visit = visit_soon(judged)
         # 內容被檢查清掉，或建議近期看診時，不能說可以維持原本的飲食
         keep = not broken and not vet_visit and output_guard.keeps_current_diet(result, profile)
         out = output_guard.finalize(result, eligible, profile)
@@ -124,9 +148,9 @@ class Pipeline:
             out["diet_note"] = output_guard.KEEP_DIET_NOTE + (output_guard.KEEP_DIET_PRODUCTS if out["products"] else "")
         out["status"] = "ok"
         out["vet_visit"] = vet_visit
-        out["visit_details"] = soon_details(vet_visit, profile)
+        out["visit_details"] = soon_details(vet_visit, judged)
         found = conditions(profile)
-        out["reminders"] = ([condition_reminder(found)] if found else []) + reminders(profile)
+        out["reminders"] = ([condition_reminder(found)] if found else []) + text_notes + reminders(profile)
         out["sources"] = [{"chunk_id": c["chunk_id"], "source": c["source"],
                            "section": c["section"]} for c in chunks]
         out["debug"] = {"plan": plan, "candidate_ids": [p["product_id"] for p in products],

@@ -202,7 +202,7 @@ def _allergies(answers: dict[str, Any], unsure: list[str]) -> list[str] | None:
 
 
 def _read_intake(package: dict[str, Any], pet: dict[str, Any], report: dict[str, Any],
-                 intake: dict[str, Any]) -> None:
+                 intake: dict[str, Any], owner_texts: list[str]) -> None:
     """general-intake-v1 問卷。答案的順序是飼主儲存的先後，所以照 FIELDS 的順序排，不照答案的順序。"""
     answers = dict(_answers(package, intake=True))
     for old, new in intake_v1.RETIRED.items():
@@ -237,6 +237,8 @@ def _read_intake(package: dict[str, Any], pet: dict[str, Any], report: dict[str,
                 else "、".join(_labels(qid, answers[qid], labels)))
         if text:
             lines.setdefault(target, []).append(f"{title}：{text}" if title else text)
+            if labels is intake_v1.TEXT and qid not in intake_v1.UNITS and target != "history":
+                owner_texts.append(f"{title}：{text}")
     for target, items in lines.items():
         report[target] = ("\n" if target in ("notes", "history") else "；").join(items)
     allergies = _allergies(answers, [q for q in ("food_allergies",) if _unsure(package, q)])
@@ -252,7 +254,8 @@ def from_session_package(package: dict[str, Any]) -> PetProfile:
     intake: dict[str, Any] = {}
     lasting: dict[str, list[str]] = {group: [] for group in DURATIONS}
 
-    _read_intake(package, pet, report, intake)
+    owner_texts: list[str] = []
+    _read_intake(package, pet, report, intake, owner_texts)
     for qid, value in _answers(package, intake=False):
         if qid == "species":
             pet["species"] = normalize_species(value)
@@ -292,7 +295,7 @@ def from_session_package(package: dict[str, Any]) -> PetProfile:
     if more:
         report["notes"] = "\n".join([report["notes"], *more] if "notes" in report else more)
     out: dict[str, Any] = {"pet": pet, "owner_report": report,
-                           "observations": observations}
+                           "observations": observations, "owner_texts": owner_texts}
     if intake:
         out["intake"] = intake
     # 任一眼看到就算

@@ -308,6 +308,8 @@ print(*data_notes(pkg, profile), sep="\n")
 
 有緊急狀況就停下來，只回就醫建議，後面都不跑。
 
+問卷選項、數字和照片在這一步判斷。飼主寫的文字由 P3 那次 LLM 呼叫順便讀（`text_signs.py`），有急症就在檢索前停下。下面直接呼叫 `red_flags()` 測到的文字判斷是關鍵字備用規則，LLM 失敗時才會用到。
+
 - **上一步 → 下一步**：P1 → 沒事就到 P3，有事直接到 P10
 - **函式**：`red_flags(profile)` 是立刻就醫，`visit_soon(profile)` 是近期看診，在 `src/petrag/red_flags.py`
 - **輸入**：PetProfile

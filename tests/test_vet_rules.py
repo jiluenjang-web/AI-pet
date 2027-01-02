@@ -1,12 +1,15 @@
 """就醫警示驗收：照「飼主實際填的問卷」走完整條流程，看最後停在哪一級。
 
-- URGENT：立刻就醫，只提示就醫，沒有飲食建議和商品，也不會呼叫 LLM
+- URGENT：立刻就醫，只提示就醫，沒有飲食建議和商品。問卷選項、數字和照片看得出來時不呼叫 LLM
 - SOON：近期看診，照常給建議，報告最後提醒安排看診
 - NORMAL：照常給建議，沒有看診提醒
 
 預期結果來自獸醫系的《寵物就醫警示規則》和 Alan 定案的清單，對照見 doc/intake-mapping.md，不是照程式現況寫的。
 還沒決定要不要照文件改的情況標成預期失敗（xfail strict）：規則改好之後會報錯，這時拿掉標記即可。
 緊急狀況那題（emergency_signs）的每個選項由 test_pet_safety.py 檢查。
+
+飼主文字平常由 LLM 讀（test_text_signs.py、scripts/eval_text_signs.py），這裡的假 LLM 不給代碼，
+測的是 LLM 沒讀到時的關鍵字備用規則。
 
 規則本身的細節（例如改門檻、理由的文字）在 test_red_flags.py。
 """
@@ -27,15 +30,16 @@ HEALTHY = {"age": "3y0m:exact", "weight_kg": 4, "appetite": "same", "energy": "s
            "urination": ["none"], "vomiting_days": 0}
 
 
-def level(species="cat", followup=(), images=None, **answers):
+def level(species="cat", followup=(), images=None, by_text=False, **answers):
     """把一份問卷送進完整流程，並確認結果和報告文字真的符合那一級。"""
     package = intake(species, followup, eye_images() if images is None else images, **{**HEALTHY, **answers})
-    llm = smart_llm()
+    llm = smart_llm(signs=None)
     result = Pipeline(llm, StubRetriever(), load_products(SAMPLE_PRODUCTS),
                       builder=PromptBuilder(patterns=PATTERNS)).run(from_session_package(package))
     text = report_text({"result": result, "data_notes": []})
     if result["status"] == "referral":
-        assert result["warnings"] and not result["diet_advice"] and not result["products"] and not llm.calls
+        assert result["warnings"] and not result["diet_advice"] and not result["products"]
+        assert len(llm.calls) == (1 if by_text else 0)          # 文字要等規劃那次呼叫，其他的在呼叫前就停
         assert "【建議盡快就醫】" in text and "【飲食建議】" not in text and "【推薦商品】" not in text
         return URGENT
     assert result["status"] == "ok" and result["diet_advice"]
@@ -267,27 +271,27 @@ def rows(groups):
 
 @pytest.mark.parametrize("text", rows(URGENT_TEXT.values()))
 def test_text_that_must_stop(text):
-    assert level(concern=text) == URGENT
+    assert level(by_text=True, concern=text) == URGENT
 
 
 @pytest.mark.parametrize("text", rows(SOON_TEXT.values()))
 def test_text_that_only_needs_a_visit(text):
-    assert level(concern=text) == SOON
+    assert level(by_text=True, concern=text) == SOON
 
 
 @pytest.mark.parametrize("text", rows(NORMAL_TEXT.values()))
 def test_text_that_must_not_stop(text):
-    assert level(concern=text) == NORMAL
+    assert level(by_text=True, concern=text) == NORMAL
 
 
 @pytest.mark.parametrize("text", ["一直跑砂盆但尿很少", "常蹲貓砂盆，沒什麼尿"])
 def test_litter_box_text_is_for_cats_only(text):
-    assert level("cat", concern=text) == URGENT
-    assert level("dog", concern=text) == NORMAL
+    assert level("cat", by_text=True, concern=text) == URGENT
+    assert level("dog", by_text=True, concern=text) == NORMAL
 
 
 def test_litter_box_visits_without_little_urine_are_normal():
-    assert level(concern="一直跑砂盆，尿量正常") == NORMAL
+    assert level(by_text=True, concern="一直跑砂盆，尿量正常") == NORMAL
 
 
 TEXT_QUESTIONS = [qid for qid, (_, _, labels) in intake_v1.FIELDS.items()
@@ -298,8 +302,8 @@ TEXT_QUESTIONS = [qid for qid, (_, _, labels) in intake_v1.FIELDS.items()
 def test_every_text_box_is_checked_except_past_history(question):
     past = intake_v1.FIELDS[question][0] == "history"
     parents = {"history": "yes", "reactions": "yes", "vaccination": "yes", "medications": ["oral"]}
-    assert level(**parents, **{question: "昨天開始抽搐"}) == (NORMAL if past else URGENT)
+    assert level(by_text=True, **parents, **{question: "昨天開始抽搐"}) == (NORMAL if past else URGENT)
 
 
 def test_name_and_breed_are_not_checked():
-    assert level(pet_name="巧克力", breed="吃了巧克力") == NORMAL
+    assert level(by_text=True, pet_name="巧克力", breed="吃了巧克力") == NORMAL

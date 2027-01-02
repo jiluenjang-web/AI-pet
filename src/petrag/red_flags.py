@@ -1,9 +1,12 @@
-"""就醫提示的規則，在呼叫 LLM 之前先檢查。分兩級（獸醫系建議，Alan 2026-12-27 同意）：
+"""就醫提示的規則。分兩級（獸醫系建議，Alan 2026-12-27 同意）：
 
 - red_flags()：立刻就醫。有任何一項就只提示就醫，不給飲食建議和商品。
 - visit_soon()：近期看診。照常給建議和商品，報告最後提醒安排看診。
 問卷只問療養建議需要的資訊，不為了篩急症另外開題（Alan 2026-12-27）；
 答案、飼主文字或照片剛好看得出來時才攔。飼主沒提到的就抓不到。
+
+選項、數字和照片在呼叫 LLM 之前就判斷。飼主寫的文字由規劃查詢那次 LLM 呼叫順便讀（text_signs.py），
+結果放在 profile["text_read"]；沒有這一欄時（LLM 失敗，或直接呼叫這裡的函式）才用下面 3、7 的關鍵字。
 
 - reminders()：飼主對關鍵題目選了「不確定」，不攔，報告最上面請飼主再確認。
 
@@ -68,6 +71,10 @@ PROLAPSE = "直腸脫出"
 MANY_VOMITS = "短時間內反覆嘔吐"
 NO_URINE = "無法排尿（公貓尤其危險，可能是尿道阻塞）"
 SEIZURE = "抽搐或痙攣"
+COLLAPSE = "意識不清或無力癱軟"
+VOMIT_BLOOD = "嘔吐物帶血"
+EYE_PAIN = "眼睛瞇眼或睜不開，可能是眼睛疼痛或角膜受傷"
+EYE_CLOUDY = "眼睛混濁，需要先排除角膜或眼內急症"
 
 # 理由 → 就醫時另外要提醒飼主的事。內容是一般常識，獸醫系還沒看過。
 _BRING = "請帶著包裝，並告訴獸醫吃了什麼、吃多少、何時吃的。"
@@ -208,14 +215,14 @@ RULES: list[tuple[re.Pattern[str], str]] = [(re.compile(p), reason) for p, reaso
     (rf"血便|便血|(?:屁股|肛門){_near(3)}(?:流血|出血|滴血|有血)|黑便|柏油便|拉血|(?:{_POOP}|拉肚子|拉稀){_near(4)}{_BLOOD}|{_POOP}{_near(2)}(?:都是|全是|滿是|很多)血|{_POOP}{_BLACK}|{_POOP}{_near(2)}(?:暗紅|鮮紅|紅紅|血紅)"
      rf"|拉(?:出來|的|出)+{_near(4)}(?:黑色|黑黑|紅色|血)", STOOL_BLOOD),
     (rf"血尿|尿血|(?:尿|小便)[^，。；\\n]{{0,10}}血水|(?:尿盆|尿墊|貓砂){_near(3)}(?:紅色|粉紅|血)|(?:尿|小便){_near(4)}{_BLOOD}|(?:尿|小便){_near(2)}滴血|(?:尿|小便){_RED}", BLOODY_URINE),
-    (rf"吐血|嘔血|吐出{_near(6)}{_BLOOD}|吐{_near(4)}{_BLOOD}", "嘔吐物帶血"),
+    (rf"吐血|嘔血|吐出{_near(6)}{_BLOOD}|吐{_near(4)}{_BLOOD}", VOMIT_BLOOD),
     (rf"呼吸困難|[張開]著?開?(?:口|嘴巴?){_near(2)}呼吸|嘴巴?{_near(3)}[張開]{_near(4)}(?:呼吸|喘)|喘不過[氣來]|吸不到氣|呼吸急促"
      rf"|腹式呼吸|喘到{_near(3)}(?:站|走|不|舌)|(?:不能|無法|沒辦法)呼吸|(?P<pant>呼吸(?:聲|起來|得)*{_VERY}*(?:大聲?)?{_VERY}*(?:喘|費力|吃力|用力|辛苦|不順)|(?:呼吸|喘氣){_VERY}+[快急]|用力{_near(2)}呼吸|呼吸[^，。；\\n]{{0,10}}{_VERY}[急喘]"
      rf"|喘[得的]{_VERY}*(?:厲害|嚴重|兇|大力|辛苦)|(?<!玩到)(?<!跑到)(?:一直|不停地?|持續)在?{_near(2)}喘)"
      rf"|(?:休息|睡覺|睡著|躺著|趴著){_near(5)}喘(?!息|[一]?下)", BREATHING),
     (r"抽搐|(?:身體|全身|四肢|手腳|一直){0}(?:抽動|抽(?!血|筋|搐|蓄|菸|獎|屜))|(?:不停|不斷|持續)地?抽動|抽蓄|抽筋|痙攣|(?:口吐|嘴角|嘴巴|流|吐)[^，。；\\n]{{0,2}}白沫|翻白眼|眼睛?{0}(?:翻白|上吊)|全身{0}(?:抽動|僵直)|癲癇(?!藥)".format(_near(2)), SEIZURE),
     (rf"昏迷|昏過去|軟趴趴|昏倒|突然{_near(3)}癱|癱在地|昏厥|暈倒|叫不醒|癱軟|失去意識|意識(?:不清|模糊)|[沒没]有?意識|突然{_near(3)}(?:倒下|倒地)|倒地不起"
-     rf"|[叫喊]{_near(3)}(?:[沒没]有?|無)(?:反應|回應)|昏昏沉沉{_near(4)}(?:[沒没]|不)", "意識不清或無力癱軟"),
+     rf"|[叫喊]{_near(3)}(?:[沒没]有?|無)(?:反應|回應)|昏昏沉沉{_near(4)}(?:[沒没]|不)", COLLAPSE),
     (rf"無法排尿|尿不(?:太)?出|排不出尿|完全沒尿|{_ALL_DAY}{_near(4)}(?:都|也|還)?[沒没]有?(?:看到|看見)?(?:牠|去|在)*(?:尿(?!床|濕|在|失禁|布|墊)|小便|排尿)"
      rf"|(?:跑廁所|想尿|蹲){_near(5)}(?:都|卻|但)?[沒没]有?尿", NO_URINE),
     (rf"(?:尿尿|尿|小便){_near(4)}(?:用力|費力|吃力)|(?:只|才){_near(2)}[尿滴]{_near(3)}[幾兩一]滴", STRAINING),
@@ -287,7 +294,7 @@ URGENT_TEXT: list[tuple[re.Pattern[str], str]] = [(re.compile(p), reason) for p,
 # 勾選題「現在或最近 24 小時內有沒有緊急狀況」的代碼 → 理由。選項文字在 questions.mjs 的 emergency_signs。
 EMERGENCY_QUESTION = "emergency_signs"
 EMERGENCY_CODES: dict[str, str] = {
-    "seizure": SEIZURE, "unresponsive": "意識不清或無力癱軟", "breathing": BREATHING, "stand": CANT_STAND, "gums": "牙齦或舌頭發白、發紫",
+    "seizure": SEIZURE, "unresponsive": COLLAPSE, "breathing": BREATHING, "stand": CANT_STAND, "gums": "牙齦或舌頭發白、發紫",
     "no_urine": NO_URINE, "bleeding": BLEEDING, "bloat": GDV, "ate": ATE_SOMETHING,
     "injury": "被撞、摔下、被咬、觸電或燒燙傷", "swelling": ALLERGIC, "eye": EYE_SUDDEN,
 }
@@ -297,9 +304,8 @@ EMERGENCY_CODES: dict[str, str] = {
 _EYE = rf"眼(?!藥|屎|{_near(4)}[毛淚]|{_near(3)}分泌)"
 _COZY = r"(?:舒服|享受|開心|撒嬌|想睡|快睡|愛睏|睡覺|曬太陽|摸摸|被摸|摸頭)"      # 放鬆時瞇眼很正常
 EYE_TEXT: list[tuple[set[str], re.Pattern[str], str]] = [(signs, re.compile(p), reason) for signs, p, reason in [
-    ({"squinting"}, rf"(?:瞇{_near(3)}眼|{_EYE}{_near(4)}瞇)(?!{_near(8)}{_COZY})|{_EYE}{_near(6)}睜不開",
-     "眼睛瞇眼或睜不開，可能是眼睛疼痛或角膜受傷"),
-    ({"cloudiness"}, rf"{_EYE}{_near(6)}(?:混濁|霧)|混濁{_near(3)}眼", "眼睛混濁，需要先排除角膜或眼內急症"),
+    ({"squinting"}, rf"(?:瞇{_near(3)}眼|{_EYE}{_near(4)}瞇)(?!{_near(8)}{_COZY})|{_EYE}{_near(6)}睜不開", EYE_PAIN),
+    ({"cloudiness"}, rf"{_EYE}{_near(6)}(?:混濁|霧)|混濁{_near(3)}眼", EYE_CLOUDY),
     ({"injury_or_bleeding"}, rf"{_EYE}{_near(6)}(?:流血|出血)", EYE_BLEEDING),
 ]]
 EYE_SOON_TEXT: list[tuple[set[str], re.Pattern[str], str]] = [
@@ -481,7 +487,7 @@ def _owner_text(profile: PetProfile) -> str:
     return _COUNTED.sub("", text)
 
 
-def _current_text(profile: PetProfile) -> str:
+def current_text(profile: PetProfile) -> str:
     return "\n".join([_owner_text(profile), *_texts(profile.get("observations", {}))])
 
 
@@ -520,16 +526,26 @@ def _tongue_level(profile: PetProfile) -> tuple[str, str] | None:
     return None
 
 
+# LLM 讀文字時用的代碼（text_signs.py），和水樣便的等級有關
+WATERY_SIGN, VOMITED_SIGN, WEAK_SIGN = "watery_stool", "vomited", "weak"
+
+
+def _says(profile: PetProfile, sign: str, pattern: re.Pattern[str], text: str) -> bool:
+    """文字有沒有提到：LLM 讀過就看它挑的代碼，沒讀過才用關鍵字。"""
+    read = profile.get("text_read")
+    return sign in read["codes"] if read is not None else _mentions(pattern, text, _NOT_SOON)
+
+
 def _watery_stool(profile: PetProfile, text: str) -> tuple[str, str] | None:
     intake, pet = profile.get("intake", {}), profile["pet"]
-    if "liquid" not in (intake.get("stool") or []) and not _mentions(WATERY_TEXT, text, _NOT_SOON):
+    if "liquid" not in (intake.get("stool") or []) and not _says(profile, WATERY_SIGN, WATERY_TEXT, text):
         return None
     vomited = (intake.get("vomiting_days") or intake.get("vomiting_24h")
                or OLD_VOMITING_DAYS.get(intake.get("vomiting"), 0))
     worse = [why for why, true in [
         ("未滿 1 歲", pet.get("age_years", 1) < 1 or pet.get("age_group") == "young"),
-        ("同時有嘔吐", bool(vomited) or _mentions(PUKE_TEXT, _owner_text(profile), _NOT_SOON)),
-        ("精神變差", intake.get("energy") == "less" or _mentions(WORSE_TEXT, _owner_text(profile), _NOT_SOON)),
+        ("同時有嘔吐", bool(vomited) or _says(profile, VOMITED_SIGN, PUKE_TEXT, _owner_text(profile))),
+        ("精神變差", intake.get("energy") == "less" or _says(profile, WEAK_SIGN, WORSE_TEXT, _owner_text(profile))),
     ] if true]
     return ("urgent", f"{WATERY_STOOL}，而且{'、'.join(worse)}") if worse else ("soon", WATERY_STOOL)
 
@@ -542,16 +558,29 @@ def _graded(profile: PetProfile, text: str, level: str) -> list[str]:
 
 def visit_soon(profile: PetProfile) -> list[str]:
     """近期看診的理由。只在 red_flags() 沒有命中時有意義。"""
-    text = _current_text(profile)
+    text, read = current_text(profile), profile.get("text_read")
     intake = profile.get("intake", {})
     reasons = _graded(profile, text, "soon")
     reasons += [reason for question, code, reason in SOON_CODES if code in (intake.get(question) or [])]
     reasons += [reason for sign, reason in SOON_PHOTO_RULES.items() if sign in profile.get("photo_signs", [])]
-    reasons += _eye_text(profile, EYE_SOON_TEXT, _NOT_SOON)
-    reasons += [reason for pattern, reason in SOON_TEXT if _mentions(pattern, text, _NOT_SOON)]
+    if read is not None:
+        reasons += read["soon"]
+    else:
+        reasons += _eye_text(profile, EYE_SOON_TEXT, _NOT_SOON)
+        reasons += [reason for pattern, reason in SOON_TEXT if _mentions(pattern, text, _NOT_SOON)]
     if BLOODY_EYE in reasons:
         reasons = [r for r in reasons if r != EYE_DISCHARGE]
     return list(dict.fromkeys(reasons))
+
+
+NOT_READ = ("你寫的文字這次沒有經過 AI 判讀，只用關鍵字檢查有沒有緊急狀況，可能會漏掉。"
+            "如果牠的狀況讓你擔心，請直接聯絡獸醫。")
+
+
+def keyword_reminder(reasons: list[str]) -> str:
+    """只有關鍵字命中、LLM 讀過認為不是時：不攔，請飼主自己確認。"""
+    found = "、".join(_GUESS.sub("", r) for r in reasons)
+    return f"你寫的文字裡有類似「{found}」的字眼，AI 判讀後認為不是牠現在的狀況。如果牠現在真的有，請立刻就醫。"
 
 
 def reminders(profile: PetProfile) -> list[str]:
@@ -559,10 +588,15 @@ def reminders(profile: PetProfile) -> list[str]:
 
 
 def red_flags(profile: PetProfile) -> list[str]:
+    """立刻就醫的理由。profile 有 text_read（LLM 讀過文字）時看它挑的代碼，沒有時用關鍵字。"""
     species = profile["pet"]["species"]
-    text = _current_text(profile)
+    text, read = current_text(profile), profile.get("text_read")
     reasons = _code_flags(species, profile.get("intake", {}))
     reasons += _limit_flags(profile["pet"], profile.get("intake", {}))
+    if read is not None:
+        reasons += [*read["urgent"], *_graded(profile, text, "urgent")]
+        reasons += [reason for sign, reason in PHOTO_RULES.items() if sign in profile.get("photo_signs", [])]
+        return list(dict.fromkeys(reasons))
     reasons += [reason for pattern, reason in RULES if _mentions(pattern, text, _NOT_URGENT)]
     reasons += [reason for pattern, reason in URGENT_TEXT if _mentions(pattern, text, _NOT_URGENT)]
     if HEATSTROKE in reasons and BREATHING in reasons:       # 熱天一直喘：講的是同一件事
@@ -588,6 +622,8 @@ def _basis(reason: str, profile: PetProfile, rule: Rule) -> str:
         return "舌頭照片和追問的回答" if {"tongue_color_change", "tongue_color_signs"} & set(profile.get("intake", {})) \
             else "舌頭照片"
     no_text: PetProfile = {**profile, "owner_report": {}, "observations": {}}
+    if "text_read" in profile:
+        no_text["text_read"] = {"codes": [], "urgent": [], "soon": []}
     if reason in rule({**no_text, "intake": {}}):
         return "眼睛照片"
     return "問卷的回答" if reason in rule(no_text) else "你填寫的描述"

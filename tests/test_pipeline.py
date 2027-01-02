@@ -19,7 +19,7 @@ PATTERNS = ["脾虛濕盛", "氣血兩虛", "血熱生風"]
 PLAN = {"candidate_patterns": ["脾虛濕盛"],
         "queries": [{"kb": "A", "q": "淡白舌 白膩苔 脾虛"},
                     {"kb": "B", "q": "脾虛濕盛 食療"}],
-        "needs": ["腸胃敏感", "高齡"]}
+        "needs": ["腸胃敏感", "高齡"], "signs": []}
 
 
 def ids_in_prompt(messages):
@@ -29,13 +29,15 @@ def ids_in_prompt(messages):
     return chunk_ids, product_ids
 
 
-def smart_llm(bad_first_result=False):
-    """依 system prompt 判斷是規劃還是生成，生成時只引用 prompt 裡真的有的 id。"""
+def smart_llm(bad_first_result=False, signs=()):
+    """signs 是假 LLM 從飼主文字挑出的狀況代碼，None 是沒有給。依 system prompt 判斷是規劃還是生成，生成時只引用 prompt 裡真的有的 id。"""
     state = {"gen_calls": 0}
 
     def respond(system, messages):
         if "查詢規劃" in system:
-            return copy.deepcopy(PLAN)
+            plan = copy.deepcopy(PLAN)
+            del plan["signs"]
+            return plan if signs is None else {**plan, "signs": list(signs)}
         state["gen_calls"] += 1
         chunk_ids, product_ids = ids_in_prompt(messages)
         result = {
@@ -153,7 +155,7 @@ def test_allergen_foods_hidden_from_llm_and_dropped_from_advice(cat_profile, bui
 
 
 def test_red_flag_skips_llm(cat_profile, builder):
-    cat_profile["owner_report"]["notes"] = "今天開始呼吸困難"
+    cat_profile["intake"] = {"stool": ["blood"]}
     llm = smart_llm()
     out = run(cat_profile, builder, llm)
     assert out["status"] == "referral" and out["products"] == []
@@ -208,7 +210,7 @@ def test_visit_soon_keeps_the_advice_and_is_reported(cat_profile, builder):
     profile = copy.deepcopy(cat_profile)
     profile["owner_report"]["notes"] = "有口臭"
     profile["unsure"] = ["appetite"]
-    pipe = Pipeline(smart_llm(), StubRetriever(), load_products(SAMPLE_PRODUCTS), builder=builder)
+    pipe = Pipeline(smart_llm(signs=["mouth"]), StubRetriever(), load_products(SAMPLE_PRODUCTS), builder=builder)
     out = pipe.run(profile)
     assert out["status"] == "ok" and out["products"] and out["diet_advice"]
     assert [d["finding"] for d in out["visit_details"]] == out["vet_visit"]
