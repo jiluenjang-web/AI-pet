@@ -15,6 +15,7 @@ from petrag import red_flags as rf
 from petrag.profile import PetProfile
 
 URGENT, SOON, HELPER = "urgent", "soon", "helper"
+REFUSING_SIGN = "refusing_food"
 
 
 class Sign(NamedTuple):
@@ -36,7 +37,8 @@ SIGNS: dict[str, Sign] = {
     "cannot_urinate": Sign(URGENT, rf.NO_URINE, "想尿卻尿不出來，或大約一天沒有尿"),
     "straining": Sign(URGENT, rf.STRAINING, "尿尿很用力、每次只有幾滴；貓反覆進出砂盆但尿量很少"),
     "vomiting_repeated": Sign(URGENT, rf.VOMITING, "不停地吐，或 24 小時內吐 2 次以上，或 7 天內有 2 天以上在吐"),
-    "fasting": Sign(URGENT, rf.FASTING, "給食物也不吃，已經大約一天以上沒有進食"),
+    "fasting": Sign(URGENT, rf.FASTING, "給食物也不吃，已經大約一天以上沒有進食；文字要有寫到時間"),
+    REFUSING_SIGN: Sign(URGENT, rf.REFUSING_UNKNOWN_HOURS, "寫到拒食、完全不吃或什麼都不吃，但沒有寫多久"),
     "gdv": Sign(URGENT, rf.GDV, "一直乾嘔但吐不出東西，或肚子突然鼓脹、變硬"),
     "heatstroke": Sign(URGENT, rf.HEATSTROKE, "在高溫環境後狂喘、流濃稠口水或走路不穩"),
     "fever": Sign(URGENT, rf.FEVER, "量到體溫 40°C 以上"),
@@ -92,13 +94,20 @@ def owner_text(profile: PetProfile) -> str:
     return "\n".join(texts) if texts is not None else rf.current_text(profile).strip()
 
 
-def has_urgent(codes: Iterable[str]) -> bool:
-    return any(SIGNS[c].level == URGENT for c in codes)
+def _relevant(profile: PetProfile, codes: Iterable[str]) -> list[str]:
+    """「拒食、沒寫多久」只在真的不知道多久時才算：問卷填了時數，或文字已經寫了一天以上，就看那一個。"""
+    codes = list(dict.fromkeys(codes))
+    known = "fasting" in codes or rf.answered_hours(profile)
+    return [c for c in codes if not (known and c == REFUSING_SIGN)]
+
+
+def has_urgent(profile: PetProfile, codes: Iterable[str]) -> bool:
+    return any(SIGNS[c].level == URGENT for c in _relevant(profile, codes))
 
 
 def with_signs(profile: PetProfile, codes: Iterable[str]) -> PetProfile:
     """就醫判斷用的資料：文字改看 LLM 挑的代碼，不再用關鍵字。空清單表示文字裡沒有提到任何狀況。"""
-    codes = list(dict.fromkeys(codes))
+    codes = _relevant(profile, codes)
     read: dict[str, Any] = {"codes": codes, **{
         level: [SIGNS[c].reason for c in codes if SIGNS[c].level == level] for level in (URGENT, SOON)}}
     return {**profile, "text_read": read}      # type: ignore[typeddict-item]

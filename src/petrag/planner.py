@@ -130,7 +130,7 @@ class Planner:
         signs = read_signs(raw)
 
         for _ in range(self.max_retries):
-            if not errors or has_urgent(signs or []):       # 急症不會用到查詢計畫，不必為了它重試
+            if not errors or has_urgent(profile, signs or []):       # 急症不會用到查詢計畫，不必為了它重試
                 break
             log.info("QueryPlan 不合規，帶錯誤重試：%s", errors)
             prompt = self.builder.build("plan", profile=profile,
@@ -149,6 +149,6 @@ class Planner:
 
         log.warning("重試後 QueryPlan 仍不合規，改用清理後的結果：%s", errors)
         plan = sanitize_plan(raw if isinstance(raw, dict) else {}, patterns, needs)
-        if not plan["queries"] and not has_urgent(signs or []):
+        if not plan["queries"] and not has_urgent(profile, signs or []):
             raise PlanError(f"產生不出可用的 queries：{errors}")
         return {**plan, **found}

@@ -114,6 +114,39 @@ def test_no_text_means_no_signs():
     assert out["status"] == "ok" and out["vet_visit"] == [] and out["reminders"] == []
 
 
+# ---------- 只寫拒食、沒寫多久 ----------
+
+REFUSING = "感覺最近食慾變差，有拒食的情況。"        # Alan 2027-01-02 測試時寫的原句
+
+
+@pytest.mark.parametrize("appetite", ["same", "less", "variable", "unsure"])
+@pytest.mark.parametrize("signs", [["refusing_food"], None])
+def test_refusing_without_a_duration_stops(appetite, signs):
+    """signs=None：LLM 沒讀到，由關鍵字接手。"""
+    out, _, searches = run(profile(REFUSING, appetite=appetite), smart_llm(signs=signs))
+    assert (out["status"], searches) == ("referral", 0)
+    assert [(d["finding"], d["basis"]) for d in out["urgent"]] == [(rf.REFUSING_UNKNOWN_HOURS, "你填寫的描述")]
+
+
+@pytest.mark.parametrize("signs", [["refusing_food"], None])
+@pytest.mark.parametrize("age,hours,stops", [("3y0m:exact", 3, False), ("3y0m:exact", 24, True), ("0y6m:exact", 8, True)])
+def test_answered_hours_decide_when_the_owner_gave_them(signs, age, hours, stops):
+    out, _, _ = run(profile(REFUSING, age=age, appetite="refuse", hours_since_meal=hours), smart_llm(signs=signs))
+    assert out["status"] == ("referral" if stops else "ok")
+
+
+def test_a_written_duration_replaces_refusing_food():
+    assert red_flags(with_signs(profile("兩天沒吃，一直拒食"), ["refusing_food", "fasting"])) == [rf.FASTING]
+    assert red_flags(profile("拒食超過一天")) == [rf.FASTING]
+
+
+def test_bad_plan_is_retried_when_answered_hours_cancel_refusing_food():
+    bad = {**PLAN, "queries": [], "signs": ["refusing_food"]}
+    llm = FakeLLM([bad, {**PLAN, "signs": []}])
+    p = profile(REFUSING, appetite="refuse", hours_since_meal=3)
+    assert Planner(llm, PromptBuilder(patterns=PATTERNS)).plan(p)["queries"] and len(llm.calls) == 2
+
+
 # ---------- LLM 沒讀到文字時 ----------
 
 def test_keywords_take_over_when_the_llm_fails():
