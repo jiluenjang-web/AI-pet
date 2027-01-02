@@ -1,4 +1,4 @@
-"""檢索評估（甲，role-a-retrieval 第 7 步）。
+"""檢索評估（甲，doc/spec/retrieval.md）。
 
 用乙的 fixtures/query_plans.json，每個 QueryPlan 跑一次 retrieve，輸出一張表：
 case、名次、chunk_id、score、證型是否命中、是否相關（人工填）。

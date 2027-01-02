@@ -1,4 +1,4 @@
-"""甲：Retriever 實作（shared-contract 第 4 節）。
+"""甲：Retriever 實作（doc/spec/retrieval.md〈介面〉）。
 
 - FakeRetriever：讀 fixtures/chunks.jsonl，用字面比對打分數，不呼叫 API、不需要 chromadb。
 - ChromaRetriever：真正的向量檢索。用到時才 import chromadb。

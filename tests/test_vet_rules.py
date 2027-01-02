@@ -4,7 +4,7 @@
 - SOON：近期看診，照常給建議，報告最後提醒安排看診
 - NORMAL：照常給建議，沒有看診提醒
 
-預期結果來自獸醫系的《寵物就醫警示規則》和 Alan 定案的清單，對照見 doc/spec/intake-mapping.md，不是照程式現況寫的。
+預期結果來自獸醫系的《寵物就醫警示規則》和 Alan 定案的清單，對照見 doc/spec/vet-rules.md，不是照程式現況寫的。
 還沒決定要不要照文件改的情況標成預期失敗（xfail strict）：規則改好之後會報錯，這時拿掉標記即可。
 緊急狀況那題（emergency_signs）的每個選項由 test_pet_safety.py 檢查。
 

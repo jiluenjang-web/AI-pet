@@ -1,24 +1,17 @@
-# 共用資料格式與協作約定
+# 知識庫段落與檢索介面
 
-版本 **v0.1（草案）** · 2026-12-10
+知識庫的段落長什麼樣、建議流程怎麼跟檢索拿資料，都照這一份。程式裡的定義在 `src/petrag/contracts.py`，兩邊都 import 這個檔案，不各自複製。
 
-這份文件是甲（知識庫與檢索）和乙（推理與輸出）之間的約定。兩人的程式只透過這裡定義的格式和介面溝通。這裡沒寫到的東西屬於各自模組的內部實作，自己決定即可。
-
-第一週開會時逐項確認，確認後把版本改成 v1.0。之後要改這份文件，照最後一節〈變更規則〉處理。
-
-- 甲的工作內容：[role-a-retrieval.md](../history/plans/role-a-retrieval.md)
-- 乙的工作內容：[role-b-reasoning.md](../history/plans/role-b-reasoning.md)
-- 模組設計的來龍去脈：[RAG 模組互動規格](https://claude.ai/artifact/PaEuoMX3GmZwk673Ttpth5)
-
-## 1. 交接點總覽
+- 知識庫怎麼寫、怎麼重新產生段落：[data/kb/README.md](../../data/kb/README.md)
+- 檢索結果怎麼用：[suggestion-pipeline.md](suggestion-pipeline.md)
 
 ```
-乙：Planner ──QueryPlan.queries──▶ 甲：Retriever.retrieve() ──list[RetrievedChunk]──▶ 乙：PromptBuilder / OutputGuard
+Planner ──queries──▶ Retriever.retrieve() ──list[RetrievedChunk]──▶ PromptBuilder、OutputGuard
 ```
 
-兩人之間只有這一個交接點。程式碼層級的約定全部寫在 `src/petrag/contracts.py`，**兩人都 import 這個檔案，不各自複製**。
+知識庫與檢索、建議流程之間只有這一個交接點。沒寫在這裡的是各自模組的內部做法，自己決定即可。
 
-## 2. 共用列舉值
+## 共用列舉值
 
 寫法差一個字就對不上，一律照下表。
 
@@ -28,18 +21,18 @@
 | `species` | `"dog"`、`"cat"` | Chunk、PetProfile、Product。不要寫成「貓」或 `"feline"` |
 | `lang` | `"zh-TW"`、`"en"` | Chunk，標示 `text` 用的語言 |
 | `topics` | `五行`、`陰陽`、`舌診`、`望診`、`八綱`、`臟腑`、`食療原則`、`營養需求`、`食材`、`禁忌` | Chunk |
-| `patterns`（證型） | 見下方〈證型名稱〉 | Chunk、QueryPlan.candidate_patterns、Result |
+| `patterns`（證型） | 見下方[證型名稱](#證型名稱) | Chunk、QueryPlan.candidate_patterns、Result |
 
 ### 證型名稱
 
 - **一律用繁體中文、不加空格**，例如 `脾虛濕盛`、`氣血兩虛`。
-- 完整清單放在 `src/petrag/vocab/patterns.txt`，一行一個，由甲從書中整理（第 1 週先列初版）。
+- 完整清單放在 `src/petrag/vocab/patterns.txt`，一行一個，從書中整理。
 - 書中的英文名稱（例如 Spleen Qi Deficiency）另外整理成對照表 `vocab/patterns_en.tsv`，切塊標 metadata 時用來轉換。
-- 乙的 Planner prompt 會讀這份清單，限制 LLM 只能從清單裡選。所以清單有增減，要照〈變更規則〉通知。
+- Planner 的 prompt 會讀這份清單，限制 LLM 只能從清單裡選。清單有增減，要照[變更規則](#變更規則)通知。
 
-## 3. 資料格式
+## 資料格式
 
-### 3.1 Chunk：知識庫 A、B 的一段（甲產生）
+### Chunk：知識庫 A、B 的一段（知識庫產生）
 
 ```json
 {
@@ -57,19 +50,19 @@
 
 | 欄位 | 型別 | 必填 | 說明 |
 | --- | --- | --- | --- |
-| `chunk_id` | str | ✅ | 格式 `{kb}-{章節代碼}-{三位序號}`。**同一段內容重新切塊後要維持同一個 id**，不要用隨機 UUID，因為乙的測試案例會寫死 id |
+| `chunk_id` | str | ✅ | 格式 `{kb}-{章節代碼}-{三位序號}`。**同一段內容重新切塊後要維持同一個 id**，不要用隨機 UUID，因為測試案例會寫死 id |
 | `kb` | `"A"` \| `"B"` | ✅ | |
 | `source` | str | ✅ | 書名或文件名稱，加上章節。Result 會引用它來顯示出處 |
 | `section` | str | ✅ | 標題路徑，用 ` > ` 分隔 |
 | `lang` | `"zh-TW"` \| `"en"` | ✅ | |
-| `text` | str | ✅ | 正文。中文 300–500 字，英文約 200–350 words；**硬上限中文 800 字或英文 550 words**，這關係到乙的 prompt 長度 |
-| `topics` | list[str] | 選填 | 從〈共用列舉值〉的 topics 選，可以是空 list |
+| `text` | str | ✅ | 正文。中文 300–500 字，英文約 200–350 words；**硬上限中文 800 字或英文 550 words**，這關係到 prompt 長度 |
+| `topics` | list[str] | 選填 | 從[共用列舉值](#共用列舉值)的 topics 選，可以是空 list |
 | `patterns` | list[str] | 選填 | 從證型清單選；B 的食療段落盡量要標 |
 | `species` | list[str] | 選填 | 沒標就當作貓狗都適用 |
 
 必填欄位**不可以改名或刪除**。選填欄位可以先不填，之後補上也不用事先通知。
 
-### 3.2 RetrievalQuery：一句搜尋問句（乙產生）
+### RetrievalQuery：一句搜尋問句（Planner 產生）
 
 ```json
 {"kb": "B", "q": "貓 脾虛濕盛 食療原則 宜忌食材"}
@@ -82,7 +75,7 @@
 
 一次查詢最多送 **6 句**，A、B 各至多 3 句。
 
-### 3.3 RetrievedChunk：檢索結果的一段（甲回傳）
+### RetrievedChunk：檢索結果的一段（檢索回傳）
 
 就是 Chunk 加上一個 `score` 欄位：
 
@@ -90,12 +83,12 @@
 { "...Chunk 的所有欄位...": "", "score": 0.82 }
 ```
 
-- `score` 是相似度，**越大越相關**，範圍 0–1。如果 Chroma 回傳的是 distance，由甲換算成相似度。
+- `score` 是相似度，**越大越相關**，範圍 0–1。如果 Chroma 回傳的是 distance，要先換算成相似度。
 - 回傳的 list 依 `score` 由高到低排序，裡面沒有重複的 `chunk_id`。
 
-### 3.4 QueryPlan（只有 `queries` 是共用約定）
+### QueryPlan（只有 `queries` 是共用約定）
 
-QueryPlan 由乙產生，其他欄位屬於乙的內部格式。放在這裡只是讓甲知道問句從哪裡來。
+其他欄位屬於建議流程的內部格式，放在這裡只是說明問句從哪裡來。
 
 ```json
 {
@@ -108,7 +101,7 @@ QueryPlan 由乙產生，其他欄位屬於乙的內部格式。放在這裡只�
 }
 ```
 
-## 4. 介面：`contracts.py`
+## 介面：`contracts.py`
 
 ```python
 from typing import Literal, Protocol, TypedDict, NotRequired
@@ -150,115 +143,27 @@ class Retriever(Protocol):
         ...
 ```
 
-甲提供兩個實作：
+兩個實作，用 `config.yaml` 的 `retrieval.impl` 切換，pipeline 只認 `Retriever` 這個介面：
 
-- `retrieval.ChromaRetriever`：真正的實作。
-- `retrieval.FakeRetriever`：從 `fixtures/chunks.jsonl` 讀資料，用關鍵字比對回傳結果，不呼叫任何 API。乙開發和跑測試時都用這個。
-
-乙的 pipeline 只認 `Retriever` 這個 Protocol，用設定決定用哪一個實作。
-
-## 5. 工程約定
-
-### 5.1 Repo 結構
-
-```
-src/petrag/
-  contracts.py            # 共用（改它要照變更規則）
-  config.py               # 共用：讀 config.yaml 與 .env
-  vocab/                  # 共用：patterns.txt、patterns_en.tsv
-  indexing/               # 甲：loader.py、chunker.py、build_index.py
-  embedding/              # 甲：base.py、gemini.py
-  store/                  # 甲：chroma_store.py
-  retrieval/              # 甲：chroma_retriever.py、fake.py
-  llm/                    # 乙：base.py、gemini.py
-  prompts/                # 乙：builder.py、templates/
-  planner.py  generator.py  product_filter.py  output_guard.py  pipeline.py   # 乙
-  app/                    # 乙：問卷與 demo 介面
-data/
-  raw/                    # 原始書籍與筆記，不進 git
-  products/products.json  # 乙
-fixtures/                 # 共用：chunks.jsonl、query_plans.json
-tests/
-  test_contracts.py       # 共用
-config.example.yaml       # 共用
-.env.example              # 共用
-```
-
-### 5.2 環境
-
-- Python **3.11**，套件寫在 `requirements.txt`。新增套件屬於「相容的變更」，PR 裡寫清楚即可。
-- API key 放在 `.env`，**不進 git**：`GEMINI_API_KEY`，之後加 `OPENAI_API_KEY`。
-- `.gitignore` 至少要有：`.env`、`config.yaml`、`chroma/`、`data/raw/`、`*.pdf`。
-
-### 5.3 設定檔 `config.example.yaml`
-
-```yaml
-llm:
-  provider: gemini          # gemini | openai
-  model: TBD                # 乙決定
-embedding:
-  provider: gemini
-  model: TBD                # 甲決定，例如 gemini-embedding-001 或 gemini-embedding-2
-  dim: 768
-chroma:
-  path: ./chroma
-  collection: tcvm_kb
-retrieval:
-  impl: fake                # fake | chroma
-  per_query_k: 5
-  top_n: 8
-```
-
-上面是最早的約定。目前的完整內容以 repo 裡的 `config.example.yaml` 為準：Node 和 Python 共用，另外有 `vision`、`web`、`source`、`handoff` 區塊，`.env` 只放金鑰。
-
-每個人複製一份成 `config.yaml` 自己改。**key 的名稱是共用約定**，值可以各自調。
-
-### 5.4 索引
-
-- 索引不進 git。乙要用真索引時，自己跑 `python -m petrag.indexing.build_index` 建一份。
-- 建好的索引旁邊會有一份 `chroma/index_meta.json`，記錄 `embedding_model`、`dim`、`chunk_count`、`built_at`。
-- `ChromaRetriever` 啟動時會比對 `index_meta.json` 和 config 裡的 embedding 設定，不一致就 raise `RetrievalError`，提示要重建索引。
-
-### 5.5 假資料（第 1 週互相交付）
-
-| 檔案 | 誰提供 | 內容 |
+| `impl` | 實作 | 說明 |
 | --- | --- | --- |
-| `fixtures/chunks.jsonl` | 甲 | 15–20 段符合 3.1 格式的 Chunk，A、B 都要有，至少 3 段標了 `patterns` |
-| `fixtures/query_plans.json` | 乙 | 5–10 個 QueryPlan，涵蓋貓、狗和不同證型 |
+| `fake`（預設） | `retrieval.FakeRetriever` | 從 `fixtures/chunks.jsonl` 讀資料，比對字面，不呼叫 API。名稱叫 fake，但內容是正式的知識庫段落 |
+| `chroma` | `retrieval.ChromaRetriever` | 向量搜尋，要先建索引 |
 
-`tests/test_contracts.py` 會檢查兩份 fixtures 都符合 `contracts.py` 的格式，GitHub Actions 每次 push 都會跑。
+## 索引
 
-## 6. 變更規則
+- 索引不進 git，要用向量搜尋時自己建一份，指令見 [data/kb/README.md](../../data/kb/README.md)。
+- 建好的索引旁邊有一份 `chroma/index_meta.json`，記錄 `embedding_model`、`dim`、`chunk_count`、`built_at`。
+- `ChromaRetriever` 啟動時會比對這份紀錄和設定，不一致就 raise `RetrievalError`，提示要重建索引。
 
-判斷方式：**對方 `git pull` 之後，不改自己的程式、也不改設定，還能不能照常跑？** 不能，就是破壞性變更。
+## 變更規則
 
-| 類型 | 例子 | 流程 |
+判斷方式：**別人 `git pull` 之後，不改自己的程式和設定，還能不能照常跑？** 不能，就是破壞性變更。
+
+| 類型 | 例子 | 怎麼做 |
 | --- | --- | --- |
-| 破壞性 | 改 `retrieve` 的簽名或錯誤行為；必填欄位改名或刪除；列舉值或證型名稱改寫法；`chunk_id` 格式改變；config key 改名；換 embedding 模型或 dim（對方要重建索引） | 先在群組講 → 開 PR → **對方 approve 才 merge** → merge 後在群組貼連結，寫清楚對方要做什麼 |
-| 相容的 | 新增選填欄位；證型清單新增項目；調整 `top_n` 預設值或 `text` 長度（未超過上限）；新增套件 | 開 PR，描述寫清楚，merge 後在群組說一聲，不用等對方同意 |
-| 內部的 | 切塊演算法、prompt 措辭、商品排序細節等 | 自己 commit 即可 |
+| 破壞性 | 改 `retrieve` 的參數或錯誤行為；必填欄位改名或刪除；列舉值或證型名稱改寫法；`chunk_id` 格式改變；設定名稱改名；換 embedding 模型或維度（大家都要重建索引） | 先在群組講，開 PR，用到的人同意才合併，合併後寫清楚別人要做什麼 |
+| 相容 | 新增選填欄位；證型清單新增項目；調整 `top_n` 預設值；新增套件 | 開 PR，說明寫清楚，合併後說一聲 |
+| 內部 | 切段方式、提示詞措辭、商品排序細節 | 開 PR 即可 |
 
-### 用工具擋，不靠記性
-
-- `CODEOWNERS` 把 `src/petrag/contracts.py`、`src/petrag/config.py`、`src/petrag/vocab/`、`fixtures/`、`config.example.yaml`、`doc/spec/retrieval.md` 設成兩人都是 owner。
-- `main` 開 branch protection：PR 必須經過 code owner review，CI 必須通過。
-- 改了契約卻沒更新 fixtures 時，`test_contracts.py` 會讓 CI 失敗。
-
-### 通知管道
-
-- **群組（LINE 或 Discord）**：破壞性變更一定要貼 PR 連結，加一句「你需要做：……」。期末考期間不要只靠 GitHub 通知。
-- **本文件的變更紀錄**：每次改契約，在下方加一行，並更新最上面的版本號。
-- **RAG 模組互動規格**：開發期間以這份文件和 `contracts.py` 為準；最後一週再把定案的格式同步回規格文件，寫提案書時引用。
-
-## 7. 待第一週確認
-
-- [ ] **Chunk 的 `text` 用中文還是英文**：建議改寫成**繁體中文摘要**並註明出處，可以同時解決版權疑慮，以及「中文問句查英文原文」的跨語言檢索問題。保留英文原文也可以，契約已經用 `lang` 欄位預留了這個選項。
-- [ ] 證型清單初版（甲）
-- [ ] `retrieve` 一次最多 6 句、回傳 8 段是否合適
-- [ ] 誰當甲、誰當乙
-
-## 變更紀錄
-
-| 版本 | 日期 | 變更 | 對方要做的事 |
-| --- | --- | --- | --- |
-| v0.1 | 2026-12-10 | 初版草案 | 第一週開會確認 |
+`tests/test_contracts.py` 會檢查 `fixtures/chunks.jsonl` 和 `fixtures/query_plans.json` 符合格式。目前沒有自動測試，合併前要自己跑，見 [testing.md](../guide/testing.md)。

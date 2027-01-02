@@ -22,7 +22,7 @@
 <path d="M712 718H732V642H712" fill="none" stroke="#8a8a84" stroke-width="1.25" marker-end="url(#a)"/>
 <rect x="24" y="84" width="320" height="52" rx="8" fill="#ffffff" stroke="#8a8a84" stroke-width="1.25"/>
 <text x="40" y="106" font-weight="600" fill="#1a1a19">1 填寫問卷</text>
-<text x="40" y="124" font-size="11.5" fill="#52514e">50 題，16 題必須回應</text>
+<text x="40" y="124" font-size="11.5" fill="#52514e">年齡、食慾、排便、過敏等資料</text>
 <rect x="24" y="160" width="320" height="52" rx="8" fill="#e4eefa" stroke="#2a78d6" stroke-width="2"/>
 <text x="40" y="182" font-weight="600" fill="#1a1a19">2 辨識照片</text>
 <text x="40" y="200" font-size="11.5" fill="#52514e">眼睛 8 項、舌頭 19 項外觀</text>
@@ -34,13 +34,13 @@
 <text x="432" y="276" font-size="11.5" fill="#52514e">代碼變成看得懂的中文資料</text>
 <rect x="416" y="312" width="296" height="52" rx="8" fill="#ffffff" stroke="#8a8a84" stroke-width="1.25"/>
 <text x="432" y="334" font-weight="600" fill="#1a1a19">5 檢查就醫紅旗</text>
-<text x="432" y="352" font-size="11.5" fill="#52514e">固定規則，不靠 AI；近期看診照常往下</text>
+<text x="432" y="352" font-size="11.5" fill="#52514e">選項、數字和照片用固定規則檢查</text>
 <rect x="24" y="312" width="320" height="52" rx="8" fill="#ffffff" stroke="#d03b3b" stroke-width="2"/>
 <text x="40" y="334" font-weight="600" fill="#1a1a19">立刻就醫：停止分析</text>
 <text x="40" y="352" font-size="11.5" fill="#52514e">只提示就醫，不給飲食建議和商品</text>
 <rect x="416" y="388" width="296" height="52" rx="8" fill="#e4eefa" stroke="#2a78d6" stroke-width="2"/>
 <text x="432" y="410" font-weight="600" fill="#1a1a19">6 規劃要查什麼</text>
-<text x="432" y="428" font-size="11.5" fill="#52514e">可能證型、搜尋問句、商品需求</text>
+<text x="432" y="428" font-size="11.5" fill="#52514e">可能證型、搜尋問句；順便讀飼主文字</text>
 <rect x="104" y="464" width="240" height="52" rx="8" fill="#efeeea" stroke="#8a8a84" stroke-width="1.25"/>
 <text x="120" y="486" font-weight="600" fill="#1a1a19">知識庫</text>
 <text x="120" y="504" font-size="11.5" fill="#52514e">中獸醫理論、飲食保健</text>
@@ -61,5 +61,5 @@
 <text x="432" y="732" font-size="11.5" fill="#52514e">不合格就退回第 9 步重寫 1 次</text>
 <rect x="24" y="692" width="320" height="52" rx="8" fill="#ffffff" stroke="#8a8a84" stroke-width="1.25"/>
 <text x="40" y="714" font-weight="600" fill="#1a1a19">網頁顯示報告</text>
-<text x="40" y="732" font-size="11.5" fill="#52514e">需要近期看診時，提醒放在最後</text>
+<text x="40" y="732" font-size="11.5" fill="#52514e">需要近期看診時，提醒放在最上面</text>
 </svg>

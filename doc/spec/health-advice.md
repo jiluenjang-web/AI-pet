@@ -1,12 +1,12 @@
-# 健康建議交接：第三階段實作
+# Node 與 Python 的交接
 
-> 整合分支的新版規則見 [驗收與交接](../history/records/intake-review-2026-12-25.md) 及 [新版 API](api.md)。舊版示範與下游只回報狀態的說明仍適用於舊客戶端。
+送出之後，Node 怎麼通知 Python、Python 怎麼回報，以及失敗、重送、取消怎麼處理。畫面上的行為看 [workflow.md](workflow.md)，建議內容怎麼產生看 [suggestion-pipeline.md](suggestion-pipeline.md)。
 
-更新：2026-12-13。Node 入口、UI 與本機 HTTP 交接已接入；正式 Python 健康建議分析與報告顯示尚未接入。`tools/mock-health-advice.py` 是可獨立啟動的流程測試工具，不進行醫療推論，不產生健康建議。
+正式的 Python 服務是 `python scripts/run_handoff.py`，啟動方式見 [development.md](../guide/development.md)。`tools/mock-health-advice.py` 是流程測試工具，只測通知、取消和回報，不產生健康建議。兩者用同一個 port，不能同時開。
 
-## 如何跑通兩個服務
+## 用測試工具跑流程
 
-需要 Node.js 22.13 以上；測試下游使用 Python 3（僅標準函式庫）。在 repository 根目錄開兩個 terminal。用測試工具時，先把 config.yaml 的 `handoff.label` 改成「交接測試服務（不產生健康建議）」，測完改回來。已有 Node 須先在原 terminal 停止，再啟動新版；同一份資料只由一個 Node 管理。
+需要 Node.js 22.13 以上和 Python 3。在 repository 根目錄開兩個 terminal。用測試工具時，先把 config.yaml 的 `handoff.label` 改成「交接測試服務（不產生健康建議）」，測完改回來。已有 Node 須先在原 terminal 停止，再啟動新版；同一份資料只由一個 Node 管理。
 
 ### PowerShell
 
@@ -38,7 +38,7 @@ python tools/mock-health-advice.py --node-url http://127.0.0.1:8766 --port 8767
 
 開啟 http://127.0.0.1:8766，確認物種、完成至少一張可判讀照片，按「完成並送出」。缺照片、未成功結果、未答示範題或未保存的表單修改會列出確認清單；沒有缺漏就直接進入「正在分析」。未保存的表單值不會偷偷加入快照。
 
-測試工具預設等待 3 秒後回報 completed；可加 `--delay 15` 測中斷、`--outcome failed` 測分析失敗。這些參數不影響照片的 mock／Gemini 選擇。完成畫面明示報告顯示尚未接入。
+測試工具預設等待 3 秒後回報 completed；可加 `--delay 15` 測中斷、`--outcome failed` 測分析失敗。這些參數不影響照片的 mock／Gemini 選擇。測試工具不附報告，完成畫面會說明沒有文字報告。
 
 ## 每條線的契約
 
@@ -77,12 +77,14 @@ SQLite 仍為三張表。請求列、固定 snapshot_json 與 sessions.data_json
 - Python 先完成就保留 completed。Node 先保存的有效終態固定，重複同態回報照常確認，不重複切畫面；不同終態拒絕覆寫。
 - Python 回報終態後等待 Node 確認最多 10 秒，失敗後等 10 秒、30 秒，共三次。測試工具保存未確認終態，重啟後補送，不重新分析；服務執行期間不無限自動補送。
 
-原圖期限與清理依 [STORAGE](storage.md)。讀固定快照不讀取原圖 bytes，不延長原圖期限。測試工具自己的持久資料是 data/mock-health-advice.sqlite，與 Node 的 data/ai-pet.sqlite 分開，均不進 Git。
+原圖期限與清理依 [storage.md](storage.md)。讀固定快照不讀取原圖 bytes，不延長原圖期限。測試工具自己的持久資料是 data/mock-health-advice.sqlite，與 Node 的 data/ai-pet.sqlite 分開，均不進 Git。
 
-## 接正式 Python 時
+## 連線與安全
 
 Node 連同機的 http://127.0.0.1:8767，port 在 config.yaml 的 `handoff.port`，Python 服務用同一個。`handoff.label` 只控制 UI 名稱，不會驗證服務是否可用。Node 預設入口是 127.0.0.1:8766，Python 依 Node 的實際網址讀快照、回報狀態。
 
-正式下游須實作上表 Python 入口、去重、先取消後開始、持久終態及回報確認。Node 接收狀態回報限本機連線，沿用既有 Origin 檢查；這不是完整服務認證，不適合直接公開到網際網路。
+換成別的 Python 服務時，要實作上表的 Python 入口、去重、先取消後開始、持久終態及回報確認。Node 接收狀態回報限本機連線，沿用既有 Origin 檢查；這不是完整的服務認證，對外開放前要先處理，見 [deploy.md](../guide/deploy.md)。
 
-本階段沒有增加診斷、safety、辨證、照護建議或真正報告 API。completed 僅代表下游已回報完成，報告資料格式、存取與顯示仍待後續串接；正式問卷內容繼續暫緩。
+## 報告怎麼回來
+
+Python 回報 `completed` 時可以附最多 20,000 字的純文字 `report`，Node 和快照配對保存。完整 JSON 留在 Python，報告頁透過 Node 的 `GET /api/health-advice-requests/{id}/report-view` 讀取；Python 沒開時只顯示純文字報告。沒有附 `report` 的服務仍可使用。

@@ -1,8 +1,6 @@
 # 資料契約
 
-> 整合分支的新版規則見 [驗收與交接](../history/records/intake-review-2026-12-25.md) 及 [新版 API](api.md)。舊版示範與下游只回報狀態的說明仍適用於舊客戶端。
-
-更新：2026-12-11。狀態：使用者確認的格式與目前 JSON Schema 草案。Schema 尚有跨物件及題目語意需程式另外驗證；正式版本策略待定。
+JSON Schema 在 `contracts/schemas/`，範例在 `contracts/examples/`。跨物件的關聯和題目語意，Schema 驗不到，要靠程式另外檢查。Schema 沒有版本號，改格式的規則見 [retrieval.md 的變更規則](retrieval.md#變更規則)。
 
 ## 交接索引
 
@@ -29,11 +27,11 @@
 
 ## 格式與識別
 
-使用 JSON Schema draft 2020-12。$id 是本地契約識別碼，驗證時預先載入本目錄 schema，不要求從網址下載。沒有擅加新的共用 schema_version；questionnaire_version 是另一個已確認欄位。
+使用 JSON Schema draft 2020-12。$id 是本地契約識別碼，驗證時預先載入 `contracts/schemas/`，不要求從網址下載。沒有擅加新的共用 schema_version；questionnaire_version 是另一個已確認欄位。
 
 pet_id/session_id 配對同一寵物與同次檢查；image_id 辨認照片，meta.request_id 辨認分析執行。meta 由後端產生，包含 analyzed_at、source、model；mock 的 model=null。
 
-照片輸入 species 必填 dog／cat；結果與下游是否另附物種快照仍待定。目前 session 另保存 species，general 回答也保留物種。
+照片輸入 species 必填 dog／cat；session 另保存 species，general 回答也保留物種。
 
 ## 影像結果語意
 
@@ -77,33 +75,33 @@ Schema 之外仍需驗證：
 4. 照片內容雜湊、替換、並行／重試及失效回答，不混入舊版本。
 5. 視覺判讀的正確性；格式通過不等於看圖準確。
 
-目前 src/validation 載入 schema，各模組另做相應關聯驗證；不要假設所有尚未定案的通用規則都已實作，缺口見 [ROADMAP](../review/roadmap.md)。
+目前 src/validation 載入 schema，各模組另做相應關聯驗證；Schema 檢查不到的關聯要看各模組的程式。
 
 ## 相容性與維護
 
-新格式不相容於原 eye-result v0.2；舊版留在眼睛分支。API 的 metadata 檔案綁定、補件、保存仍是暫行選擇。修改格式須同時更新 Schema、完整範例、使用者決策及相關驗證；不能在其他文件另造一套不一致的 JSON。
+新格式不相容於原 eye-result v0.2；舊版留在眼睛分支。修改格式須同時更新 Schema、完整範例、使用者決策及相關驗證；不能在其他文件另造一套不一致的 JSON。
 
-健康建議收件確認 JSON 只含 health_advice_request_id，已移除 received；Schema 與範例已同步。通知流程尚未實作。呼叫端須另外核對回覆 ID 與送出的 health_advice_request_id 一致，且取得 HTTP 202 Accepted 後才可標記 delivered；Schema 本身無法跨請求比對 ID。驗證方法與結果集中於 [TESTING](../guide/testing.md)。
+健康建議收件確認 JSON 只含 health_advice_request_id，已移除 received；Schema 與範例已同步。呼叫端須另外核對回覆 ID 與送出的 health_advice_request_id 一致，且取得 HTTP 202 Accepted 後才可標記 delivered；Schema 本身無法跨請求比對 ID。怎麼測見 [testing.md](../guide/testing.md)。
 
 主動狀態通知 failed 必須帶 error.code 與 error.message，其他狀態不帶 error。code 供程式辨識，message 為可顯示給使用者的說明，不放 Python 原始錯誤堆疊；目前失敗範例採 analysis_failed。
 
 建立健康建議請求必須帶 UI 產生的 health_advice_request_id 與 source，已合併並移除 submission_id。相同 ID／相同建立內容的重送回原請求；相同 ID／不同內容回 409 Conflict，不建立或覆寫。此跨請求規則與權限由伺服器驗證，ID 本身不代表已保存或具備存取權限。
 
-source.use_previous_snapshot 為 boolean：false 時帶 session_id 與正整數 session_version，由 Node 核對後保存目前資料快照；true 時帶舊失敗請求的 health_advice_request_id，沿用其固定快照，新舊 ID 不同。兩種來源欄位不可混用，已移除舊 source.type。session_version 由 Node 維護，UI 讀取後自動帶回；照片結果或問卷內容實際改變且保存成功時，session_version 才加一；讀取、重新整理、重複保存相同內容及重試健康建議分析不增加版本。保存失敗不增加版本，內容與版本須一起成功保存。新 session 初始版本為 1，內容比對範圍另待確認，不加入照片、答案或 session-package。
+source.use_previous_snapshot 為 boolean：false 時帶 session_id 與正整數 session_version，由 Node 核對後保存目前資料快照；true 時帶舊失敗請求的 health_advice_request_id，沿用其固定快照，新舊 ID 不同。兩種來源欄位不可混用，已移除舊 source.type。session_version 由 Node 維護，UI 讀取後自動帶回；照片結果或問卷內容實際改變且保存成功時，session_version 才加一；讀取、重新整理、重複保存相同內容及重試健康建議分析不增加版本。保存失敗不增加版本，內容與版本須一起成功保存。新 session 初始版本為 1，不加入照片、答案或 session-package。
 
-建立成功回覆只帶原 health_advice_request_id，首次保存回 201，同次重試取回原請求回 200。版本衝突與去重錯誤見下方範例；此交接流程尚未實作。
+建立成功回覆只帶原 health_advice_request_id，首次保存回 201，同次重試取回原請求回 200。版本衝突與去重錯誤見下方範例。
 
 UI 任務狀態讀取回覆在 failed 時必須附帶已保存的 error.code／message，沿用下游失敗通知內容；其他狀態不帶 error。此為任務失敗原因，不是狀態 GET 查詢本身的錯誤。
 
-Node → UI 的即時狀態通知 JSON 與狀態 GET 共用 health-advice-status-response Schema／範例；僅 failed 帶 error。Node → UI 已選 SSE，JSON 為事件資料內容；具體事件封裝、訂閱入口與事件名稱仍待定，不另建立重複 JSON 契約。
+Node → UI 的即時狀態通知 JSON 與狀態 GET 共用 health-advice-status-response Schema／範例；僅 failed 帶 error。Node → UI 已選 SSE，JSON 為事件資料內容，事件名稱是 status。
 
 SSE 初次狀態與後續更新的事件名稱統一為 status，data 放符合 health-advice-status-response 的 JSON，每則事件以空白行結束。完整傳輸範例見 [status 事件](../../contracts/examples/health-advice-status-event.sse)；SSE 外層不是 JSON，不另造重複 JSON Schema。
 
 健康建議請求的建立流程須另驗證來源資料至少一張照片 status=ok；建立 JSON 只帶來源 ID，Schema 無法單獨驗證資料庫內容。session-package 仍可表示未完成檢查，不因送出門檻而強迫所有保存／下載資料包帶 ok 照片。
 
-Node → UI 的取消 POST 回覆也沿用 health-advice-status-response：僅使用 cancelling／cancelled／completed／failed，failed 附原 error；HTTP 分別為 202／200／200／200。查無請求另回既有 404 request-error。Python → Node 的取消結果仍使用原三態 health-advice-cancellation-response。Python 已取消 ID 收到晚到開始時，沿用開始 request 的 202 收件確認，但不執行並主動回報 cancelled；收件確認不代表開始分析。尚未實作。
+Node → UI 的取消 POST 回覆也沿用 health-advice-status-response：僅使用 cancelling／cancelled／completed／failed，failed 附原 error；HTTP 分別為 202／200／200／200。查無請求另回既有 404 request-error。Python → Node 的取消結果仍使用原三態 health-advice-cancellation-response。Python 已取消 ID 收到晚到開始時，沿用開始 request 的 202 收件確認，但不執行並主動回報 cancelled；收件確認不代表開始分析。
 
-### 健康建議建立拒絕範例（設計，未實作）
+### 健康建議建立拒絕範例
 
 四種拒絕共用 [request-error](../../contracts/schemas/request-error.schema.json)，不另增 Schema。HTTP 與 UI 行為見 [API](api.md)。
 
@@ -112,7 +110,7 @@ Node → UI 的取消 POST 回覆也沿用 health-advice-status-response：僅�
 - HTTP 422：[ usable_image_required ](../../contracts/examples/health-advice-create-error-usable-image-required.json)
 - HTTP 409：[ health_advice_request_id_conflict ](../../contracts/examples/health-advice-create-error-health-advice-request-id-conflict.json)
 
-### 健康建議建立的資料來源錯誤（設計，未實作）
+### 健康建議建立的資料來源錯誤
 
 沿用 request-error；HTTP 與行為見 [API](api.md)。
 
@@ -121,9 +119,9 @@ Node → UI 的取消 POST 回覆也沿用 health-advice-status-response：僅�
 - HTTP 404：[health_advice_request_not_found](../../contracts/examples/health-advice-request-not-found.json)
 - HTTP 409：[source_request_not_failed](../../contracts/examples/health-advice-create-error-source-request-not-failed.json)
 
-建立請求的應用層檢查順序已確認：格式 → 已存在 ID 的去重／衝突 → 新請求來源與版本／失敗狀態 → 同 session 進行中限制 → 至少一張 ok 照片 → 保存請求及快照 → 通知 Python。相同 ID／相同內容優先回原請求，不重新套用來源現況；細節見 [API 的建立檢查順序](api.md#建立請求的檢查順序已實作)。Schema 只驗證資料格式，不能驗證資料庫現況或操作順序。尚未實作。
+建立請求的應用層檢查順序已確認：格式 → 已存在 ID 的去重／衝突 → 新請求來源與版本／失敗狀態 → 同 session 進行中限制 → 至少一張 ok 照片 → 保存請求及快照 → 通知 Python。相同 ID／相同內容優先回原請求，不重新套用來源現況；細節見 [API 的建立檢查順序](api.md#建立請求的檢查順序)。Schema 只驗證資料格式，不能驗證資料庫現況或操作順序。
 
-### 原圖讀取錯誤（設計，未實作）
+### 原圖讀取錯誤
 
 成功回圖片 bytes；錯誤 JSON 沿用 [request-error](../../contracts/schemas/request-error.schema.json)，不另增 Schema。UI 行為見 [API](api.md)。
 
@@ -132,7 +130,7 @@ Node → UI 的取消 POST 回覆也沿用 health-advice-status-response：僅�
 - HTTP 404：[image_file_missing](../../contracts/examples/image-read-error-image-file-missing.json)
 - HTTP 500：[image_read_failed](../../contracts/examples/image-read-error-image-read-failed.json)
 
-### 照片上傳錯誤（設計，未實作）
+### 照片上傳錯誤
 
 沿用 [request-error](../../contracts/schemas/request-error.schema.json)，不另增 Schema。HTTP 與行為見 [API](api.md)。
 
@@ -141,32 +139,32 @@ Node → UI 的取消 POST 回覆也沿用 health-advice-status-response：僅�
 - HTTP 422：[invalid_image_data](../../contracts/examples/image-upload-error-invalid-image-data.json)
 - HTTP 500：[image_save_failed](../../contracts/examples/image-upload-error-image-save-failed.json)
 
-### 已保存照片重試（設計，未實作）
+### 已保存照片重試
 
 POST /api/sessions/{session_id}/images/{image_id}/analyze，空 body。保存結果後回 200，使用 [image-reanalysis-response](../../contracts/schemas/image-reanalysis-response.schema.json)，result 引用既有照片結果 Schema 的識別欄位及 eyeImage／tongueImage 單張定義，並限制一張照片（原完整眼睛區塊仍要求左右眼各一筆），外層另帶 session_version。範例：[眼睛](../../contracts/examples/image-reanalysis-response-eye.json)、[舌頭](../../contracts/examples/image-reanalysis-response-tongue.json)。AI 失敗結果已保存亦回 200；同圖執行中回 409，使用 [既有 request-error 格式範例](../../contracts/examples/image-analysis-in-progress.json)。尚未加入現有服務，詳見 [API](api.md)。
 
-照片辨識新結果保存失敗回 HTTP 500，沿用 request-error，見 [image_result_save_failed](../../contracts/examples/image-result-save-failed.json)。此時保留原結果、不增加 session_version；與原圖保存失敗 image_save_failed 分開。瀏覽器斷線不自動再呼叫 AI，重連先恢復 session；執行中狀態查詢格式另待定，尚未實作。
+照片辨識新結果保存失敗回 HTTP 500，沿用 request-error，見 [image_result_save_failed](../../contracts/examples/image-result-save-failed.json)。此時保留原結果、不增加 session_version；與原圖保存失敗 image_save_failed 分開。瀏覽器斷線不自動再呼叫 AI，重連先恢復 session，執行中狀態用 image-analysis-status-response 查詢。
 
-### 單張照片辨識狀態（設計，未實作）
+### 單張照片辨識狀態
 
 UI → Node GET /api/sessions/{session_id}/images/{image_id}/analysis-status，採 [image-analysis-status-response](../../contracts/schemas/image-analysis-status-response.schema.json)。範例：[執行中](../../contracts/examples/image-analysis-status-running.json)、[未執行](../../contracts/examples/image-analysis-status-idle.json)、[結果保存失敗](../../contracts/examples/image-analysis-status-save-failed.json)。is_analyzing 為 boolean，last_error 為 null 或 code/message，執行中必為 null；不觸發 AI。斷線恢復仍執行時，每 2 秒查等待照片；false 後停止並讀 session，不等於辨識成功。狀態保存於 sessions.data_json，重啟時遺留執行中操作轉為中斷，不自動重跑；細節見交接設計。
 
-照片辨識狀態已確認保存在 sessions.data_json，不進下游快照，單純操作狀態不增加 session_version。Node 重啟遺留操作回覆見 [中斷範例](../../contracts/examples/image-analysis-status-interrupted.json)，沿用 image-analysis-status-response，last_error.code=image_analysis_interrupted；原結果保留，使用者手動重試。尚未實作。
+照片辨識狀態已確認保存在 sessions.data_json，不進下游快照，單純操作狀態不增加 session_version。Node 重啟遺留操作回覆見 [中斷範例](../../contracts/examples/image-analysis-status-interrupted.json)，沿用 image-analysis-status-response，last_error.code=image_analysis_interrupted；原結果保留，使用者手動重試。
 
-照片模型呼叫上限已定為 60 秒（不含上傳），逾時不自動重送；結果採 processing_failed 與 vision_timeout，見 [逾時回覆](../../contracts/examples/image-reanalysis-response-timeout.json)。結果保存成功仍回 200；照片 error 記模型逾時、操作 last_error 維持 null。晚到結果不採用；尚未實作。
+照片模型呼叫上限已定為 60 秒（不含上傳），逾時不自動重送；結果採 processing_failed 與 vision_timeout，見 [逾時回覆](../../contracts/examples/image-reanalysis-response-timeout.json)。結果保存成功仍回 200；照片 error 記模型逾時、操作 last_error 維持 null。晚到結果不採用。
 
-### 第二階段已接入的照片契約
+### 照片契約
 
 - 保存原圖重試 POST 的回覆採 [image-reanalysis-response](../../contracts/schemas/image-reanalysis-response.schema.json)。
 - 單張操作狀態 GET 採 [image-analysis-status-response](../../contracts/schemas/image-analysis-status-response.schema.json)。
 - UI session wrapper 的 photos 每筆採 [session-photo-view](../../contracts/schemas/session-photo-view.schema.json)，範例：[執行中](../../contracts/examples/session-photo-view-running.json)、[完成](../../contracts/examples/session-photo-view-completed.json)。這些欄位不進 session-package。
 - 開始操作狀態保存失敗回 500，沿用 [request-error 範例](../../contracts/examples/image-analysis-state-save-failed.json)，不呼叫模型。結果保存失敗沿用既有 image_result_save_failed。
 
-上述已接入程式，取代前文相關「未實作」註記；HTTP／並行及初次雙眼結果的限制見 [照片辨識與恢復](photo-analysis.md)。健康建議契約已於第三階段接入，見下節。
+HTTP／並行及初次雙眼結果的限制見 [照片辨識與恢復](photo-analysis.md)。
 
-### 第三階段已接入的健康建議契約
+### 健康建議契約
 
-上列 health-advice 建立、通知、固定快照、取消及狀態契約已接入 Node／UI。Python 正式健康推論未接入，附獨立流程測試工具。前文「未實作」時間註記由本段取代，實際 API 與重試規則見 [交接實作](health-advice.md)。
+上列 health-advice 契約都已在 Node 和 Python 使用，實際 API 與重試規則見 [health-advice.md](health-advice.md)。
 
 UI 另使用 [health-advice-delivery-response](../../contracts/schemas/health-advice-delivery-response.schema.json)：[待確認](../../contracts/examples/health-advice-delivery-pending.json)、[已送達](../../contracts/examples/health-advice-delivery-delivered.json)、[送達失敗](../../contracts/examples/health-advice-delivery-failed.json)。用於 GET delivery、POST dispatch 與 SSE delivery 事件；request_status／request_attempts／last_request_error 表示開始請求的送達，不是健康分析結果。SSE status 事件仍沿用既有 health-advice-status-response。
 

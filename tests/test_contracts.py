@@ -1,4 +1,4 @@
-"""檢查共用 fixtures 符合 contracts.py（shared-contract 5.5）。"""
+"""檢查共用 fixtures 符合 contracts.py（doc/spec/retrieval.md）。"""
 import json
 from pathlib import Path
 from typing import get_type_hints

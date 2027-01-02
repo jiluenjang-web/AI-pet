@@ -1,6 +1,6 @@
 # SQLite 與原圖保存
 
-更新：2026-12-13。第一階段已實作；照片獨立重試／狀態 API 已於第二階段接入，健康建議交接及新版歷史報告已接入。
+資料存在哪裡、三張表有哪些欄位、原圖保留多久。
 
 ## 執行環境與位置
 
@@ -12,19 +12,52 @@
 
 ## 三張表
 
-| 表 | 欄位數 | 實作用途 |
-| --- | --- | --- |
-| sessions | 7 | 目前內部 state、版本與建立／更新時間 |
-| images | 5 | session_id + image_id 複合主鍵，保存路徑與上傳／到期時間 |
-| health_advice_requests | 11 | 固定快照及終態約束，完成時可附純文字 report。舊資料庫啟動時自動新增該欄。 |
+定義以 `src/session/database.mjs` 為準。三張表在同一個檔案，只由 Node 讀寫。
 
-定義以 src/session/database.mjs 為準。健康建議表已有每 session 一筆進行中任務的部分唯一索引；固定快照及終態不可被 UPDATE 改寫，不代表下游交接 API 已實作。
+### sessions：目前的檢查
+
+| 欄位 | 用途 |
+| --- | --- |
+| `session_id` | 這次檢查的唯一 ID |
+| `session_version` | Node 維護的資料版本，從 1 開始，和 `data_json` 一起保存 |
+| `pet_id` | 寵物 ID |
+| `species` | `dog` 或 `cat` |
+| `data_json` | 可以恢復流程的完整內部資料，不是對外契約 |
+| `created_at`、`updated_at` | 建立時間、最近修改時間 |
+
+### images：每張上傳的原圖
+
+主鍵是 `session_id` 加 `image_id`。
+
+| 欄位 | 用途 |
+| --- | --- |
+| `image_id`、`session_id` | 照片 ID、所屬檢查 |
+| `file_path` | 原圖的本機相對路徑，到期刪除成功後改為 null |
+| `uploaded_at` | 保存成功的時間，讀取時不改 |
+| `expires_at` | 一開始是 30 天後，每次成功讀取改成讀取時間後 30 天 |
+
+### health_advice_requests：每次送出的請求
+
+| 欄位 | 用途 |
+| --- | --- |
+| `health_advice_request_id` | 請求的唯一 ID，由網頁產生，兼任去重 |
+| `session_id` | 來源檢查 |
+| `snapshot_json` | 送出當時固定的資料包，不能再改 |
+| `created_at` | 建立時間 |
+| `status` | 任務狀態：`processing`、`cancelling`、`cancelled`、`completed`、`failed`。後三種固定後不能再改 |
+| `error_json` | 只有 `failed` 時有值，是分析失敗的代碼和訊息 |
+| `request_status` | 通知有沒有送達 Python：`pending`、`delivered`、`failed`。和任務狀態分開，送達不代表分析完成 |
+| `request_attempts` | 已經嘗試通知的次數，含第一次 |
+| `last_request_at`、`last_request_error` | 最近一次通知的時間和失敗原因，成功後清空原因 |
+| `report` | 完成時附的純文字報告。舊資料庫啟動時會自動加上這一欄 |
+
+同一份檢查同時只能有一筆 `processing` 或 `cancelling`，由資料庫的部分唯一索引保證。單筆資料的樣子見 [examples](../examples/session-row.json)。
 
 ## 版本與一致性
 
 新 session_version=1。照片結果、general 或追問回答內容實際變更且成功保存後加一；重存同內容、讀取、圖片雜湊或操作狀態變更不加一。版本與 data_json 在同一 SQLite UPDATE 保存，失敗保留舊資料及舊版本；回覆 UI 帶版本，下游 session-package 不加版本或操作資訊。
 
-同 session 的修改排隊執行；保存前以原 data_json 比對，其他連線已改資料則拒絕覆寫（409 session_version_conflict）。data_json 保留內部狀態；照片操作恢復基礎已加入，啟動會將遺留執行中記錄標為中斷，啟動／查詢辨識操作的 API 已於第二階段接入。
+同 session 的修改排隊執行；保存前以原 data_json 比對，其他連線已改資料則拒絕覆寫（409 session_version_conflict）。data_json 保留內部狀態；啟動時會將遺留的執行中辨識標為中斷。
 
 ## 上傳與原圖讀取
 
@@ -40,12 +73,12 @@ GET /api/sessions/{session_id}/images/{image_id} 提供原圖，成功為圖片 
 
 啟動時清理一次、運行中每小時清理。讀取、續期、原圖寫入與清理由同一佇列協調，避免執行中的有效讀取被刪檔。刪除成功後才設 file_path=null，保留其餘紀錄；缺檔視為已無檔可刪，完成清理紀錄。刪檔或更新失敗記錄到服務 logger，保留路徑並於下輪重試，不影響其他照片。清理不修改 session_version、辨識結果、問卷或固定快照。
 
-目前僅支援一個 Node 入口服務管理此資料目錄；Python 不直接讀寫 SQLite。不要同時啟動兩個 Node 入口管理同一原圖目錄。保存原圖重試按鈕、重新開頁預覽與照片狀態查詢已於第二階段接入，詳見 [照片辨識與恢復](photo-analysis.md)。
+目前僅支援一個 Node 入口服務管理此資料目錄；Python 不直接讀寫 SQLite。不要同時啟動兩個 Node 入口管理同一原圖目錄。重試與恢復見 [photo-analysis.md](photo-analysis.md)。
 
-## 驗證
+## 請求與快照同一個交易保存
 
-storage.test、images.test 與 persistence-api.test 涵蓋重啟持久化、版本／SQL 保存失敗、固定快照、同 ID 換圖、圖片解碼、原圖 HTTP、續期、到期、清理競態與刪檔重試。這些測試不代表模型辨識準確率，也沒有呼叫真實 Gemini。
+health_advice_requests 的固定快照／請求列與 sessions.data_json.health_advice_requests 的 id/source 紀錄由同步 BEGIN IMMEDIATE 交易一起保存；失敗全部回滾，成功才發 HTTP。來源紀錄支援重啟後同 ID／同內容去重，不屬於版本內容、不進下游 package。Python 透過 Node API 讀固定快照，不直接查 Node SQL；正式的 Python 服務用自己的 `data/petrag.sqlite` 存請求狀態和完整報告，測試工具用 `data/mock-health-advice.sqlite`。交接規則見 [health-advice.md](health-advice.md)。
 
-## 第三階段：請求與來源同交易保存
+## 測試
 
-health_advice_requests 的固定快照／請求列與 sessions.data_json.health_advice_requests 的 id/source 紀錄由同步 BEGIN IMMEDIATE 交易一起保存；失敗全部回滾，成功才發 HTTP。來源紀錄支援重啟後同 ID／同內容去重，不屬於版本內容、不進下游 package。保留三張表，新增 report 欄位。Python 透過 Node API 讀固定快照，不直接查 Node SQL；測試 Python 使用自己的 data/mock-health-advice.sqlite。見 [交接實作](health-advice.md)。
+`test/` 的 storage、images、persistence-api 三組測試涵蓋重啟、版本、保存失敗、固定快照、續期、到期與清理。
