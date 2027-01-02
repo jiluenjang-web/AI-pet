@@ -5,6 +5,9 @@
 - SOON：近期看診，寫進報告。
 - HELPER：單獨出現不提醒，只用來判斷水樣便是不是變嚴重。
 
+飼主有提到、但沒寫清楚次數或時間這類資訊時，LLM 改放在 unclear_signs（資訊不足），由 UNCLEAR 決定怎麼處理：
+拒食直接算立刻就醫，其他照常給報告，在最上面提醒什麼情況要立刻就醫（Alan 2027-01-02 同意由 LLM 回報資訊不足）。
+
 問卷選項、數字和照片不經過 LLM，仍由 red_flags.py 的規則判斷。LLM 沒有讀到時，改用那裡的關鍵字規則。
 """
 from __future__ import annotations
@@ -15,7 +18,6 @@ from petrag import red_flags as rf
 from petrag.profile import PetProfile
 
 URGENT, SOON, HELPER = "urgent", "soon", "helper"
-REFUSING_SIGN = "refusing_food"
 
 
 class Sign(NamedTuple):
@@ -37,8 +39,7 @@ SIGNS: dict[str, Sign] = {
     "cannot_urinate": Sign(URGENT, rf.NO_URINE, "想尿卻尿不出來，或大約一天沒有尿"),
     "straining": Sign(URGENT, rf.STRAINING, "尿尿很用力、每次只有幾滴；貓反覆進出砂盆但尿量很少"),
     "vomiting_repeated": Sign(URGENT, rf.VOMITING, "不停地吐，或 24 小時內吐 2 次以上，或 7 天內有 2 天以上在吐"),
-    "fasting": Sign(URGENT, rf.FASTING, "給食物也不吃，已經大約一天以上沒有進食；文字要有寫到時間"),
-    REFUSING_SIGN: Sign(URGENT, rf.REFUSING_UNKNOWN_HOURS, "寫到拒食、完全不吃或什麼都不吃，但沒有寫多久"),
+    "fasting": Sign(URGENT, rf.FASTING, "給食物也不吃，已經大約一天以上沒有進食"),
     "gdv": Sign(URGENT, rf.GDV, "一直乾嘔但吐不出東西，或肚子突然鼓脹、變硬"),
     "heatstroke": Sign(URGENT, rf.HEATSTROKE, "在高溫環境後狂喘、流濃稠口水或走路不穩"),
     "fever": Sign(URGENT, rf.FEVER, "量到體溫 40°C 以上"),
@@ -83,9 +84,45 @@ SIGNS: dict[str, Sign] = {
 }
 
 
+class Unclear(NamedTuple):
+    """飼主提到這件事，但沒寫清楚，還不能判斷是不是急症。"""
+    hint: str          # 給 LLM 看：什麼情況算沒寫清楚
+    about: str         # 以下給飼主看：提到什麼
+    missing: str       # 少寫了什麼
+    when: str          # 什麼情況要立刻就醫
+    stop: str = ""     # 沒寫清楚也要立刻就醫的理由；空的就只在報告最上面提醒
+
+
+# 只有要看次數、時間、體溫、嚴重程度或是不是突然發生的項目才會「資訊不足」。其他急症提到就算，不開放這個選項。
+UNCLEAR: dict[str, Unclear] = {
+    # 和問卷選「完全不吃、不確定多久」同一件事，等級也相同
+    "fasting": Unclear("提到拒食、完全不吃或什麼都不吃，但沒寫多久", "拒食", "多久沒吃", "已經很久沒有進食",
+                       stop=rf.REFUSING_UNKNOWN_HOURS),
+    "vomiting_repeated": Unclear("提到最近會吐，但沒寫吐了幾次或幾天（已經選了 vomited 也要填）", "嘔吐", "吐了幾次、幾天",
+                                 "24 小時內吐 2 次以上，或 7 天內有 2 天以上在吐"),
+    "fever": Unclear("提到發燒或身體燙，但沒寫體溫", "發燒或身體燙", "體溫幾度", "量到 40°C 以上"),
+    "cold": Unclear("提到體溫低或身體涼，但沒寫體溫或有多冷", "體溫低或身體涼", "體溫幾度", "全身冰冷，或體溫低於 37°C"),
+    "cannot_urinate": Unclear("提到沒看到牠尿尿，但沒寫多久，也沒寫是不是想尿卻尿不出來", "沒看到牠尿尿",
+                              "多久沒有尿", "想尿卻尿不出來，或大約一天沒有尿"),
+    "straining": Unclear("提到一直跑砂盆或一直想尿，但沒寫尿量", "一直想尿尿", "每次的尿量",
+                         "尿尿很用力、每次只有幾滴，或尿量很少"),
+    "breathing": Unclear("提到會喘或呼吸快，但沒寫是休息時還是活動後", "會喘或呼吸快", "是休息時還是活動後",
+                         "休息或睡覺時也喘，或呼吸很費力"),
+    "bleeding": Unclear("提到流鼻血或傷口流血，但沒寫有沒有止住", "流血", "有沒有止住", "血流不停"),
+    "blue_tongue": Unclear("提到舌頭偏紫或偏藍，但沒寫是不是最近才變的", "舌頭偏紫或偏藍", "是不是最近才變的",
+                           "顏色是最近才變的，或牠在喘、沒精神"),
+    "allergic": Unclear("提到臉腫，但沒寫是不是突然腫起來", "臉腫", "是不是突然發生的", "臉是突然腫起來的，或全身突然起疹"),
+    "eye_sudden": Unclear("提到看不清楚，但沒寫是不是突然發生", "看不清楚", "是不是突然發生的", "是突然看不見，或眼球突出"),
+}
+
+
 def sign_list() -> list[str]:
     """放進 prompt 的代碼清單。"""
     return [f"{code}：{s.meaning}" for code, s in SIGNS.items()]
+
+
+def unclear_list() -> list[str]:
+    return [f"{code}：{u.hint}" for code, u in UNCLEAR.items()]
 
 
 def owner_text(profile: PetProfile) -> str:
@@ -94,20 +131,51 @@ def owner_text(profile: PetProfile) -> str:
     return "\n".join(texts) if texts is not None else rf.current_text(profile).strip()
 
 
-def _relevant(profile: PetProfile, codes: Iterable[str]) -> list[str]:
-    """「拒食、沒寫多久」只在真的不知道多久時才算：問卷填了時數，或文字已經寫了一天以上，就看那一個。"""
-    codes = list(dict.fromkeys(codes))
-    known = "fasting" in codes or rf.answered_hours(profile)
-    return [c for c in codes if not (known and c == REFUSING_SIGN)]
+def _answered(profile: PetProfile, code: str) -> bool:
+    """文字沒寫清楚，但問卷已經答了：照問卷的答案判斷，不用再從嚴或提醒。"""
+    intake = profile.get("intake", {})
+    if code == "fasting":
+        return rf.answered_hours(profile)
+    if code == "vomiting_repeated":
+        return bool(intake.get("vomiting_days")) and intake.get("vomiting_24h") is not None
+    return code == "blue_tongue" and "tongue_color_change" in intake
 
 
-def has_urgent(profile: PetProfile, codes: Iterable[str]) -> bool:
-    return any(SIGNS[c].level == URGENT for c in _relevant(profile, codes))
+def _still_unclear(profile: PetProfile, codes: Iterable[str], unclear: Iterable[str]) -> list[str]:
+    clear = set(codes)
+    return [c for c in dict.fromkeys(unclear) if c not in clear and not _answered(profile, c)]
 
 
-def with_signs(profile: PetProfile, codes: Iterable[str]) -> PetProfile:
-    """就醫判斷用的資料：文字改看 LLM 挑的代碼，不再用關鍵字。空清單表示文字裡沒有提到任何狀況。"""
-    codes = _relevant(profile, codes)
-    read: dict[str, Any] = {"codes": codes, **{
+def has_urgent(profile: PetProfile, codes: Iterable[str], unclear: Iterable[str] = ()) -> bool:
+    codes = list(codes)
+    return (any(SIGNS[c].level == URGENT for c in codes)
+            or any(UNCLEAR[c].stop for c in _still_unclear(profile, codes, unclear)))
+
+
+def with_signs(profile: PetProfile, codes: Iterable[str], unclear: Iterable[str] = ()) -> PetProfile:
+    """就醫判斷用的資料：文字改看 LLM 挑的代碼，不再用關鍵字。空清單表示文字裡沒有提到任何狀況。
+
+    unclear 是 LLM 認為「有提到、但資訊不足」的代碼；拒食直接算立刻就醫，其他由 unclear_notes() 提醒。
+    """
+    codes, unclear = list(dict.fromkeys(codes)), list(unclear)
+    if "vomiting_repeated" in unclear and rf.VOMITED_SIGN not in codes:
+        codes.append(rf.VOMITED_SIGN)       # 不知道吐幾次，但確定有吐：水樣便的等級要看這個
+    left = _still_unclear(profile, codes, unclear)
+    read: dict[str, Any] = {"codes": codes, "unclear": [c for c in left if not UNCLEAR[c].stop], **{
         level: [SIGNS[c].reason for c in codes if SIGNS[c].level == level] for level in (URGENT, SOON)}}
+    read[URGENT] += [UNCLEAR[c].stop for c in left if UNCLEAR[c].stop]
     return {**profile, "text_read": read}      # type: ignore[typeddict-item]
+
+
+def unclear_notes(profile: PetProfile) -> list[str]:
+    """沒寫清楚的狀況，放在報告最上面，寫明什麼情況要立刻就醫。"""
+    found = [UNCLEAR[c] for c in profile.get("text_read", {}).get("unclear", [])]
+    return [f"你寫的文字提到「{u.about}」，但沒有寫{u.missing}。如果{u.when}，請立刻就醫。" for u in found]
+
+
+def unexplained(profile: PetProfile, reasons: list[str]) -> list[str]:
+    """關鍵字命中的理由裡，扣掉 LLM 已經回報資訊不足的同一件事，避免提醒兩次。"""
+    same = {SIGNS[c].reason for c in profile.get("text_read", {}).get("unclear", [])}
+    if rf.VOMITING in same:
+        same.add(rf.MANY_VOMITS)
+    return [r for r in reasons if r not in same]

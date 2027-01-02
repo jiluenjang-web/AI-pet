@@ -26,7 +26,7 @@ from typing import Any, Iterable
 
 from petrag import vocab
 from petrag.schemas import QUERY_PLAN_SCHEMA, RESULT_SCHEMA
-from petrag.text_signs import owner_text, sign_list
+from petrag.text_signs import owner_text, sign_list, unclear_list
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 
@@ -151,6 +151,7 @@ class PromptBuilder:
                 "profile": format_profile(need("profile")),
                 "owner_text": owner_text(need("profile")) or "（沒有寫）",
                 "signs": format_list(sign_list()),
+                "unclear_signs": format_list(unclear_list()),
                 "patterns": format_list(patterns),
                 "needs": format_list(needs),
             }

@@ -29,15 +29,15 @@ def ids_in_prompt(messages):
     return chunk_ids, product_ids
 
 
-def smart_llm(bad_first_result=False, signs=()):
-    """signs 是假 LLM 從飼主文字挑出的狀況代碼，None 是沒有給。依 system prompt 判斷是規劃還是生成，生成時只引用 prompt 裡真的有的 id。"""
+def smart_llm(bad_first_result=False, signs=(), unclear=()):
+    """signs 是假 LLM 從飼主文字挑出的狀況代碼，None 是沒有給；unclear 是資訊不足的代碼。依 system prompt 判斷是規劃還是生成，生成時只引用 prompt 裡真的有的 id。"""
     state = {"gen_calls": 0}
 
     def respond(system, messages):
         if "查詢規劃" in system:
             plan = copy.deepcopy(PLAN)
             del plan["signs"]
-            return plan if signs is None else {**plan, "signs": list(signs)}
+            return plan if signs is None else {**plan, "signs": list(signs), "unclear_signs": list(unclear)}
         state["gen_calls"] += 1
         chunk_ids, product_ids = ids_in_prompt(messages)
         result = {
