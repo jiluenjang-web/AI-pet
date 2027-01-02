@@ -23,3 +23,14 @@ test('onset is split at 14 days while checks saved with the old options stay rea
   assert.deepEqual(values(offeredQuestion(s.questions[0], s.followup_answers[0])), offered);
   assert.throws(() => reply('made_up'), /未知選項/);
 });
+
+test('only the tongue redness question lets the owner say the colour is normal', () => {
+  const ask = (body, feature) => questionsForFinding({ session_id: 's' }, body, { image_id: 'i', observations: { [feature]: 'observed' } })[0];
+  const red = ask('tongue', 'red_tongue');
+  assert.match(red.text, /自然光/);
+  assert.deepEqual(red.options.map(o => o.value), ['pink', 'today', 'within_14_days', 'over_14_days', 'recurring', 'longstanding', 'unknown']);
+  for (const other of [ask('tongue', 'dark_pigmentation'), ask('eye', 'redness')]) assert.ok(!other.options.some(o => o.value === 'pink'));
+  // A check stored before this change gets the new option too.
+  const old = { ...red, options: red.options.slice(1) };
+  assert.equal(offeredQuestion(old).options[0].value, 'pink');
+});
