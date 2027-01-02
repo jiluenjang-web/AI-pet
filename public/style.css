@@ -2,6 +2,7 @@
    標題字型：LXGW WenKai TC（SIL OFL 1.1，見 fonts/OFL.txt），只收錄 index.html、health-advice.js 與問卷分類用到的字。
    新增標題用字時要重做子集，否則缺字會改用一般字型顯示。 */
 @font-face{font-family:"Intake Kai";src:url(/fonts/intake-kai.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Cover Kai";src:url(/fonts/cover-kai.woff2) format("woff2");font-weight:700;font-display:swap}
 :root{--steps:64px;--ink:#26332d;--green:#1f5645;--deep:#183f33;--paper:#f4f0df;--card:#fffdf6;--line:#d9cfb4;--rule:#b9ad8b;--field:#857b5e;--tint:#e8e6cf;--muted:#5d5a48;--red:#a5342a;--gold:#d6ab45;--sans:"Noto Sans TC",system-ui,sans-serif;--kai:"Intake Kai","Noto Sans TC",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -13,6 +14,25 @@ p{margin:0 0 14px}
 .muted{color:var(--muted);font-size:15px;line-height:1.6}
 .small{font-size:14px}
 
+/* 封面：html.covered 由 cover.js 加上。標題用 cover-kai.woff2，只收錄標題那幾個字，改標題要重做 */
+#cover{display:none}
+.covered #cover{display:flex;flex-direction:column;position:relative;min-height:100dvh}
+.covered body>:not(#cover){display:none}
+.cover-photo{position:relative;flex:1;min-height:560px;overflow:hidden;background:#14271d}
+.cover-photo img{position:absolute;inset:0 0 0 auto;width:64%;height:100%;object-fit:cover;object-position:50% 30%;mask-image:linear-gradient(90deg,transparent,#000 34%)}
+.cover-curve{position:absolute;z-index:1;left:0;bottom:-1px;width:100%;height:clamp(50px,10vw,150px);fill:var(--paper)}
+.cover-text{position:absolute;z-index:2;inset:0;margin-block:0;padding-bottom:clamp(50px,10vw,150px);display:flex;flex-direction:column;color:#fff}
+.cover-text>div{margin:auto 0}
+.cover-brand{margin:0;padding-top:24px;font-size:16px;font-weight:600}
+#cover h1{font:700 clamp(40px,5.4vw,72px)/1.3 "Cover Kai","Noto Sans TC",system-ui,sans-serif}
+#cover span{display:block}
+.cover-text>div>p{max-width:26em;margin:16px 0 30px;font-size:18px}
+#cover-start{min-height:58px;padding:12px 40px;border-color:var(--gold);background:var(--gold);color:var(--deep);font-size:20px;font-weight:700}
+#cover-start:hover{background:#e6c063}
+.cover-foot{position:relative;z-index:2;padding:8px 0 28px;font-size:15px;color:var(--muted)}
+.cover-foot p{margin:0}
+.cover-foot p:first-child{color:var(--ink)}
+
 /* 頁首 */
 header{background:var(--deep);color:#f7f1de;padding:18px 0 34px}
 .topline{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;font-size:14px;color:#d8dfcb;margin-bottom:22px}
@@ -21,6 +41,7 @@ header{background:var(--deep);color:#f7f1de;padding:18px 0 34px}
 .hero{display:flex;flex-wrap:wrap;align-items:center;gap:20px 28px}
 .who{flex:1 1 280px}
 h1{font:700 44px/1.25 var(--kai);word-break:keep-all}
+h1:focus{outline:0}
 .lead{margin:10px 0 0;color:#e4e8d6}
 /* 步驟列：捲動時留在最上方，亮起的是目前這一步 */
 .steps{--on:#f7f1de;position:sticky;top:0;z-index:3;background:var(--deep);border-top:1px solid #3d6355}
@@ -215,6 +236,13 @@ body.viewing-photo{overflow:hidden}
 .test-feature-row{border-bottom:1px solid var(--line);padding:8px 0}
 .test-feature-regions{font-size:14px}
 
+@media(max-width:760px),(orientation:portrait){
+  .cover-photo{min-height:680px}
+  .cover-photo img{inset:0;width:100%;height:68%;mask-image:linear-gradient(0deg,transparent,#000 42%)}
+  .cover-text>div{margin:auto 0 22px}
+  .cover-text>div>p{margin:12px 0 22px;font-size:17px}
+  #cover-start{width:100%}
+}
 @media(max-width:960px){.cabinet{display:none}}
 @media(max-width:760px){
   .vision-grid,#results{grid-template-columns:minmax(0,1fr)}

@@ -3,8 +3,17 @@
 飼主在網頁上會看到什麼、每一步什麼時候可以按、失敗時怎麼辦。這裡寫畫面行為；資料格式看 [contracts.md](contracts.md)，API 看 [api.md](api.md)。
 
 ```
-選寵物 → 基本資料 → 拍照 → 照片下方的補充資料（照片追問） → 其餘問卷 → 送出 → 等待分析 → 看報告
+封面 → 選寵物 → 基本資料 → 拍照 → 照片下方的補充資料（照片追問） → 其餘問卷 → 送出 → 等待分析 → 看報告
 ```
+
+## 封面
+
+從網址或書籤打開網頁時，先看到封面：一張貓狗照片、標題和「開始填寫」。按下去進到第一步。
+
+- 這個瀏覽器有還沒離開的檢查時，按鈕改成「繼續上次的檢查」，按下去回到原本那一頁。
+- 進去之後重新整理、按「返回我的寵物」，或從報告頁按「回到檢查頁」，都不會再出現封面。
+- 照片是 `public/cover.jpg`，Anusha Barwa 拍攝（2017 年），[Unsplash](https://unsplash.com/photos/shallow-focus-photography-of-dog-and-cat-ppKcYi1CXcI)，[Unsplash License](https://unsplash.com/license) 可免費使用和修改。
+- 標題字型 `public/fonts/cover-kai.woff2` 只收錄標題那幾個字，改標題時要重做。
 
 ## 分頁與步驟列
 
