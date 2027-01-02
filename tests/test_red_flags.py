@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from petrag.red_flags import (ADVICE, BLOODY_URINE, BLUE_TONGUE, BREATHING, CHEMICAL, FASTING, FOREIGN_BODY, GDV, HEATSTROKE,
+from petrag.red_flags import (ADVICE, BLOODY_URINE, BLUE_TONGUE, BREATHING, CHEMICAL, FASTING, BELLY, FOREIGN_BODY, HEATSTROKE, RETCHING,
                               KNOWN_CODES, LAMENESS, REFUSING_UNKNOWN_HOURS, STOOL_BLOOD, TOXIC, TRAUMA, VOMITING,
                               red_flags, referral_result, visit_soon)
 
@@ -151,7 +151,6 @@ def test_swallowed_things_have_their_own_advice():
 
 
 @pytest.mark.parametrize("text,reason", [
-    ("一直乾嘔", GDV), ("肚子突然鼓起來", GDV), ("肚子脹得很大", GDV),
     ("散步回來狂喘", HEATSTROKE), ("疑似中暑", HEATSTROKE), ("體溫量到 40.5 度", HEATSTROKE),
     ("舌頭突然發紫", BLUE_TONGUE), ("突然舌頭變成藍色", BLUE_TONGUE), ("舌頭變紫了", BLUE_TONGUE),
     ("昨天吃了巧克力", TOXIC), ("吃到洋蔥", TOXIC), ("舔到清潔劑", TOXIC), ("偷吃葡萄乾", TOXIC),
@@ -159,16 +158,23 @@ def test_swallowed_things_have_their_own_advice():
     ("早上被車撞到", TRAUMA), ("從陽台摔下來", TRAUMA),
     ("清潔劑噴到眼睛", CHEMICAL), ("皮膚沾到漂白水", CHEMICAL),
     ("後腳不敢著地", LAMENESS), ("走路痛到叫", LAMENESS), ("拖著後腿走", LAMENESS),
-    ("沒有精神、乾嘔", GDV), ("有點乾嘔，吐不出東西", GDV), ("肚子有點變硬", GDV),
     ("大熱天散步回來走不穩", HEATSTROKE), ("悶在車上之後一直喘", HEATSTROKE), ("在太陽下玩，現在搖搖晃晃", HEATSTROKE),
     ("昨天吃巧克力", TOXIC), ("洋蔥被牠吃掉了", TOXIC), ("把老鼠藥吃下去", TOXIC), ("好像中毒了", TOXIC),
     ("把襪子吞下去了", FOREIGN_BODY), ("玩具被牠吞掉一塊", FOREIGN_BODY),
     ("被門撞到", TRAUMA), ("撞到頭", TRAUMA), ("從沙發上摔下來", TRAUMA), ("昨天發生碰撞", TRAUMA),
     ("接觸到農藥", CHEMICAL), ("後腳一直懸空", LAMENESS), ("前腳不著地", LAMENESS),
-    ("半年前被車撞，後腳現在不敢著地", LAMENESS), ("三個月前開始乾嘔", GDV), ("沒有睡好、乾嘔", GDV), ("想吐又吐不出來", GDV),
+    ("半年前被車撞，後腳現在不敢著地", LAMENESS),
     ("天氣熱，散步後喘得很厲害", HEATSTROKE), ("踩到漂白水", CHEMICAL), ("吃了不知名的菇，會不會中毒", TOXIC), ("好像誤食了什麼", "可能誤食不該吃的東西")])
 def test_urgent_text(text, reason):
     assert red_flags(p(text)) == [reason]
+
+
+@pytest.mark.parametrize("text,reason", [
+    ("一直乾嘔", RETCHING), ("沒有精神、乾嘔", RETCHING), ("有點乾嘔，吐不出東西", RETCHING), ("三個月前開始乾嘔", RETCHING),
+    ("沒有睡好、乾嘔", RETCHING), ("想吐又吐不出來", RETCHING),
+    ("肚子突然鼓起來", BELLY), ("肚子脹得很大", BELLY), ("肚子有點變硬", BELLY)])
+def test_one_bloat_symptom_is_a_visit_soon(text, reason):
+    assert red_flags(p(text)) == [] and visit_soon(p(text)) == [reason]
 
 
 @pytest.mark.parametrize("text", [

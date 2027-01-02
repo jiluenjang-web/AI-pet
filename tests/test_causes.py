@@ -12,13 +12,13 @@ from petrag.urgent_causes import CAUSES, SOURCES, find_cause
 REASONS = {
     *rf.EMERGENCY_CODES.values(),
     *(r for *_, r in rf.CODE_RULES), *(r for _, r in rf.RULES), *(r for _, r in rf.URGENT_TEXT),
-    *(r for *_, r in rf.EYE_TEXT), *rf.PHOTO_RULES.values(), rf.CAT_LITTER, rf.ATE_SOMETHING, rf.REFUSING_UNKNOWN_HOURS,
+    *(r for *_, r in rf.EYE_TEXT), *rf.PHOTO_RULES.values(), rf.CAT_LITTER, rf.GDV, rf.ATE_SOMETHING, rf.REFUSING_UNKNOWN_HOURS,
     "過去 7 天有 2 天以上嘔吐", "24 小時內嘔吐 2 次以上", "給食物也完全不吃，距離上次進食已經 24 小時以上",
     "舌頭顏色偏紫，很喘或張口呼吸", "舌頭顏色蒼白，而且很喘或張口呼吸", "水樣便，而且精神變差"}
 
 
 SOON = {*(r for *_, r in rf.SOON_CODES), *rf.SOON_PHOTO_RULES.values(), *(r for _, r in rf.SOON_TEXT),
-        *(r for *_, r in rf.EYE_SOON_TEXT), rf.WATERY_STOOL, "舌頭顏色蒼白，沒精神", "舌頭顏色偏紫，不確定有沒有喘或沒精神"}
+        *(r for *_, r in rf.EYE_SOON_TEXT), rf.WATERY_STOOL, rf.RETCHING, rf.BELLY, "舌頭顏色蒼白，沒精神", "舌頭顏色偏紫，不確定有沒有喘或沒精神"}
 
 
 def profile(species="cat", notes="", **extra):
@@ -62,9 +62,9 @@ def test_basis_says_where_it_was_seen():
 
 
 def test_cause_depends_on_species_and_age():
-    bloated = {s: only(profile(s, "一直乾嘔")) for s in ("cat", "dog")}
-    assert "胃扭轉" in bloated["dog"]["possible"] and "胃扭轉" not in bloated["cat"]["possible"]
-    assert bloated["dog"]["finding"] == "乾嘔吐不出東西，或肚子鼓脹變硬"      # 猜測只放在可能的問題
+    bloated = only(profile("dog", "一直乾嘔，肚子突然鼓起來"))         # 沒填體重，排除不了大型犬
+    assert "胃扭轉" in bloated["possible"]
+    assert bloated["finding"] == "一直乾嘔吐不出東西，而且肚子突然鼓脹或變硬"      # 猜測只放在可能的問題
     puppy = profile("dog", intake={"stool": ["blood"]})
     assert "小病毒" not in only(puppy)["possible"]
     puppy["pet"]["age_years"] = 0.3
@@ -72,7 +72,7 @@ def test_cause_depends_on_species_and_age():
 
 
 def test_text_report_has_the_possible_problem():
-    p = profile("dog", "一直乾嘔")
+    p = profile("dog", "一直乾嘔，肚子突然鼓起來")
     text = report_text({"data_notes": [], "result": rf.referral_result(rf.red_flags(p), p)})
     assert "請盡快帶寵物就醫" in text and "可能的問題：胃扭轉" in text and "依據：你填寫的描述" in text
 

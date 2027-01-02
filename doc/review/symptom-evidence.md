@@ -384,6 +384,7 @@
 ### 乾嘔｜狗
 
 - **胃扭轉**：多見於大型、胸深的狗，年紀越大越常見。會坐立不安、肚子脹痛、呼吸快、想吐卻吐不出來。（[dog-gut](#dog-gut)、[B-case-026](#b-case-026)）
+- **好發犬種**：大丹犬、秋田犬、德國牧羊犬、威瑪犬、聖伯納、雪達犬、杜賓犬、標準貴賓犬、巴吉度犬等。（[gdv](#gdv)、[dog-gdv](#dog-gdv)、[gdv-study](#gdv-study)）
 - **越早處理越好**：英國急診研究的 492 隻狗，約一半存活出院；有手術的約八成存活。（[gdv-study](#gdv-study)）
 - **吃到生麵團**：麵團在胃裡膨脹，也會乾嘔、肚子脹。（[food](#food)）
 - 請注意：不要等牠自己好，請馬上出發，並先打電話確認醫院能做手術。（[dog-gut](#dog-gut)）
@@ -621,8 +622,35 @@
 | `^舌頭看起來蒼白` | 貓狗 | 貧血 | 照片光線也可能影響顏色。如果牠開始很喘、張口呼吸或沒精神，請立刻就醫。 | [triage](#triage) |
 | `^舌頭顏色蒼白` | 貓狗 | 貧血 | 照片光線也可能影響顏色。如果牠開始很喘、張口呼吸或沒精神，請立刻就醫。 | [triage](#triage) |
 | `^舌頭顏色偏紫` | 貓狗 | 血液含氧量不足，可能和心臟、肺或呼吸道有關 | 照片光線也可能影響顏色。如果牠開始很喘、張口呼吸或沒精神，請立刻就醫。 | [triage](#triage) |
+| `乾嘔` | 貓 | 毛球、噁心想吐，或喉嚨、腸胃裡有異物 | 如果一直想吐卻吐不出來、肚子越來越脹，或會喘、流口水、坐立不安、沒力氣，請立刻就醫。 | [cat-gag](#cat-gag) |
+| `乾嘔` | 貓狗 | 喉嚨刺激、呼吸道感染（犬舍咳）、氣管塌陷，或喉嚨有異物 | 如果一直想吐卻吐不出來、肚子越來越脹，或會喘、流口水、坐立不安、沒力氣，請立刻就醫。 | [dog-gag](#dog-gag) |
+| `肚子突然` | 貓 | 腹部積水、器官腫大、寄生蟲或腫瘤 | 如果一直想吐卻吐不出來、肚子越來越脹，或會喘、流口水、坐立不安、沒力氣，請立刻就醫。 | [cat-belly](#cat-belly) |
+| `肚子突然` | 貓狗 | 脹氣、腹部積水、器官腫大、寄生蟲或腫瘤 | 如果一直想吐卻吐不出來、肚子越來越脹，或會喘、流口水、坐立不安、沒力氣，請立刻就醫。 | [dog-belly](#dog-belly) |
 
 ## 建議近期看診：詳細說明
+
+### 乾嘔｜貓
+
+- **毛球**：貓乾嘔最常見的原因。（[cat-gag](#cat-gag)）
+- **吞入線、繩等異物**：貓很常吞線。看到嘴巴或肛門有線，不要拉。（[cat-gag](#cat-gag)、[gut-block](#gut-block)）
+- **其他疾病**：噁心、腎臟病，或肺部積水造成的咳嗽，也可能看起來像乾嘔。（[cat-gag](#cat-gag)）
+
+### 乾嘔｜貓狗
+
+- **喉嚨或呼吸道的問題**：犬舍咳、喉嚨發炎或氣管塌陷時，常是先咳嗽再乾嘔。（[dog-gag](#dog-gag)）
+- **喉嚨或食道有異物**：一直用腳抓嘴巴時要想到異物，噎到時請立刻就醫。（[dog-gag](#dog-gag)）
+
+### 肚子突然｜貓
+
+- **腹部積水**：心臟病、肝臟病、腫瘤或貓傳染性腹膜炎都可能造成，一定要檢查原因。（[cat-belly](#cat-belly)）
+- **子宮蓄膿**：沒結紮的母貓，子宮積膿時肚子會變大，需要緊急手術。（[cat-belly](#cat-belly)、[cat-repro](#cat-repro)）
+- **寄生蟲**：腸道裡蟲很多時，肚子會鼓起來。（[cat-belly](#cat-belly)）
+
+### 肚子突然｜貓狗
+
+- **腹部積水**：可能和肝臟病、心臟病或腫瘤有關，一定要檢查原因。（[dog-belly](#dog-belly)）
+- **子宮蓄膿**：沒結紮的母狗，子宮積膿時肚子會變大，需要緊急手術。（[dog-belly](#dog-belly)、[dog-pyometra](#dog-pyometra)）
+- **寄生蟲**：腸道裡蟲很多時肚子會鼓起來，多見於幼犬。（[dog-belly](#dog-belly)）
 
 ### 軟便／水樣便｜貓
 
@@ -1016,6 +1044,45 @@
 **gdv-study**｜[英國急診研究 (2017)：狗胃扭轉的存活率](https://pubmed.ncbi.nlm.nih.gov/28833166/)
 
 - 49·7% survived to discharge overall, but 79·3% of surgical cases survived to discharge.
+- （整理）和混種犬相比，風險明顯較高的犬種：大丹犬、秋田犬、波爾多獒犬、愛爾蘭雪達犬、威瑪犬、巴吉度犬、羅德西亞脊背犬、德國牧羊犬、杜賓犬、拳師犬。
+
+<a id="gdv"></a>
+**gdv**｜[Merck Veterinary Manual：狗胃擴張與胃扭轉](https://www.msdvetmanual.com/digestive-system/diseases-of-the-stomach-and-intestines-in-small-animals/gastric-dilation-and-volvulus-in-small-animals)
+
+- primarily affects large- and giant-breed dogs
+- Dogs appear to be at increased risk with advancing age.
+- （整理）列出的犬種：大丹犬、德國牧羊犬、愛爾蘭雪達犬、戈登雪達犬、威瑪犬、聖伯納、標準貴賓犬、巴吉度犬。
+
+<a id="dog-gdv"></a>
+**dog-gdv**｜[Cornell Riney Canine Health Center：狗胃扭轉](https://www.vet.cornell.edu/departments-centers-and-institutes/riney-canine-health-center/canine-health-topics/gastric-dilatation-volvulus-gdv-or-bloat)
+
+- While GDV can occur in any sized dog or breed, it is far more common in large, deep-chested dogs
+- （整理）列出的犬種：大丹犬、聖伯納、威瑪犬、愛爾蘭雪達犬、標準貴賓犬、巴吉度犬、杜賓犬。
+
+<a id="dog-belly"></a>
+**dog-belly**｜[VCA Animal Hospitals：狗肚子變大](https://vcahospitals.com/know-your-pet/testing-for-abdominal-enlargement-in-dogs)
+
+- Large numbers of worms in the intestine can cause distension of the abdomen.
+- （整理）其他原因：器官腫大、腹部積水、腫瘤、心臟病、庫欣氏症、脹氣；子宮蓄膿需要緊急手術。
+
+<a id="cat-belly"></a>
+**cat-belly**｜[VCA Animal Hospitals：貓肚子變大](https://vcahospitals.com/spring-creek/know-your-pet/testing-for-abdominal-enlargement-in-cats)
+
+- Large numbers of worms in the intestine can cause distension of the abdomen
+- The accumulation of fluid in the abdomen is always a cause for concern.
+- Tumors and cancers affecting abdominal organs often result in abdominal enlargement.
+
+<a id="dog-gag"></a>
+**dog-gag**｜[American Kennel Club：狗乾嘔](https://www.akc.org/expert-advice/health/gagging-in-dogs/)
+
+- （整理）咳嗽後乾嘔，多和下呼吸道或心臟有關；其他原因包括異物、犬舍咳、喉嚨發炎、氣管塌陷。一直想吐卻吐不出來可能是胃扭轉，要立刻聯絡獸醫。
+
+<a id="cat-gag"></a>
+**cat-gag**｜[PetMD：貓乾嘔](https://petmd.com/cat/symptoms/cat-gagging)
+
+- Hairballs are the most common cause of gagging in cats.
+- One of the most common items cats will ingest is string.
+- they often have fluid in or around the lungs, which causes coughing and gagging.
 
 <a id="clot-study"></a>
 **clot-study**｜[Borgeat 等 (2014)：250 隻貓的動脈血栓](https://pmc.ncbi.nlm.nih.gov/articles/PMC4895537/)

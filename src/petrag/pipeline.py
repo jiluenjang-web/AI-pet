@@ -26,7 +26,7 @@ from petrag.profile import PetProfile
 from petrag.prompts import PromptBuilder
 from petrag.red_flags import (NOT_READ, keyword_reminder, red_flags, referral_result, reminders, soon_details,
                               visit_soon)
-from petrag.text_signs import owner_text, with_signs
+from petrag.text_signs import owner_text, unclear_notes, unexplained, with_signs
 from petrag.retrieval.merge import merge_results
 
 log = logging.getLogger(__name__)
@@ -88,13 +88,14 @@ class Pipeline:
         if not wrote:
             by_keyword = []
         elif "signs" in plan:
-            judged = with_signs(profile, plan["signs"])
+            judged = with_signs(profile, plan["signs"], plan.get("unclear_signs", []))
         else:
             judged, text_notes = profile, [NOT_READ]
         if reasons := red_flags(judged):
             log.info("飼主的文字提到急症，不再檢索：%s", reasons)
             return referral_result(reasons, judged)
-        if by_keyword:
+        text_notes += unclear_notes(judged)
+        if by_keyword := unexplained(judged, by_keyword):
             text_notes.append(keyword_reminder(by_keyword))
 
         try:

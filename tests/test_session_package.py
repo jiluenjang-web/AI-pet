@@ -266,6 +266,28 @@ def test_tongue_color_uses_photo_and_followup_together():
     assert red_flags(from_session_package(intake(images=unclear))) == []
 
 
+def test_red_tongue_is_dropped_when_the_owner_sees_pink(builder):
+    red = tongue_images(red_tongue="observed", fissures="observed")
+    for body, used in (("pink", False), ("longstanding", True), ("today", True)):
+        package_ = intake(images=red, followup=[answer("tongue_redness_onset", body)])
+        p = from_session_package(package_)
+        text = json.dumps([builder.build("plan", profile=p).messages,
+                           builder.build("generate", profile=p, chunks=[], products=[]).messages], ensure_ascii=False)
+        assert ("舌體偏紅" in text) == ("發紅" in text) == used
+        assert "舌面裂溝" in p["observations"]["tongue"] and "粉紅" not in text      # 其他特徵照常
+        assert any("粉紅色" in n for n in sp.data_notes(package_, p)) != used
+    p = from_session_package(intake(images=red))                                    # 沒回答不能當成粉紅色
+    assert "舌體偏紅" in p["observations"]["tongue"]
+
+
+def test_usual_red_tongue_alone_cannot_decide_the_pattern(builder):
+    p = from_session_package(intake(images=tongue_images(red_tongue="observed"),
+                                    followup=[answer("tongue_redness_onset", "longstanding")]))
+    assert "舌頭發紅何時開始：平常就有" in p["owner_report"]["notes"]     # 和提示詞裡寫的字一樣，LLM 才對得上
+    for prompt in (builder.build("plan", profile=p), builder.build("generate", profile=p, chunks=[], products=[])):
+        assert "「舌頭發紅何時開始：平常就有」" in prompt.system and "不能只" in prompt.system
+
+
 def test_eye_discharge_and_redness_are_visit_soon():
     answers = [answer("eye_discharge_type", "watery"), answer("eye_discharge_type", "bloody")]
     images = eye_images(discharge="observed")

@@ -18,6 +18,7 @@ red_flags() 有七種規則，任一種命中就算：
 4. PHOTO_RULES：看 profile["photo_signs"] 的眼睛照片特徵代碼。
 5. _tongue_level：舌頭照片偏紫或蒼白時，配合飼主的追問回答判斷；也可能只到近期看診。
 6. _watery_stool：水樣便平常是近期看診，未滿 1 歲、同時嘔吐或精神變差時才是立刻就醫。
+   _gdv：乾嘔和肚子鼓脹平常是近期看診，狗兩項都有、又有風險條件時才是立刻就醫（胃扭轉）。
 7. EYE_TEXT：飼主文字寫到眼睛瞇眼、混濁或流血，和照片看到一樣處理。
 """
 from __future__ import annotations
@@ -26,7 +27,7 @@ import logging
 import re
 from typing import Any, Callable, Iterable
 
-from petrag.product_filter import group_stage, life_stage
+from petrag.product_filter import dog_size, group_stage, life_stage
 from petrag.profile import PetInfo, PetProfile
 from petrag.soon_causes import SOON_CAUSES
 from petrag.symptom_details import SOON_NOTES, URGENT_NOTES, Notes, find_notes
@@ -40,7 +41,9 @@ BREATHING = "呼吸困難"
 STRAINING = "排尿費力或每次只有幾滴，可能是尿道阻塞"
 BLOODY_URINE = "尿液呈粉紅或紅色，可能是血尿"
 CAT_LITTER = "貓反覆進出貓砂盆但尿量少，可能是尿道阻塞"
-GDV = "乾嘔吐不出東西，或肚子鼓脹變硬，可能是胃扭轉"
+GDV = "一直乾嘔吐不出東西，而且肚子突然鼓脹或變硬，可能是胃扭轉"
+RETCHING = "一直乾嘔，吐不出東西"
+BELLY = "肚子突然鼓脹或變硬"
 HEATSTROKE = "高溫環境後狂喘、流濃稠口水、走路不穩或體溫過高，可能是中暑"
 BLUE_TONGUE = "舌頭突然變藍紫色，可能是缺氧"
 TOXIC = "可能吃到或舔到有毒的東西"
@@ -100,6 +103,13 @@ LIMITS: dict[str, dict[str, int]] = {
     "vomiting_24h": {"young": 2, "adult": 2, "senior": 2},         # 最近 24 小時吐幾次
     "hours_since_meal": {"young": 8, "adult": 24, "senior": 12},   # 給食物也不吃時，上次進食是幾小時前
 }
+
+# 胃扭轉的好發犬種，飼主自己填品種，所以列常見的中文叫法。合併三份資料：Merck 獸醫手冊、Cornell，
+# 和英國急診研究（2017，風險明顯高於混種犬的犬種）。拉布拉多在研究裡只略高，靠體重判斷就好，不列。
+GDV_BREEDS = re.compile(
+    r"大丹|great\s*dane|秋田|akita|波爾多|bordeaux|雪達|塞特|setter|威瑪|weimaraner|聖伯納|bernard"
+    r"|(?:標準|巨型|大型)\s*貴[賓婦]|standard\s*poodle|巴吉度|巴色特|basset|羅德西亞|脊背犬|ridgeback"
+    r"|德國?牧|德國?狼犬|狼狗|german\s*shepherd|杜賓|dobermann?|拳師|boxer", re.I)
 
 # 飼主選了「給牠食物也完全不吃」才看進食時數。只是還沒到用餐時間，隔再久也不算拒食。
 REFUSING = ("appetite", "refuse")
@@ -191,6 +201,9 @@ _DAY_OR_MORE = (r"(?:(?<!第)[一兩二三四五六七八九十幾\d]+\s*天|整
 _GAP = r"[^，。；、！？,.;!?\n]{0,8}?"
 FASTING_TEXT = re.compile(f"拒食超過|{_DAY_OR_MORE}{_GAP}{_NOT_EATING}|{_NOT_EATING}{_GAP}{_DAY_OR_MORE}")
 FASTING = "可能已經一天左右或更久沒有進食"
+# 只寫拒食、沒寫多久。「不吃飼料但吃罐頭」是挑食，不算；食慾題填了時數時照時數判斷（answered_hours）。
+REFUSING_TEXT = re.compile(r"拒食(?!超過|過(?!度)|飼料|乾糧|罐頭|零食|點心|藥|保健)"
+                           r"|(?:什麼|甚麼|東西)都不(?:肯|想|願意)?吃|完全不(?:肯|想|願意)?吃(?:東西|了|(?=[，。；！,.;!\s]|$))")
 
 
 def _near(n: int) -> str:
@@ -243,10 +256,11 @@ _OBJECT = (r"(?:異物|(?<!潔牙)骨頭|(?<!毛)球(?!蛋白)|髮圈|牙籤|竹
            r"|繩|布(?!丁)|魚鉤)(?!(?:製)?(?:碗|盤|盆)|(?:碗|盤|盆|袋|罐|盒|桶)?(?:裡|里|內|上))")
 _CHEMICAL = r"(?:清潔劑|漂白水|消毒水|農藥|殺蟲劑|化學品|鹽酸)"
 _SPLASHED = r"(?:[沾噴濺潑碰淋踩]到|沾了|接觸)"
-# 胃扭轉和中暑飼主不一定看得出來，所以從症狀推。「有點脹」「吃飽脹脹的」「偶爾乾嘔」留給療養分析，不攔。
+# 胃扭轉（_gdv）和中暑飼主不一定看得出來，所以從症狀推。「有點脹」「吃飽脹脹的」「偶爾乾嘔」留給療養分析，不提醒。
 _BLOATED = (rf"(?:肚子|腹部)(?:{_near(4)}(?:變硬|很硬|硬硬)"
             rf"|(?!{_near(2)}(?:有點|有一點|有些|微|稍|偶爾)){_near(4)}(?:(?<!鼓)鼓(?!鼓)|(?<!脹)脹(?![脹氣])|突然{_near(4)}[鼓脹]))")
 _RETCHING = r"(?<!偶爾)(?<!偶爾會)(?<!有時)(?<!有時會)乾嘔(?![^。！？!?\n]{0,8}吐出毛球)|吐不出東西|想吐[又但卻]?(?:都|一直)?吐不出"
+RETCHING_TEXT, BELLY_TEXT = re.compile(_RETCHING), re.compile(_BLOATED)
 _HOT = r"(?:高溫|天氣很?熱|大熱天|悶熱|大太陽|太陽下|曬太陽|[悶關]在車)"
 _OVERHEATED = r"(?:狂喘|一直喘|喘不停|喘個不停|大口喘|喘得很?(?:厲害|兇|嚴重)|[走站][路得]{0,2}不穩|搖搖晃晃|癱)"
 
@@ -260,7 +274,6 @@ def _taken(thing: str, verbs: str) -> str:
 # 立刻就醫的文字描述：(規則, 理由)
 URGENT_TEXT: list[tuple[re.Pattern[str], str]] = [(re.compile(p), reason) for p, reason in [
     (FASTING_TEXT.pattern, FASTING),
-    (rf"{_RETCHING}|{_BLOATED}", GDV),
     (rf"中暑|熱衰竭|(?<!玩到)(?<!玩完)(?<!跑到)(?<!跑完)狂喘|瘋狂喘|喘{_near(1)}不停|濃稠{_near(1)}口水"
      rf"|體溫{_near(6)}4[0-3](?!\d)|{_HOT}[^。；！？;!?\n沒没無未]{{0,15}}?{_OVERHEATED}", HEATSTROKE),
     (rf"發紺|舌{_near(4)}突然{_near(4)}[紫藍]|突然{_near(4)}舌{_near(4)}[紫藍]|舌{_near(4)}[變發]{_near(2)}[紫藍]", BLUE_TONGUE),
@@ -450,6 +463,12 @@ def _code_flags(species: str, intake: dict[str, Any]) -> list[str]:
                if code in chosen[question] and only in (None, species)])
 
 
+def answered_hours(profile: PetProfile) -> bool:
+    """食慾題選了完全不吃，也填了幾小時：由 LIMITS 依年齡判斷，文字裡的「拒食」不再另外從嚴。"""
+    intake = profile.get("intake", {})
+    return intake.get(REFUSING[0]) == REFUSING[1] and intake.get("hours_since_meal") is not None
+
+
 def _age_group(pet: PetInfo) -> str:
     """年齡層的分法和商品篩選相同；不知道年齡時用成年的標準。"""
     stage = (life_stage(pet["species"], pet.get("age_years"), pet.get("weight_kg"))
@@ -528,12 +547,14 @@ def _tongue_level(profile: PetProfile) -> tuple[str, str] | None:
 
 # LLM 讀文字時用的代碼（text_signs.py），和水樣便的等級有關
 WATERY_SIGN, VOMITED_SIGN, WEAK_SIGN = "watery_stool", "vomited", "weak"
+RETCHING_SIGN, BELLY_SIGN = "retching", "swollen_belly"
 
 
-def _says(profile: PetProfile, sign: str, pattern: re.Pattern[str], text: str) -> bool:
+def _says(profile: PetProfile, sign: str, pattern: re.Pattern[str], text: str,
+          negated: re.Pattern[str] = _NOT_SOON) -> bool:
     """文字有沒有提到：LLM 讀過就看它挑的代碼，沒讀過才用關鍵字。"""
     read = profile.get("text_read")
-    return sign in read["codes"] if read is not None else _mentions(pattern, text, _NOT_SOON)
+    return sign in read["codes"] if read is not None else _mentions(pattern, text, negated)
 
 
 def _watery_stool(profile: PetProfile, text: str) -> tuple[str, str] | None:
@@ -550,9 +571,30 @@ def _watery_stool(profile: PetProfile, text: str) -> tuple[str, str] | None:
     return ("urgent", f"{WATERY_STOOL}，而且{'、'.join(worse)}") if worse else ("soon", WATERY_STOOL)
 
 
+def gdv_risk(pet: PetInfo) -> bool:
+    """狗有沒有胃扭轉的風險條件：大型犬（超過 25 公斤）、好發犬種或老年，有一項就算。
+
+    沒有填體重時排除不了大型犬，當作有風險；沒有填品種不算，因為體重和年齡已經看得出大部分。
+    """
+    size = dog_size(pet.get("weight_kg"))
+    return size in (None, "大型") or bool(GDV_BREEDS.search(pet.get("breed", ""))) or _age_group(pet) == "senior"
+
+
+def _gdv(profile: PetProfile, text: str) -> list[tuple[str, str]]:
+    """乾嘔和肚子鼓脹。獸醫系 2027-01-02：只有其中一項就說胃扭轉，門檻太低，會嚇到飼主；貓不列入。
+
+    狗兩項都有、又有風險條件，才是立刻就醫；其他是近期看診，不提胃扭轉。
+    """
+    found = [reason for sign, pattern, reason in [(RETCHING_SIGN, RETCHING_TEXT, RETCHING), (BELLY_SIGN, BELLY_TEXT, BELLY)]
+             if _says(profile, sign, pattern, text, _NOT_URGENT)]
+    if len(found) == 2 and profile["pet"]["species"] == "dog" and gdv_risk(profile["pet"]):
+        return [("urgent", GDV)]
+    return [("soon", reason) for reason in found]
+
+
 def _graded(profile: PetProfile, text: str, level: str) -> list[str]:
     """兩級都有可能的規則裡，屬於這一級的理由。"""
-    return [found[1] for found in (_tongue_level(profile), _watery_stool(profile, text))
+    return [found[1] for found in (_tongue_level(profile), _watery_stool(profile, text), *_gdv(profile, text))
             if found and found[0] == level]
 
 
@@ -599,6 +641,8 @@ def red_flags(profile: PetProfile) -> list[str]:
         return list(dict.fromkeys(reasons))
     reasons += [reason for pattern, reason in RULES if _mentions(pattern, text, _NOT_URGENT)]
     reasons += [reason for pattern, reason in URGENT_TEXT if _mentions(pattern, text, _NOT_URGENT)]
+    if FASTING not in reasons and not answered_hours(profile) and _mentions(REFUSING_TEXT, text, _NOT_URGENT):
+        reasons.append(REFUSING_UNKNOWN_HOURS)
     if HEATSTROKE in reasons and BREATHING in reasons:       # 熱天一直喘：講的是同一件事
         reasons.remove(BREATHING)
     if HEATSTROKE in reasons and UNSTEADY in reasons:

@@ -10,7 +10,7 @@ from petrag import red_flags as rf
 from petrag.llm import LLMError
 from petrag.llm.fake import FakeLLM
 from petrag.pipeline import Pipeline
-from petrag.planner import Planner, read_signs
+from petrag.planner import Planner, read_signs, read_unclear
 from petrag.product_filter import load_products
 from petrag.prompts import PromptBuilder
 from petrag.red_flags import NOT_READ, referral_result, red_flags, visit_soon
@@ -18,7 +18,7 @@ from petrag.schemas import QUERY_PLAN_SCHEMA
 from petrag.soon_causes import SOON_CAUSES
 from petrag.sources import from_session_package
 from petrag.symptom_details import SOON_NOTES, URGENT_NOTES, find_notes
-from petrag.text_signs import HELPER, SIGNS, SOON, URGENT, owner_text, with_signs
+from petrag.text_signs import HELPER, SIGNS, SOON, UNCLEAR, URGENT, owner_text, unclear_notes, with_signs
 from petrag.urgent_causes import CAUSES, find_cause
 from stub_retriever import StubRetriever
 from test_pipeline import PATTERNS, PLAN, SAMPLE_PRODUCTS, smart_llm
@@ -54,7 +54,8 @@ def test_every_sign_has_a_level_a_cause_and_details(code):
             assert find_cause(SOON_CAUSES, sign.reason, species, False) and find_notes(SOON_NOTES, sign.reason, species, False)
         else:
             assert sign.level == HELPER and red_flags(p) == []
-            assert visit_soon(p) == ([rf.WATERY_STOOL] if code == "watery_stool" else [])
+            alone = {"watery_stool": rf.WATERY_STOOL, "retching": rf.RETCHING, "swollen_belly": rf.BELLY}
+            assert visit_soon(p) == ([alone[code]] if code in alone else [])
 
 
 def test_every_keyword_reason_is_covered_by_a_sign():
@@ -72,6 +73,40 @@ def test_watery_stool_level_combines_text_and_answers(signs, answers, urgent):
     p = with_signs(profile("拉肚子", **answers), signs)
     assert bool(red_flags(p)) == urgent
     assert urgent or bool(visit_soon(p)) == ("watery_stool" in signs or "stool" in answers)
+
+
+BOTH = ["retching", "swollen_belly"]
+
+
+@pytest.mark.parametrize("species,pet,signs,urgent", [
+    ("dog", {"weight_kg": 30}, BOTH, True),                                         # 大型犬
+    ("dog", {"weight_kg": 25}, BOTH, False),                                        # 中型、成年、沒填品種
+    ("dog", {"weight_kg": 25, "breed": "巴吉度"}, BOTH, True),                      # 好發犬種
+    ("dog", {"weight_kg": 25, "breed": "貴賓"}, BOTH, False), ("dog", {"weight_kg": 25, "breed": "標準貴賓"}, BOTH, True),
+    ("dog", {"weight_kg": 12, "age": "7y0m:exact"}, BOTH, True),                    # 老年
+    ("dog", {"weight_kg": None}, BOTH, True),                                       # 沒填體重，排除不了大型犬
+    ("dog", {"weight_kg": 50, "breed": "大丹犬", "age": "9y0m:exact"}, ["retching"], False),      # 風險再高，也要兩項都有
+    ("dog", {"weight_kg": 50, "breed": "大丹犬", "age": "9y0m:exact"}, ["swollen_belly"], False),
+    ("cat", {"weight_kg": 9, "age": "12y0m:exact"}, BOTH, False),                   # 貓不列入
+])
+@pytest.mark.parametrize("by_llm", [True, False])
+def test_gdv_needs_both_symptoms_and_a_risk(species, pet, signs, urgent, by_llm):
+    words = {"retching": "一直乾嘔", "swollen_belly": "肚子突然鼓起來"}
+    out, _, _ = run(profile("，".join(words[c] for c in signs), species, **pet), smart_llm(signs=signs if by_llm else None))
+    assert out["status"] == ("referral" if urgent else "ok")
+    if urgent:
+        assert [d["possible"] for d in out["urgent"]] == ["胃扭轉（胃脹大後扭轉）"]
+    else:
+        assert out["vet_visit"] == [{"retching": rf.RETCHING, "swollen_belly": rf.BELLY}[c] for c in signs]
+        assert "胃扭轉" not in str(out["visit_details"])
+        assert all("請立刻就醫" in d["why"] for d in out["visit_details"])
+
+
+@pytest.mark.parametrize("breed,risky", [
+    ("秋田", True), ("German Shepherd", True), ("德國牧羊犬混米克斯", True), ("黃金獵犬", False), ("米克斯", False), ("", False),
+    ("玩具貴賓", False), ("紅貴賓", False)])
+def test_gdv_breeds(breed, risky):
+    assert rf.gdv_risk({"species": "dog", "age_years": 3, "weight_kg": 20, "breed": breed}) == risky
 
 
 # ---------- 走完整條流程 ----------
@@ -112,6 +147,92 @@ def test_no_text_means_no_signs():
     """沒寫字時，LLM 就算亂挑代碼也不算。"""
     out, _, _ = run(profile(), smart_llm(signs=["seizure", "mouth"]))
     assert out["status"] == "ok" and out["vet_visit"] == [] and out["reminders"] == []
+
+
+# ---------- 有提到、但資訊不足 ----------
+
+REFUSING = "感覺最近食慾變差，有拒食的情況。"        # Alan 2027-01-02 測試時寫的原句
+READ = {"unclear": ["fasting"]}
+FAILED = {"signs": None}                             # LLM 沒讀到，由關鍵字接手
+
+
+@pytest.mark.parametrize("appetite", ["same", "less", "variable", "unsure"])
+@pytest.mark.parametrize("llm", [READ, FAILED])
+def test_refusing_without_a_duration_stops(appetite, llm):
+    out, _, searches = run(profile(REFUSING, appetite=appetite), smart_llm(**llm))
+    assert (out["status"], searches) == ("referral", 0)
+    assert [(d["finding"], d["basis"]) for d in out["urgent"]] == [(rf.REFUSING_UNKNOWN_HOURS, "你填寫的描述")]
+
+
+@pytest.mark.parametrize("llm", [READ, FAILED])
+@pytest.mark.parametrize("age,hours,stops", [("3y0m:exact", 3, False), ("3y0m:exact", 24, True), ("0y6m:exact", 8, True)])
+def test_answered_hours_decide_when_the_owner_gave_them(llm, age, hours, stops):
+    out, _, _ = run(profile(REFUSING, age=age, appetite="refuse", hours_since_meal=hours), smart_llm(**llm))
+    assert out["status"] == ("referral" if stops else "ok")
+
+
+@pytest.mark.parametrize("code", [c for c, u in UNCLEAR.items() if not u.stop])
+def test_other_unclear_signs_are_a_reminder_on_top(code):
+    u = UNCLEAR[code]
+    out, calls, _ = run(profile("牠怪怪的"), smart_llm(unclear=[code]))
+    assert (out["status"], calls) == ("ok", 2) and out["products"]
+    assert out["reminders"] == [f"你寫的文字提到「{u.about}」，但沒有寫{u.missing}。如果{u.when}，請立刻就醫；沒有的話，可以繼續參考下面的建議。"]
+
+
+def test_only_refusing_food_stops_when_unclear():
+    """要多攔一項，得先問過 Alan。"""
+    assert [c for c, u in UNCLEAR.items() if u.stop] == ["fasting"]
+    assert all(SIGNS[c].level == URGENT for c in UNCLEAR)
+
+
+def test_a_clear_sign_wins_over_unclear():
+    p = with_signs(profile("一直吐"), ["vomiting_repeated"], ["vomiting_repeated"])
+    assert red_flags(p) == [rf.VOMITING] and unclear_notes(p) == []
+    assert red_flags(with_signs(profile("兩天沒吃，一直拒食"), ["fasting"], ["fasting"])) == [rf.FASTING]
+    assert red_flags(profile("拒食超過一天")) == [rf.FASTING]
+
+
+@pytest.mark.parametrize("code,answers,reminded", [
+    ("vomiting_repeated", {}, True), ("vomiting_repeated", {"vomiting_days": 1}, True),
+    ("vomiting_repeated", {"vomiting_days": 1, "vomiting_24h": 1}, False),
+    ("blue_tongue", {}, True), ("blue_tongue", {"tongue_color_change": "usual"}, False)])
+def test_answers_make_the_reminder_unnecessary(code, answers, reminded):
+    p = profile("最近會吐")
+    p = {**p, "intake": {**p["intake"], **answers}}
+    assert bool(unclear_notes(with_signs(p, [], [code]))) == reminded
+
+
+def test_unclear_vomiting_still_makes_watery_stool_urgent():
+    assert red_flags(with_signs(profile("拉水，也會吐"), ["watery_stool"], ["vomiting_repeated"]))
+
+
+def test_keyword_hit_is_not_reminded_twice():
+    """關鍵字也命中同一件事時，只留「沒寫清楚」的提醒，不說「不是牠現在的狀況」。"""
+    p = profile("昨天吐了三次嗎？我不確定")
+    assert red_flags(p) == [rf.MANY_VOMITS]
+    out, _, _ = run(p, smart_llm(unclear=["vomiting_repeated"]))
+    assert len(out["reminders"]) == 1 and "但沒有寫吐了幾次" in out["reminders"][0]
+
+
+def test_no_text_means_nothing_is_unclear():
+    out, _, _ = run(profile(), smart_llm(unclear=["fasting", "fever"]))
+    assert out["status"] == "ok" and out["reminders"] == []
+
+
+def test_read_unclear_keeps_codes_that_can_be_unclear():
+    assert read_unclear({"unclear_signs": ["fever", "toxic", 3]}) == ["fever"]
+    assert read_unclear({}) == read_unclear({"unclear_signs": "fever"}) == []
+
+
+def test_bad_plan_is_retried_when_answered_hours_settle_it():
+    bad = {**PLAN, "queries": [], "signs": [], "unclear_signs": ["fasting"]}
+    p = profile(REFUSING, appetite="refuse", hours_since_meal=3)
+    llm = FakeLLM([bad, {**PLAN, "signs": []}])
+    plan = Planner(llm, PromptBuilder(patterns=PATTERNS)).plan(p)
+    assert plan["queries"] and plan["unclear_signs"] == ["fasting"] and len(llm.calls) == 2
+    llm = FakeLLM([bad])
+    Planner(llm, PromptBuilder(patterns=PATTERNS)).plan(profile(REFUSING))
+    assert len(llm.calls) == 1
 
 
 # ---------- LLM 沒讀到文字時 ----------
@@ -164,13 +285,15 @@ def test_prompt_shows_only_what_the_owner_typed():
     section = prompt.messages[0]["content"].split("【飼主自己寫的文字】\n")[1].split("\n\n【")[0]
     assert section == owner_text(p)
     assert all(f"- {code}：" in prompt.system for code in SIGNS)
+    assert all(f"- {code}：{u.hint}" in prompt.system for code, u in UNCLEAR.items())
     assert "owner_texts" not in prompt.messages[0]["content"]
     assert "（沒有寫）" in PromptBuilder(patterns=PATTERNS).build("plan", profile=profile()).messages[0]["content"]
 
 
 def test_schema_only_allows_listed_codes():
     assert QUERY_PLAN_SCHEMA["properties"]["signs"]["items"]["enum"] == list(SIGNS)
-    assert "signs" in QUERY_PLAN_SCHEMA["required"]
+    assert QUERY_PLAN_SCHEMA["properties"]["unclear_signs"]["items"]["enum"] == list(UNCLEAR)
+    assert {"signs", "unclear_signs"} <= set(QUERY_PLAN_SCHEMA["required"])
 
 
 def test_profiles_without_a_questionnaire_use_the_whole_description(cat_profile):
