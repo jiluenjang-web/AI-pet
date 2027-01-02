@@ -1,20 +1,55 @@
-# Demo 頁面
+# 網頁怎麼使用
+
+先照 [README](../../README.md#怎麼部署) 啟動兩個服務，再開 <http://127.0.0.1:8766/>。
+
+## 做一次檢查
+
+1. 輸入寵物 ID、選狗或貓，開始檢查。
+2. 填第一頁的基本資料，再按「前往拍照」。
+3. 選「分析方式」，上傳眼睛或舌頭照片。要真的分析照片，請選 Gemini 或 Groq；「示範模式」只會給固定結果。眼睛要左右各一張，舌頭一張，兩種可以只做一種。
+4. 辨識時可以繼續填問卷。標「必回應」的題目一定要回答，可以選「不確定」。
+5. 回答依照片出現的補充問題。
+6. 按「完成並送出健康建議分析」。至少要有一張可判讀的照片才能送出。不能送出時，按鈕上方會說明原因。
+7. 報告會顯示在同一頁，用 Gemini 時通常要等 20 秒到 3 分鐘。按「查看體質調養報告」看完整的報告頁。
+
+之後可以從「先認識這位小夥伴」區塊打開最近一份報告，或從「查看本次歷史版本與報告」看每一版。
+
+同一隻寵物再做一次檢查時，稱呼、品種等會自動帶入，年齡、體重、主食等要按「確認沿用」，當天的觀察要重新填。
+
+## 常見問題
+
+| 狀況 | 怎麼辦 |
+| --- | --- |
+| 送出後顯示還沒送達 | 確認 `run_handoff.py` 的 terminal 還開著，再按「再通知一次」 |
+| 用 `npm run demo` 看不到真的建議 | 這個指令只展示介面，不會呼叫 Python，請改用 `npm start` |
+| 「分析方式」不能選 Gemini | `.env` 沒有金鑰，或填完後沒有重新啟動 `npm start` |
+| 顯示「健康建議分析失敗」 | Gemini 忙碌或免費額度用完，稍後再按「重試健康建議分析」 |
+| 照片顯示需要重拍 | 照提示換一張清楚、光線自然的照片。短邊至少要 200 像素 |
+| 畫面沒有更新 | 按 Ctrl+F5 |
+
+其他設定和除錯見 [development.md](development.md#常見問題)。
+
+## Gemini 的免費額度
+
+額度依模型分開算。`gemini-3.6-flash` 實測是每天 20 次，台灣時間下午 4 點重算。一份報告通常用 5 次：照片 3 次、文字 2 次。照片和文字預設用不同的模型，所以額度分開算。可以用的模型列在 `config.example.yaml` 最上面。
+
+## 照片和問卷會傳到哪裡
+
+- 都存在啟動服務的那台電腦。沒有帳號，也不跨裝置同步。
+- 選 Gemini 或 Groq 分析照片時，照片會傳給該公司。
+- 用 Gemini 寫建議時，問卷內容會傳給 Google，但不包含寵物名稱那一欄。
+
+## 看報告出處的 Demo 頁
+
+這一頁給組員看每條建議引用了哪些段落，不是給飼主用的。PowerShell 和 Git Bash 的指令相同：
 
 ```bash
-pip install -r requirements.txt
 streamlit run viewer/app.py
 ```
 
-左側「顯示內容」有兩種：
+開 <http://localhost:8501/>。左側「顯示內容」有兩種：
 
-**夥伴頁面送出的報告**：讀 `scripts/run_handoff.py` 存在 `data/petrag.sqlite` 的報告，每 3 秒更新，有新的會自動跳過去。問卷和照片觀察是向夥伴的服務（`npm start`）讀的，沒開也看得到報告，只是少了上半部的資料。
+- **夥伴頁面送出的報告**：讀 `data/petrag.sqlite` 裡的報告，每 3 秒更新。問卷和照片觀察是向 Node 讀的，`npm start` 沒開也看得到報告，只是少了上半部的資料。
+- **範例寵物**：用 `data/pets/*.json` 當場分析。有 `GEMINI_API_KEY` 就呼叫 Gemini，沒有就用離線示範，結果由規則產生，只用來看畫面。
 
-**範例寵物**：當場分析。
-
-- 左側選寵物資料來源：本地 `data/pets/*.json`，或組員的本地 server（網址、路徑可改）
-- 有 `GEMINI_API_KEY`（放 `.env`）就呼叫 Gemini；沒有就自動用「離線示範模式」，結果是規則產生的，只用來看畫面
-- 檢索：用甲的 `petrag.retrieval`，由 `config.yaml` 的 `retrieval.impl` 決定
-  - `fake`（預設）：離線字面比對 `fixtures/chunks.jsonl`，不用金鑰
-  - `chroma`：向量檢索。要先建索引（需要 `GEMINI_API_KEY`，免費版約 5 分鐘），輸出在 `chroma/`，不進 git
-    - PowerShell：`$env:PYTHONPATH="src"; python -m petrag.indexing.build_index`
-    - Git Bash：`PYTHONPATH=src python -m petrag.indexing.build_index`
+檢索方式由 `config.yaml` 的 `retrieval.impl` 決定，見 [retrieval.md](../spec/retrieval.md#介面contractspy)。

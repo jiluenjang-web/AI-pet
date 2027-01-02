@@ -1,8 +1,8 @@
 # 模組測試教學
 
-這份給組員用：一次只測一個模組，看它收到什麼、交出什麼、結果正不正常，不用開網站。網站怎麼用、流程在做什麼，請看 [README](../../README.md)。
+這份給組員用：一次只測一個模組，看它收到什麼、交出什麼、結果正不正常，不用開網站。網站怎麼用看 [usage.md](usage.md)，流程在做什麼看 [architecture.md](../spec/architecture.md)。
 
-對應分支 `feature/connect-intake-to-petrag`（`d111090`，2026-12-27）。文中的輸出都是在這一版實際執行的結果。
+文中的輸出是 2026-12-27 那一版（`d111090`）實際執行的結果。之後問卷、就醫規則和商品名稱都改過，數字和文字可能和現在不同，步驟仍然適用。
 
 ## 1. 環境準備
 
@@ -124,7 +124,7 @@ result = Generator(llm, builder).generate(profile, mask_chunks(chunks, ["家禽"
 
 | 變數 | 內容 | 哪一步產生 |
 | --- | --- | --- |
-| `pkg` | 夥伴送來的資料包 | N4 |
+| `pkg` | Node 送來的資料包 | N4 |
 | `profile` | 寵物資料 PetProfile | P1 |
 | `plan` | 證型方向、問句、需求標籤 | P4 |
 | `chunks` | 檢索到的段落，最多 8 段 | P5 |
@@ -239,7 +239,7 @@ Uncaught InputError: 回答包含未知選項。
 Uncaught InputError: 回答不符合題目限制。
 ```
 
-**怎樣算正常**：共 52 題，必答題都填了；舌頭淡白所以多了兩題追問；不存在的選項和超過 7 的天數被擋下來。
+**怎樣算正常**：題數和 [questionnaire.md](../spec/questionnaire.md) 相同，必答題都填了；舌頭淡白所以多了兩題追問；不存在的選項和超過 7 的天數被擋下來。
 
 想看某一題有哪些選項，用題目 ID 查：
 
@@ -529,7 +529,7 @@ product_id RC-C-9999 不在候選商品內
 
 ### P10 轉成純文字
 
-把報告轉成夥伴網頁顯示的文字。
+把報告轉成網頁顯示的文字。
 
 - **上一步 → 下一步**：P9，或 P2 的就醫建議 → 送回 Node，顯示在網頁
 - **函式**：`report_text(report)`，在 `src/petrag/handoff/report_text.py`
@@ -602,7 +602,7 @@ row[0], row[1]
 show(json.loads(row[2] or "{}"))
 ```
 
-`row[0]` 是請求 ID，用瀏覽器開 `http://127.0.0.1:8767/api/health-advice-requests/<ID>/report` 也看得到同一份。要先從網頁送出過一次，不然 `row` 是空的。完整的接口說明在 [docs/HEALTH-ADVICE.md](../spec/health-advice.md)。
+`row[0]` 是請求 ID，用瀏覽器開 `http://127.0.0.1:8767/api/health-advice-requests/<ID>/report` 也看得到同一份。要先從網頁送出過一次，不然 `row` 是空的。完整的接口說明在 [health-advice.md](../spec/health-advice.md)。
 
 ### 一次跑多隻寵物
 
@@ -617,20 +617,20 @@ python scripts/eval_retrieval.py --impl fake
 
 改完程式先跑對應的那一個，要合併前再跑全部。都不用金鑰。
 
-| 模組 | 指令 | 目前結果 |
-| --- | --- | --- |
-| N1、N2 | `node --test test/images.test.mjs test/vision.test.mjs` | 10 個通過 |
-| N3 | `node --test test/intake.test.mjs test/questionnaire.test.mjs` | 11 個通過 |
-| N4、送出 | `node --test test/health-advice-flow.test.mjs` | 17 個通過 |
-| P1 | `pytest -q tests/test_session_package.py` | 46 個通過 |
-| P2 | `pytest -q tests/test_red_flags.py` | 201 個通過 |
-| P3、P4 | `pytest -q tests/test_prompt_builder.py tests/test_planner.py` | 26 個通過，1 個略過 |
-| P5 | `pytest -q tests/test_retrieval.py` | 17 個通過 |
-| P6 | `pytest -q tests/test_product_filter.py` | 51 個通過 |
-| P7、P9 | `pytest -q tests/test_food_allergens.py tests/test_output_guard.py` | 41 個通過 |
-| 整條、交接 | `pytest -q tests/test_pipeline.py tests/test_handoff.py` | 37 個通過 |
-| 全部 Python | `pytest -q` | 492 個通過，1 個略過 |
-| 全部 Node | `npm.cmd test` | 109 個通過 |
+| 模組 | 指令 |
+| --- | --- |
+| N1、N2 | `node --test test/images.test.mjs test/vision.test.mjs` |
+| N3 | `node --test test/intake.test.mjs test/questionnaire.test.mjs` |
+| N4、送出 | `node --test test/health-advice-flow.test.mjs` |
+| P1 | `pytest -q tests/test_session_package.py` |
+| P2 | `pytest -q tests/test_red_flags.py tests/test_text_signs.py tests/test_vet_rules.py` |
+| P3、P4 | `pytest -q tests/test_prompt_builder.py tests/test_planner.py` |
+| P5 | `pytest -q tests/test_retrieval.py` |
+| P6 | `pytest -q tests/test_product_filter.py` |
+| P7、P9 | `pytest -q tests/test_food_allergens.py tests/test_output_guard.py` |
+| 整條、交接 | `pytest -q tests/test_pipeline.py tests/test_handoff.py` |
+| 全部 Python | `pytest -q` |
+| 全部 Node | `npm.cmd test` |
 
 ## 5. 補充：結果不好時，怎麼找原因
 
