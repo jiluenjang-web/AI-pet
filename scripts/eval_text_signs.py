@@ -1,7 +1,7 @@
 """用真的 Gemini 測「規劃查詢時順便讀飼主文字」準不準，用的是正式的 plan 模板。
 
     python scripts/eval_text_signs.py                     # 全部句子，30 筆一次，約 7 次呼叫
-    python scripts/eval_text_signs.py --last 26 --model gemini-3.5-flash-lite
+    python scripts/eval_text_signs.py --rows 161-186 --model gemini-3.7-flash   # 只跑其中幾筆，例如上次失敗的
 
 句子和答案在 tests/data/text_signs_cases.tsv（物種、等級、飼主文字），都是我們自己寫的，真實飼主的說法會更多樣。
 為了省免費額度，一次呼叫放多隻寵物；正式流程一次只有一隻。
@@ -61,12 +61,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--model", help="預設用 config 的 llm.model")
     parser.add_argument("--batch", type=int, default=30, help="一次呼叫放幾筆")
-    parser.add_argument("--last", type=int, help="只跑最後幾筆")
+    parser.add_argument("--rows", help="只跑第幾到第幾筆，例如 161-186")
     args = parser.parse_args()
     cfg = backend.load_demo_config().get("llm", {})
     llm = make_llm({**cfg, **({"model": args.model} if args.model else {})})
     builder, cases = PromptBuilder(), dict(enumerate(load_cases(), 1))
-    ids = list(cases)[-args.last:] if args.last else list(cases)
+    first, last = map(int, args.rows.split("-")) if args.rows else (1, len(cases))
+    ids = [i for i in cases if first <= i <= last]
     wrong, done = [], 0
     for start in range(0, len(ids), args.batch):
         part = {i: cases[i][0] for i in ids[start:start + args.batch]}
