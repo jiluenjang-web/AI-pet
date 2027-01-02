@@ -172,12 +172,14 @@
 | 眼睛 `squinting` | 有沒有瞇眼、怕光或揉眼睛（`eye_discomfort`） |
 | 眼睛 `cloudiness` | 視力或行走有沒有改變（`eye_vision_change`） |
 | 眼睛 `injury_or_bleeding` | 拍照前有沒有外傷或刺激物（`eye_incident`） |
-| 舌頭 `dark_pigmentation`、`red_tongue` | 大約何時注意到（`*_onset`） |
+| 舌頭 `dark_pigmentation` | 大約何時注意到（`tongue_dark_area_onset`） |
+| 舌頭 `red_tongue` | 在自然光下再看一次，發紅大約何時開始（`tongue_redness_onset`）；比其他 `*_onset` 多一個選項「再看一次其實是粉紅色」（`pink`） |
 | 舌頭 `blue_purple_tongue`、`pale_tongue` | 在自然光下再看一次顏色（`tongue_color_change`），現在有沒有很喘或沒精神（`tongue_color_signs`） |
 | 舌頭 `ulcer_like_defect` | 有沒有口臭、流口水或吃變慢（`tongue_oral_discomfort`） |
 | 舌頭 `visible_blood` | 有沒有看到出血（`tongue_bleeding`） |
 
 - 舌頭兩種顏色都看到時只問一次。光線會讓照片偏色，所以要飼主再看一次，才決定就醫分級，見 [vet-rules.md](vet-rules.md#舌頭顏色)。
+- 舌頭偏紅的追問選「再看一次其實是粉紅色」時，偏紅不交給調養分析；選「平常就有」時只當參考，見 [intake-mapping.md](intake-mapping.md#舌頭偏紅)。
 - `question_instance_id` 代表「這次檢查、這張照片問的這一題」，由程式產生。去重要用它，不能只用 `question_id`。
 - 換照片後不再觸發的題目，舊答案移到 `answer_archive`，不進資料包。
 
@@ -189,7 +191,7 @@
 | --- | --- | --- |
 | 今天才注意到、14 天內 | `today`、`within_14_days`、`changed_within_14_days` | 14 天內的變化：（哪些狀況） |
 | 超過 14 天 | `over_14_days`、`changed_over_14_days` | 持續超過 14 天：（哪些狀況） |
-| 反覆出現、平常就有、不確定 | `recurring`、`longstanding`、`unknown` | 不歸類 |
+| 反覆出現、平常就有、其實是粉紅色、不確定 | `recurring`、`longstanding`、`pink`、`unknown` | 不歸類 |
 
 - 舊選項 `within_7_days`、`over_7_days`、`new_change`、`sudden` 不再提供，但舊紀錄仍可打開、顯示和送出，不歸類。清單在 `templates.mjs` 的 `retiredOptions`。
 - 舊版 11 題問卷的 `symptom_onset` 沒有改。

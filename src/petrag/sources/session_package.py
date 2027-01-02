@@ -66,7 +66,7 @@ CHOICES: dict[str, tuple[str, dict[str, str]]] = {
                                       "foreign_body": "異物", "none": "沒有"}),
     # followup：舌頭
     "tongue_dark_area_onset": ("舌頭深色區何時注意到", _ONSET),
-    "tongue_redness_onset": ("舌頭發紅何時開始", _ONSET),
+    "tongue_redness_onset": ("舌頭發紅何時開始", {"pink": "再看一次其實是粉紅色"} | _ONSET),
     "tongue_color_change": ("照片看起來偏紫或偏白，飼主在自然光下再看舌頭的顏色", {
         "usual": "平常就這樣（含天生黑斑）", "changed_within_14_days": "14 天內才變的（含第 14 天）",
         "changed_over_14_days": "超過 14 天前變的", "sudden": "最近突然變的", "pink": "再看一次其實是粉紅色"}),
@@ -131,13 +131,15 @@ def _codes(value: Any) -> list[str]:
     return [str(v) for v in (value if isinstance(value, list) else [value]) if v != UNKNOWN]
 
 
-def _feature_text(image: dict[str, Any], labels: dict[str, str]) -> str | None:
-    """一張照片的觀察 → 文字；照片不能判讀時回 None。"""
+def _feature_text(image: dict[str, Any], labels: dict[str, str], skip: str | None = None) -> str | None:
+    """一張照片的觀察 → 文字；照片不能判讀時回 None。skip：飼主更正過、不採用的特徵。"""
     obs = image.get("observations")
     if image.get("status") != "ok" or not isinstance(obs, dict):
         return None
     seen, unclear = [], []
     for key, value in obs.items():
+        if key == skip:
+            continue
         label = labels.get(key)
         if label is None:
             log.warning("照片有不認得的特徵：%s", key)
@@ -164,6 +166,11 @@ def _observed(package: dict[str, Any], body: str, feature: str) -> bool:
         if image.get("status") == "ok" and (value.get("finding") if isinstance(value, dict) else value) == "observed":
             return True
     return False
+
+
+def _tongue_is_pink(package: dict[str, Any]) -> bool:
+    """照片判成偏紅，但飼主在自然光下再看是粉紅色：不採用偏紅，LLM 也看不到這件事。"""
+    return ("tongue_redness_onset", "pink") in _answers(package, intake=False)
 
 
 def _number(qid: str, value: Any) -> float:
@@ -266,6 +273,8 @@ def from_session_package(package: dict[str, Any]) -> PetProfile:
                 pet["age_group"] = value
             else:
                 log.warning("age_group 有不認得的代碼：%s", value)
+        elif (qid, value) == ("tongue_redness_onset", "pink"):
+            continue        # 見 _tongue_is_pink
         elif qid in CHOICES:
             if qid in KNOWN_CODES:
                 # 眼睛的追問左右眼可能各答一次，所以合成清單
@@ -283,7 +292,8 @@ def from_session_package(package: dict[str, Any]) -> PetProfile:
         raise ProfileError("缺少物種（general 問卷的 species）")
 
     observations: dict[str, str] = {}
-    tongue = [t for i in _images(package, "tongue") if (t := _feature_text(i, TONGUE_FEATURES))]
+    skip = "red_tongue" if _tongue_is_pink(package) else None
+    tongue = [t for i in _images(package, "tongue") if (t := _feature_text(i, TONGUE_FEATURES, skip))]
     if tongue:
         observations["tongue"] = "；".join(tongue)
     eyes = [f"{VIEWS.get(i.get('view'), '眼睛')}：{t}" for i in _images(package, "eye")
@@ -325,6 +335,8 @@ def data_notes(package: dict[str, Any], profile: PetProfile) -> list[str]:
     for name, i in images:
         if i.get("status") != "ok":
             notes.append(f"{VIEWS.get(i.get('view'), name)}照片無法判讀，沒有納入分析。")
+    if _tongue_is_pink(package) and _observed(package, "tongue", "red_tongue"):
+        notes.append("照片辨識認為舌頭偏紅，但飼主在自然光下再看是粉紅色，所以分析沒有採用偏紅。")
     pet, answers = profile["pet"], dict(_answers(package, intake=True))
     if "age_years" not in pet and "age_group" not in pet:
         notes.append("沒有年齡資料，商品沒有依年齡篩選。")

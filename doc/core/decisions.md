@@ -102,6 +102,12 @@
 - 內容：`deep_red_tongue` 已移除，不要因為舊研究表還有就加回來。
 - 規格：[features.md](../spec/features.md)
 
+### 舌頭偏紅要和正常粉紅分清楚，飼主可以更正
+- 決定：Alan，2027-01-02
+- 狀態：有效；是我們的提案，不是獸醫系文件的內容，顏色界線待專業審閱
+- 內容：照片判讀把粉紅到淡紅算正常，光線偏黃或分不清就填無法判斷。追問多一個「再看一次其實是粉紅色」，選了就不採用偏紅；選「平常就有」時，不能只靠舌紅推測證型。
+- 規格：[features.md](../spec/features.md)、[questionnaire.md](../spec/questionnaire.md#照片追問)、[intake-mapping.md](../spec/intake-mapping.md#舌頭偏紅)
+
 ### Gemini 和 Groq 由使用者手動選，不自動切換
 - 決定：照片與問卷組，2026-12-17
 - 狀態：有效
