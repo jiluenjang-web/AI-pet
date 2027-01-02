@@ -141,7 +141,7 @@ def test_other_unclear_signs_are_a_reminder_on_top(code):
     u = UNCLEAR[code]
     out, calls, _ = run(profile("牠怪怪的"), smart_llm(unclear=[code]))
     assert (out["status"], calls) == ("ok", 2) and out["products"]
-    assert out["reminders"] == [f"你寫的文字提到「{u.about}」，但沒有寫{u.missing}。如果{u.when}，請立刻就醫。"]
+    assert out["reminders"] == [f"你寫的文字提到「{u.about}」，但沒有寫{u.missing}。如果{u.when}，請立刻就醫；沒有的話，可以繼續參考下面的建議。"]
 
 
 def test_only_refusing_food_stops_when_unclear():

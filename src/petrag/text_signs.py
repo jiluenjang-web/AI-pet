@@ -99,7 +99,7 @@ UNCLEAR: dict[str, Unclear] = {
     "fasting": Unclear("提到拒食、完全不吃或什麼都不吃，但沒寫多久", "拒食", "多久沒吃", "已經很久沒有進食",
                        stop=rf.REFUSING_UNKNOWN_HOURS),
     "vomiting_repeated": Unclear("提到最近會吐，但沒寫吐了幾次或幾天（已經選了 vomited 也要填）", "嘔吐", "吐了幾次、幾天",
-                                 "24 小時內吐 2 次以上，或 7 天內有 2 天以上在吐"),
+                                 "一天內吐 2 次以上，或 7 天內有 2 天以上在吐"),
     "fever": Unclear("提到發燒或身體燙，但沒寫體溫", "發燒或身體燙", "體溫幾度", "量到 40°C 以上"),
     "cold": Unclear("提到體溫低或身體涼，但沒寫體溫或有多冷", "體溫低或身體涼", "體溫幾度", "全身冰冷，或體溫低於 37°C"),
     "cannot_urinate": Unclear("提到沒看到牠尿尿，但沒寫多久，也沒寫是不是想尿卻尿不出來", "沒看到牠尿尿",
@@ -170,7 +170,7 @@ def with_signs(profile: PetProfile, codes: Iterable[str], unclear: Iterable[str]
 def unclear_notes(profile: PetProfile) -> list[str]:
     """沒寫清楚的狀況，放在報告最上面，寫明什麼情況要立刻就醫。"""
     found = [UNCLEAR[c] for c in profile.get("text_read", {}).get("unclear", [])]
-    return [f"你寫的文字提到「{u.about}」，但沒有寫{u.missing}。如果{u.when}，請立刻就醫。" for u in found]
+    return [f"你寫的文字提到「{u.about}」，但沒有寫{u.missing}。如果{u.when}，請立刻就醫；沒有的話，可以繼續參考下面的建議。" for u in found]
 
 
 def unexplained(profile: PetProfile, reasons: list[str]) -> list[str]:
