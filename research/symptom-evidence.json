@@ -288,7 +288,8 @@
   "can lead to irreversible brain damage and systemic complications, especially if treatment is delayed."
  ],
  "gdv-study": [
-  "49·7% survived to discharge overall, but 79·3% of surgical cases survived to discharge."
+  "49·7% survived to discharge overall, but 79·3% of surgical cases survived to discharge.",
+  "（整理）和混種犬相比，風險明顯較高的犬種：大丹犬、秋田犬、波爾多獒犬、愛爾蘭雪達犬、威瑪犬、巴吉度犬、羅德西亞脊背犬、德國牧羊犬、杜賓犬、拳師犬。"
  ],
  "clot-study": [
   "Cardiomyopathy had been previously diagnosed in 29/250 (11.6%) cats.",
@@ -409,5 +410,31 @@
  "dog-digestive": [
   "Black, tarry feces may be a sign of bleeding in the stomach or small intestine.",
   "Dehydration and electrolyte (salt) imbalance, which may lead to shock"
+ ],
+ "gdv": [
+  "primarily affects large- and giant-breed dogs",
+  "Dogs appear to be at increased risk with advancing age.",
+  "（整理）列出的犬種：大丹犬、德國牧羊犬、愛爾蘭雪達犬、戈登雪達犬、威瑪犬、聖伯納、標準貴賓犬、巴吉度犬。"
+ ],
+ "dog-gdv": [
+  "While GDV can occur in any sized dog or breed, it is far more common in large, deep-chested dogs",
+  "（整理）列出的犬種：大丹犬、聖伯納、威瑪犬、愛爾蘭雪達犬、標準貴賓犬、巴吉度犬、杜賓犬。"
+ ],
+ "dog-belly": [
+  "Large numbers of worms in the intestine can cause distension of the abdomen.",
+  "（整理）其他原因：器官腫大、腹部積水、腫瘤、心臟病、庫欣氏症、脹氣；子宮蓄膿需要緊急手術。"
+ ],
+ "cat-belly": [
+  "Large numbers of worms in the intestine can cause distension of the abdomen",
+  "The accumulation of fluid in the abdomen is always a cause for concern.",
+  "Tumors and cancers affecting abdominal organs often result in abdominal enlargement."
+ ],
+ "dog-gag": [
+  "（整理）咳嗽後乾嘔，多和下呼吸道或心臟有關；其他原因包括異物、犬舍咳、喉嚨發炎、氣管塌陷。一直想吐卻吐不出來可能是胃扭轉，要立刻聯絡獸醫。"
+ ],
+ "cat-gag": [
+  "Hairballs are the most common cause of gagging in cats.",
+  "One of the most common items cats will ingest is string.",
+  "they often have fluid in or around the lungs, which causes coughing and gagging."
  ]
 }

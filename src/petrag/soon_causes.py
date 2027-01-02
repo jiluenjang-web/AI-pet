@@ -8,6 +8,8 @@ from petrag.urgent_causes import Cause
 _WATCH_STOOL = "如果超過兩天沒改善，或開始嘔吐、沒精神、便中帶血，請提早就醫。"
 _WATCH_BREATH = "照片光線也可能影響顏色。如果牠開始很喘、張口呼吸或沒精神，請立刻就醫。"
 
+_WATCH_BELLY = "如果一直想吐卻吐不出來、肚子越來越脹，或會喘、流口水、坐立不安、沒力氣，請立刻就醫。"
+
 SOON_CAUSES: list[Cause] = [Cause(re.compile(p), *rest) for p, *rest in [
     (r"軟便|水樣便", "換食物太快、壓力、腸胃發炎或感染，也可能和甲狀腺、腎臟或肝臟有關", _WATCH_STOOL, ("cat-diarrhea",), "cat"),
     (r"軟便|水樣便", "換食物太快、壓力、寄生蟲，或腸胃發炎、感染", _WATCH_STOOL, ("dog-diarrhea",)),
@@ -30,4 +32,8 @@ SOON_CAUSES: list[Cause] = [Cause(re.compile(p), *rest) for p, *rest in [
     (r"^舌頭看起來蒼白", "貧血", _WATCH_BREATH, ("triage",)),
     (r"^舌頭顏色蒼白", "貧血", _WATCH_BREATH, ("triage",)),
     (r"^舌頭顏色偏紫", "血液含氧量不足，可能和心臟、肺或呼吸道有關", _WATCH_BREATH, ("triage",)),
+    (r"乾嘔", "毛球、噁心想吐，或喉嚨、腸胃裡有異物", _WATCH_BELLY, ("cat-gag",), "cat"),
+    (r"乾嘔", "喉嚨刺激、呼吸道感染（犬舍咳）、氣管塌陷，或喉嚨有異物", _WATCH_BELLY, ("dog-gag",)),
+    (r"肚子突然", "腹部積水、器官腫大、寄生蟲或腫瘤", _WATCH_BELLY, ("cat-belly",), "cat"),
+    (r"肚子突然", "脹氣、腹部積水、器官腫大、寄生蟲或腫瘤", _WATCH_BELLY, ("dog-belly",)),
 ]]

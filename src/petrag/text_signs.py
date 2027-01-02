@@ -3,7 +3,7 @@
 規劃查詢的那次 LLM 呼叫（plan.md）順便讀飼主的文字，從 SIGNS 挑出符合的代碼，不多呼叫一次。
 - URGENT：立刻就醫。理由沿用 red_flags.py 的文字，才找得到「可能的問題」和出處。
 - SOON：近期看診，寫進報告。
-- HELPER：單獨出現不提醒，只用來判斷水樣便是不是變嚴重。
+- HELPER：這裡不定等級，由 red_flags.py 和年齡、體重等資料一起判斷（水樣便、乾嘔、肚子鼓脹）。
 
 飼主有提到、但沒寫清楚次數或時間這類資訊時，LLM 改放在 unclear_signs（資訊不足），由 UNCLEAR 決定怎麼處理：
 拒食直接算立刻就醫，其他照常給報告，在最上面提醒什麼情況要立刻就醫（Alan 2027-01-02 同意由 LLM 回報資訊不足）。
@@ -40,7 +40,6 @@ SIGNS: dict[str, Sign] = {
     "straining": Sign(URGENT, rf.STRAINING, "尿尿很用力、每次只有幾滴；貓反覆進出砂盆但尿量很少"),
     "vomiting_repeated": Sign(URGENT, rf.VOMITING, "不停地吐，或 24 小時內吐 2 次以上，或 7 天內有 2 天以上在吐"),
     "fasting": Sign(URGENT, rf.FASTING, "給食物也不吃，已經大約一天以上沒有進食"),
-    "gdv": Sign(URGENT, rf.GDV, "一直乾嘔但吐不出東西，或肚子突然鼓脹、變硬"),
     "heatstroke": Sign(URGENT, rf.HEATSTROKE, "在高溫環境後狂喘、流濃稠口水或走路不穩"),
     "fever": Sign(URGENT, rf.FEVER, "量到體溫 40°C 以上"),
     "cold": Sign(URGENT, rf.COLD, "身體冰冷，或量到體溫過低"),
@@ -77,6 +76,9 @@ SIGNS: dict[str, Sign] = {
     "limp": Sign(SOON, rf.LIMP, "輕微跛行，還願意走"),
     "weak_legs": Sign(SOON, rf.WEAK_LEGS, "腳比較無力，還站得起來、走得動"),
     "pale_tongue": Sign(SOON, rf.PALE_TONGUE, "舌頭蒼白"),
+    # 乾嘔和肚子鼓脹要兩項都有、又是高風險的狗，才是胃扭轉，由 red_flags.py 判斷
+    rf.RETCHING_SIGN: Sign(HELPER, "", "一直乾嘔、想吐卻吐不出東西"),
+    rf.BELLY_SIGN: Sign(HELPER, "", "肚子突然鼓脹、變大或變硬"),
     # 水樣便的等級要看年齡、嘔吐和精神，由 red_flags.py 一起判斷，所以這裡不直接給理由
     rf.WATERY_SIGN: Sign(HELPER, "", "水樣便、拉水"),
     rf.VOMITED_SIGN: Sign(HELPER, "", "這幾天有吐過，只有一次也算（只是吐毛球不算）"),
